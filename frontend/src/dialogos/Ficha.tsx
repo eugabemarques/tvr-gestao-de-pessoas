@@ -44,7 +44,7 @@ import { iniciais, porNome, unesc } from "../dominio/texto";
 import type { ChaveVacina, Documento, Estado, Pessoa } from "../dominio/tipos";
 import { ANOS_NORUEGUES, courseState, isExame, NORUEGUES, stAso, validadeNoruegues } from "../dominio/validade";
 import { loja, perfil, T, toast, useEstado } from "../loja";
-import { guardar, lerComIA, SessaoExpirada } from "../servidor/api";
+import { blobDoc, guardar, lerComIA, SessaoExpirada } from "../servidor/api";
 
 type Secao = SecaoFicha | "embarques" | "toveri";
 
@@ -58,7 +58,19 @@ interface Ctx {
   lidos: Set<string>;
   anexar: (campo: string) => void;
   removerDoc: (campo: string) => void;
+  /** Com a leitura automática desligada, lê o documento já anexado quando a pessoa pedir. */
+  ler?: (campo: string) => void;
 }
+
+/** Leitura automática dos documentos anexados (preferência de cada navegador; ligada por padrão). */
+const CHAVE_LEITURA = "toveri-leitura-auto";
+const lerPreferenciaLeitura = (): boolean => {
+  try {
+    return localStorage.getItem(CHAVE_LEITURA) !== "0";
+  } catch {
+    return true;
+  }
+};
 
 function Clip({ ctx, anexo, rotulo, ariaPrefixo = "Anexar documento: " }: { ctx: Ctx; anexo: string; rotulo: string; ariaPrefixo?: string }) {
   const d = ctx.docs.find((x) => x.campo === anexo);
@@ -87,6 +99,11 @@ function FDoc({ ctx, campo, className = "fdoc" }: { ctx: Ctx; campo: string; cla
         <>
           <Chip k="ok">Anexado</Chip>
           <span>{d.name}</span>
+          {ctx.ler && d.fid && tipoLeitura(campo) ? (
+            <button className="linkb" type="button" onClick={() => ctx.ler?.(campo)}>
+              Ler documento
+            </button>
+          ) : null}
           <button className="linkb" type="button" onClick={() => ctx.removerDoc(campo)}>
             Remover
           </button>
@@ -415,6 +432,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
   const [erro, setErro] = useState("");
   const [confirmar, setConfirmar] = useState(false);
   const [lidos, setLidos] = useState<Set<string>>(() => new Set());
+  const [leituraAuto, setLeituraAuto] = useState(lerPreferenciaLeitura);
   // valores atuais para a leitura do documento, que termina depois de alguns segundos
   const atual = useRef({ f, ccur });
   atual.current = { f, ccur };
@@ -464,6 +482,27 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
       inputAnexo.current?.click();
     },
     removerDoc: (campo) => setDocs((d) => d.filter((x) => x.campo !== campo)),
+    ler: leituraAuto ? undefined : (campo) => void lerAnexado(campo),
+  };
+
+  const mudarLeituraAuto = (v: boolean) => {
+    setLeituraAuto(v);
+    try {
+      localStorage.setItem(CHAVE_LEITURA, v ? "1" : "0");
+    } catch {
+      /* sem armazenamento local: vale só nesta tela */
+    }
+  };
+
+  /** Lê, sob demanda, um documento que já está anexado (baixa o arquivo guardado no servidor). */
+  const lerAnexado = async (campo: string) => {
+    const d = docs.find((x) => x.campo === campo);
+    const b = d ? await blobDoc(d) : null;
+    if (!d || !b) {
+      toast("Não foi possível abrir o documento para leitura.");
+      return;
+    }
+    await lerDocumento(campo, new File([b], d.name, { type: b.type }));
   };
 
   const aoAnexar = async (fl: File | undefined) => {
@@ -477,7 +516,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
       return;
     }
     setDocs((d) => d.filter((x) => x.campo !== campo).concat([{ campo, ...doc }]));
-    if (tipoLeitura(campo)) void lerDocumento(campo, fl);
+    if (leituraAuto && tipoLeitura(campo)) void lerDocumento(campo, fl);
   };
 
   /** Lê o documento anexado e preenche os campos que estão vazios (nunca troca o que já foi digitado). */
@@ -697,6 +736,10 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           {navBtn("vacinas", <IcVacina />, "Vacinas")}
           {st?.toveri ? navBtn("toveri", <IcPasta />, "Docs Toveri") : null}
         </nav>
+        <label className="fleitura" title="Ligada: ao anexar RG, CNH, comprovante, certificado etc., o sistema lê o documento e preenche os campos vazios. Desligada: use “Ler documento” ao lado do anexo quando quiser.">
+          <input type="checkbox" checked={leituraAuto} onChange={(e) => mudarLeituraAuto(e.target.checked)} />
+          <span>Leitura automática de documentos</span>
+        </label>
         <button className="ghost" id="cremover" type="button" hidden={!cedit} onClick={remover}>
           {confirmar ? "Confirmar remoção" : "Remover colaborador"}
         </button>

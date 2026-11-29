@@ -342,3 +342,7 @@ button.emb-perigo{background:var(--bad);color:#fff}
 .paginacao .pg-botoes{gap:6px;flex-wrap:wrap}
 .paginacao button{padding:6px 12px;font-size:13px}
 .paginacao .pg-num{min-width:36px;padding:6px 8px}
+/* chave da leitura automática de documentos (barra lateral da ficha) */
+.fleitura{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;font-size:12.5px;line-height:1.3;text-align:left;cursor:pointer;color:var(--ink)}
+.fleitura input{width:16px;height:16px;flex:none;accent-color:var(--sea);margin:0}
+@media(max-width:760px){.fleitura{width:auto;margin-top:0}}
