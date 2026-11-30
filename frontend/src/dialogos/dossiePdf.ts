@@ -3,16 +3,26 @@
  * - Anexo em PDF: entram todas as páginas.
  * - Anexo em imagem: uma página A4 com o nome do documento no topo e a imagem ajustada
  *   (redesenhada pelo navegador, que respeita a rotação das fotos de celular).
- * - Anexo que não abre (protegido, danificado, não encontrado): uma página explicando, para o
+ * - Anexo em PDF protegido (criptografado, mesmo sem senha) ou que o pdf-lib não abre: cada página é
+ *   desenhada pelo pdf.js (que decifra) e entra como imagem; copiada direto, sairia em branco.
+ * - Anexo que não abre (com senha, danificado, não encontrado): uma página explicando, para o
  *   índice da ficha continuar batendo com as páginas.
- * Tudo é feito no navegador (jsPDF + pdf-lib).
+ * Tudo é feito no navegador (jsPDF + pdf-lib + pdf.js).
  */
 import type { PDFDocument as TPDFDocument, PDFFont } from "pdf-lib";
 import type { Documento, Estado, Pessoa } from "../dominio/tipos";
 import { blobDoc } from "../servidor/api";
 import { gerarFichaPdf } from "./fichaPdf";
 
-type Anexo = { d: Documento } & ({ tipo: "pdf"; pdf: TPDFDocument } | { tipo: "img"; jpg: Uint8Array; w: number; h: number } | { tipo: "falha"; motivo: string });
+/** Página de PDF desenhada como imagem: JPEG e tamanho da página original (pontos). */
+type PaginaImagem = { jpg: Uint8Array; w: number; h: number };
+
+type Anexo = { d: Documento } & (
+  | { tipo: "pdf"; pdf: TPDFDocument }
+  | { tipo: "img"; jpg: Uint8Array; w: number; h: number }
+  | { tipo: "paginas"; paginas: PaginaImagem[] }
+  | { tipo: "falha"; motivo: string }
+);
 
 const A4: [number, number] = [595.28, 841.89];
 const MAX_LADO = 2200; // px: imagens maiores são reduzidas (o dossiê não fica gigante)
@@ -34,6 +44,40 @@ async function imagemJpeg(b: Blob): Promise<{ jpg: Uint8Array; w: number; h: num
   return { jpg: new Uint8Array(await out.arrayBuffer()), w: c.width, h: c.height };
 }
 
+const MAX_LADO_PAGINA = 2000; // px por página desenhada (~180 dpi numa página A4)
+
+/**
+ * PDF protegido (criptografado, mesmo sem senha para abrir: comum em CNH digital, comprovantes
+ * de banco e certificados) ou que o pdf-lib não abre: o pdf-lib copiaria as páginas sem decifrar o
+ * conteúdo e elas sairiam EM BRANCO no dossiê. O pdf.js decifra; cada página vira uma imagem no
+ * tamanho original.
+ */
+async function paginasComoImagem(b: Blob): Promise<PaginaImagem[]> {
+  const pdfjs = await import("pdfjs-dist");
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await b.arrayBuffer()) }).promise;
+  try {
+    const out: PaginaImagem[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i);
+      const base = pg.getViewport({ scale: 1 }); // em pontos, já com a rotação da página
+      const vp = pg.getViewport({ scale: Math.min(2.5, MAX_LADO_PAGINA / Math.max(base.width, base.height)) });
+      const c = document.createElement("canvas");
+      c.width = Math.ceil(vp.width);
+      c.height = Math.ceil(vp.height);
+      await pg.render({ canvas: c, viewport: vp }).promise; // fundo branco por padrão
+      const jpg = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+      if (!jpg) throw new Error("página");
+      out.push({ jpg: new Uint8Array(await jpg.arrayBuffer()), w: base.width, h: base.height });
+      pg.cleanup();
+    }
+    if (!out.length) throw new Error("sem páginas");
+    return out;
+  } finally {
+    void doc.destroy();
+  }
+}
+
 const ePdf = (d: Documento, b: Blob) => b.type === "application/pdf" || /\.pdf$/i.test(d.name);
 
 /** Texto que a fonte padrão do PDF consegue escrever (tira caracteres fora do Latin-1). */
@@ -52,17 +96,24 @@ export async function gerarDossie(S: Estado, p: Pessoa, T: number): Promise<{ bl
     }
     try {
       if (ePdf(d, b)) {
-        const pdf = await PDFDocument.load(await b.arrayBuffer(), { ignoreEncryption: true, throwOnInvalidObject: false });
-        // um PDF danificado pode "abrir" sem páginas de verdade: confere já aqui
-        if (pdf.getPageCount() < 1) throw new Error("sem páginas");
-        pdf.getPages();
-        anexos.push({ d, tipo: "pdf", pdf });
+        let pdf: TPDFDocument | null = null;
+        try {
+          pdf = await PDFDocument.load(await b.arrayBuffer(), { ignoreEncryption: true, throwOnInvalidObject: false });
+          // um PDF danificado pode "abrir" sem páginas de verdade: confere já aqui
+          if (pdf.getPageCount() < 1) throw new Error("sem páginas");
+          pdf.getPages();
+        } catch {
+          pdf = null;
+        }
+        // protegido ou que o pdf-lib não abriu: páginas desenhadas pelo pdf.js (senão sairiam em branco)
+        if (pdf && !pdf.isEncrypted) anexos.push({ d, tipo: "pdf", pdf });
+        else anexos.push({ d, tipo: "paginas", paginas: await paginasComoImagem(b) });
       } else anexos.push({ d, tipo: "img", ...(await imagemJpeg(b)) });
     } catch {
       anexos.push({ d, tipo: "falha", motivo: "o arquivo está protegido, danificado ou num formato que não abre" });
     }
   }
-  const paginasDe = (a: Anexo) => (a.tipo === "pdf" ? a.pdf.getPageCount() : 1);
+  const paginasDe = (a: Anexo) => (a.tipo === "pdf" ? a.pdf.getPageCount() : a.tipo === "paginas" ? a.paginas.length : 1);
 
   // 2) ficha com o índice de páginas (a ficha pode ganhar uma página com o índice: repete até estabilizar)
   let nFicha = 1;
@@ -108,6 +159,12 @@ export async function gerarDossie(S: Estado, p: Pessoa, T: number): Promise<{ bl
         const pg = out.addPage(A4);
         titulo(pg, a.d);
         if (i === 0) pg.drawText(seguro("Não foi possível incluir este arquivo no dossiê. Baixe-o pela pasta do colaborador."), { x: 40, y: A4[1] - 110, size: 11, font: normal });
+      }
+    } else if (a.tipo === "paginas") {
+      // cada página no tamanho da original, ocupando a página inteira (como as páginas copiadas)
+      for (const p of a.paginas) {
+        const pg = out.addPage([p.w, p.h]);
+        pg.drawImage(await out.embedJpg(p.jpg), { x: 0, y: 0, width: p.w, height: p.h });
       }
     } else if (a.tipo === "img") {
       const pg = out.addPage(A4);
