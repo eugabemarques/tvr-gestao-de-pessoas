@@ -128,3 +128,22 @@ export function baixar(filename: string, data: Blob | string, aoFalhar?: () => v
     aoFalhar?.();
   }
 }
+
+/** Avisos de vencimento por e-mail (só Acesso total). */
+export interface DestinatariosAvisos {
+  todos: string[];
+  setores: Record<string, string[]>;
+}
+export interface ConfigAvisosEmail {
+  /** Caixa que envia; null = envio desligado no servidor (só prévia). */
+  remetente: string | null;
+  hora: number;
+  dominio: string;
+  destinatarios: DestinatariosAvisos;
+  hoje: string;
+  previa: { para: string; itens: { colaborador: string; setor: string; curso: string; validade: string; situacao: string }[] }[];
+  envios: { dia: string; para: string; itens: number; situacao: string; erro: string | null }[];
+}
+export const obterAvisosEmail = () => api<ConfigAvisosEmail>("/api/avisos-email");
+export const salvarAvisosEmail = (d: DestinatariosAvisos) => api<{ destinatarios: DestinatariosAvisos }>("/api/avisos-email", { method: "PUT", body: d });
+export const testarAvisosEmail = () => api<{ enviado: string; itens: number }>("/api/avisos-email/teste", { method: "POST" });

@@ -13,6 +13,7 @@ import { AGORA, T, useEstado, useStatusSync } from "./loja";
 import type { Usuario } from "./servidor/api";
 import { Barcos } from "./telas/Barcos";
 import { Colaboradores } from "./telas/Colaboradores";
+import { AvisosEmail } from "./dialogos/AvisosEmail";
 import { Cursos } from "./telas/Cursos";
 import { EquipeHoje, Historico, RegistrarEmbarque } from "./telas/Embarques";
 import { Painel } from "./telas/Painel";
@@ -49,6 +50,7 @@ export function App({ usuario }: { usuario: Usuario }) {
   const [info, setInfo] = useState<{ t: string; x: string } | null>(null);
   const [avisosAb, setAvisosAb] = useState(false);
   const [contaAb, setContaAb] = useState(false);
+  const [avisosEmailAb, setAvisosEmailAb] = useState(false);
   const [dobra, setDobra] = useState<number | null>(null);
   const [barcoDlg, setBarcoDlg] = useState<{ id: number | null } | null>(null);
   const [cursoDlg, setCursoDlg] = useState<{ chave: string | null; tipo: "c" | "a" | "n" } | null>(null);
@@ -183,7 +185,16 @@ export function App({ usuario }: { usuario: Usuario }) {
         <Avisos aberto={avisosAb} aoFechar={() => setAvisosAb(false)} />
         <BarcoDialogo aberto={!!barcoDlg} id={barcoDlg?.id ?? null} aoFechar={() => setBarcoDlg(null)} />
         <CursoDialogo aberto={!!cursoDlg} chave={cursoDlg?.chave ?? null} tipo={cursoDlg?.tipo || "c"} aoFechar={() => setCursoDlg(null)} />
-        <Conta aberto={contaAb} usuario={usuario} aoFechar={() => setContaAb(false)} />
+        <Conta
+          aberto={contaAb}
+          usuario={usuario}
+          aoFechar={() => setContaAb(false)}
+          aoAvisosEmail={() => {
+            setContaAb(false);
+            setAvisosEmailAb(true);
+          }}
+        />
+        <AvisosEmail aberto={avisosEmailAb} aoFechar={() => setAvisosEmailAb(false)} />
         <Pasta id={pasta} aoFechar={() => setPasta(null)} />
         <Ficha aberto={!!ficha} cedit={ficha?.id ?? null} aoFechar={() => setFicha(null)} />
       </main>

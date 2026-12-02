@@ -17,6 +17,9 @@ builder.Services.AddSingleton(new EstadoCompartilhado(pastaDados));
 // Cópia dos cadastros para a pasta do RH no SharePoint (ver Compartilhado/EnvioSharePoint.cs).
 builder.Services.AddSingleton<EnvioSharePoint>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<EnvioSharePoint>());
+// Avisos de vencimento por e-mail, uma vez por dia (ver Compartilhado/AvisosEmail.cs).
+builder.Services.AddSingleton<AvisosEmail>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AvisosEmail>());
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 25 * 1024 * 1024);
 
 // Login igual ao do Portal de Projetos: "Entrar com Microsoft" + lista de e-mails liberados.

@@ -33,6 +33,9 @@ export const SETORES: Record<string, Setor> = {
     docs: ["CTF Ibama (atualizado)", "CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"],
   },
   manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [] },
+  // QC e HSE (12/2026): por enquanto só os documentos básicos; os específicos de cada um entram quando o RH definir.
+  qc: { nome: "QC", escala: false, toveri: true, docs: [] },
+  hse: { nome: "HSE", escala: false, toveri: true, docs: [] },
 };
 
 export const setor = (s: string | undefined | null): Setor | undefined => (s && Object.prototype.hasOwnProperty.call(SETORES, s) ? SETORES[s] : undefined);

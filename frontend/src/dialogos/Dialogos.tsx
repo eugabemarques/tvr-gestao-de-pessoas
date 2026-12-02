@@ -113,7 +113,7 @@ export function Avisos({ aberto, aoFechar }: Fechar & { aberto: boolean }) {
   );
 }
 
-export function Conta({ aberto, usuario, aoFechar }: Fechar & { aberto: boolean; usuario: Usuario }) {
+export function Conta({ aberto, usuario, aoFechar, aoAvisosEmail }: Fechar & { aberto: boolean; usuario: Usuario; aoAvisosEmail?: () => void }) {
   const [saindo, setSaindo] = useState(false);
   const sair = async () => {
     setSaindo(true);
@@ -133,6 +133,11 @@ export function Conta({ aberto, usuario, aoFechar }: Fechar & { aberto: boolean;
         <span className="mute">{(perfil.admin ? "Perfil: Acesso total" : "Perfil: Edição, sem exclusão") + (perfil.corrigeEmbarques ? " · corrige embarques" : "")}</span>
       </p>
       <div className="row">
+        {perfil.admin && aoAvisosEmail ? (
+          <button type="button" className="ghost" id="psavisos" onClick={aoAvisosEmail}>
+            Avisos por e-mail
+          </button>
+        ) : null}
         <button id="bsair" type="button" disabled={saindo} onClick={sair}>
           Sair
         </button>

@@ -41,6 +41,10 @@ O script pode ser rodado de novo para incluir pessoas. No fim, ele grava `toveri
 | `Toveri__ClaudeApiKey` | chave da API da Anthropic para a leitura de documentos com IA. Vazio = a tela usa o leitor do navegador |
 | `Toveri__ClaudeModelo` | opcional; padrão `claude-haiku-5-5` (o mais barato, frações de centavo por documento) |
 | `Toveri__Dados` | `/home/dados` |
+| `Toveri__AvisosEmailRemetente` | caixa que envia os avisos de vencimento (ex.: `administrativo@toveri.com.br`). Vazio = avisos desligados (a tela mostra só a prévia). Antes, rode `infra/entra/liberar-avisos-email.ps1` |
+| `Toveri__AvisosEmailHora` | opcional; hora do envio diário, horário de Brasília (padrão 7) |
+| `Toveri__AvisosEmailDominio` | opcional; domínio aceito nos destinatários (padrão `toveri.com.br`) |
+| `Toveri__EnderecoSistema` | opcional; link "Abrir o Gestão de Pessoas" no e-mail (ex.: `https://toveri-gestao-pessoas.azurewebsites.net`) |
 
 Para liberar alguém, inclua o e-mail em `Toveri__Acesso` (Azure Portal > toveri-gestao-pessoas > Variáveis de ambiente). O app reinicia sozinho. Para dar Acesso total, inclua o e-mail também em `Toveri__AdminRH`; quem fica só em `Toveri__Acesso` tem Edição, sem exclusão.
 
@@ -63,3 +67,13 @@ Recursos descritos em Bicep, na região Brazil South:
 - Key Vault e Application Insights
 
 Os documentos dos colaboradores ficam no SharePoint da TOVERI, acessados pela API via Microsoft Graph.
+
+## Avisos de vencimento por e-mail
+
+Os e-mails saem pelo Microsoft Graph com a identidade gerenciada do App Service, **só** da caixa remetente (RBAC para aplicativos do Exchange Online; não conceda `Mail.Send` no Entra, que liberaria todas as caixas). Um administrador do Exchange roda uma vez:
+
+```
+powershell -ExecutionPolicy Bypass -File infra\entra\liberar-avisos-email.ps1 -Remetente administrativo@toveri.com.br
+```
+
+Depois, crie `Toveri__AvisosEmailRemetente` com o mesmo endereço. A liberação pode levar até 2 h para valer; confira com **Enviar teste para mim** na tela Avisos por e-mail. Os destinatários ficam no banco do sistema (tela Avisos por e-mail), não nas App Settings.

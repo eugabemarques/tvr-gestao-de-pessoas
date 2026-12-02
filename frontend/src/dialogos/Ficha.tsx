@@ -16,6 +16,7 @@ import {
   erroArq,
   reqInfo,
   setor,
+  SETORES,
   syncReqCur,
   VACDOC,
   VACS,
@@ -811,9 +812,11 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               <Campo ctx={ctx} id="csetor" rotulo="Setor">
                 <select id="csetor" value={f.setor} onChange={(e) => mudarSetor(e.target.value)}>
                   <option value="">Escolha</option>
-                  <option value="ambiental">Ambiental</option>
-                  <option value="administrativo">Administrativo</option>
-                  <option value="manutencao">Manutenção Offshore</option>
+                  {Object.entries(SETORES).map(([k, s]) => (
+                    <option key={k} value={k}>
+                      {s.nome}
+                    </option>
+                  ))}
                 </select>
               </Campo>
             </div>

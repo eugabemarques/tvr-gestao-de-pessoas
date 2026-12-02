@@ -54,7 +54,8 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Lista em ordem alfabética com busca, situação (embarcado, folga ou férias), situação dos cursos e documentos pendentes. Mostra **10 colaboradores por página**, com os botões Anterior, número da página e Próxima e o aviso "Mostrando 1–10 de N colaboradores"; a busca procura em todos e volta para a 1ª página.
 - Ficha dividida em seções: Dados pessoais, Cursos, Embarques, Vacinas e Docs Toveri. Pode ser salva incompleta (só o nome é obrigatório).
 - Vacinas: data de cada uma das três vacinas e **um único anexo** com os três comprovantes (fichas antigas com três arquivos separados continuam valendo).
-- Docs Toveri (só setores Ambiental e Administrativo; não aparece em Manutenção Offshore): só anexos, sem campos, das fichas internas anexadas depois da contratação: Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça e Política de Drogas e Álcool. São opcionais (não contam como pendência) e aparecem na pasta do colaborador e no dossiê.
+- Setores: Ambiental, Administrativo, Manutenção Offshore, **QC** e **HSE** (QC e HSE, por enquanto, só com os documentos básicos).
+- Docs Toveri (todos os setores menos Manutenção Offshore): só anexos, sem campos, das fichas internas anexadas depois da contratação: Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça e Política de Drogas e Álcool. São opcionais (não contam como pendência) e aparecem na pasta do colaborador e no dossiê.
 - **Pasta do colaborador:** todos os dados, documentos obrigatórios e anexos, com três downloads:
   - **Dossiê (PDF):** a ficha seguida de todos os documentos anexados num único arquivo, com índice das páginas. PDFs entram inteiros (os protegidos, como CNH digital e comprovantes de banco, entram como imagem de cada página, para não saírem em branco); imagens entram numa página A4 com o nome do documento (na orientação certa); um anexo que não abre vira uma página de aviso.
   - **Só a ficha (PDF):** logo da TOVERI, dados pessoais, cursos e exames com validade e vacinas (as listas de documentos ficam só no dossiê).
@@ -62,6 +63,11 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - **Leitura de documentos:** ao anexar RG/CNH (no clipe do RG ou do Nome), PIS, título de eleitor, passaporte, comprovante de residência ou certificado de curso/exame, o sistema lê o arquivo **no próprio navegador** (nada é enviado para fora, sem custo) e preenche os campos vazios: nome (da CNH/passaporte), CPF, RG, PIS, título, passaporte, CEP e validade. Se a leitura rápida não achar o principal, faz uma 2ª leitura detalhada (até ~15 s), que lê a imagem do cartão dentro do PDF da CNH digital. Os campos preenchidos ficam marcados "Lido do documento, confira". Nomes de mãe/pai e endereço não são lidos.
 - Clipe de anexo ao lado de cada campo. Os documentos obrigatórios do setor ficam marcados nos próprios campos, com contador de pendências em cada seção.
 - Para o setor **Ambiental**, a escala (barco, data de embarque e dias) e os cursos CBSP, THUET/BOSIET/FOET e Norueguês/OEUK/ENG1 aparecem como pendências. O Certificado PAM é opcional.
+
+**Avisos por e-mail** (Sua conta > Avisos por e-mail; só Acesso total)
+- Todo dia às 7h (horário de Brasília), cada destinatário recebe **um** e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em **90, 60, 30, 15 ou 7 dias**, vencem **no dia** ou **já venceram** (no dia seguinte e depois uma vez por semana, até ser renovado). Sem nada nesses marcos, não sai e-mail.
+- Destinatários por setor (Ambiental, Administrativo, Manutenção Offshore, QC, HSE) e um grupo **Todos os setores**; só e-mails @toveri.com.br. A tela mostra a prévia do dia, envia um teste para quem está usando e lista os últimos envios.
+- Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 
 **SharePoint**
 - A ficha (`Cadastro.txt`) e os anexos de cada colaborador são copiados para `RH - Administrativo/API - Gestão de Pessoas/<Nome>`.
@@ -110,7 +116,7 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Banco de dados:** trocar o SQLite atual pelo Azure SQL Database (o modelo com Entity Framework já está no back end).
 - **Regras do RH nas telas:** usar as regras do back end (compensação, Aguardando, ASO após admissão) e permitir que o RH as ajuste, com data de início de vigência. O translado já está no calculador do back end, com o mesmo resultado das telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
-- **Avisos de vencimento por e-mail:** tarefa diária no Azure Functions.
+- **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 
 ## Protótipo e servidor de referência
