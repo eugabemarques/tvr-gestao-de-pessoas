@@ -99,6 +99,7 @@ public class AvisosEmailTests
             a.GravarDestinatarios(limpo, "adm@empresa.com");
             Assert.Equal(["q@empresa.com"], a.LerDestinatarios().Setores["qc"]);
             Assert.Null(a.Remetente); // sem remetente: nada é enviado
+            Assert.Equal(10, a.Hora); // envio a partir das 10h
             Assert.Equal(0, await a.EnviarDoDia(DateTimeOffset.UtcNow, default));
         }
         finally

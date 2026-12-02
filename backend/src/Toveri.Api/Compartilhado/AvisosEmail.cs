@@ -24,7 +24,7 @@ public sealed record MensagemAviso(string Para, List<ItemAviso> Itens);
 
 /// <summary>
 /// Avisos de vencimento por e-mail (cursos/certificados, ASO e Norueguês).
-/// Todo dia, a partir da hora configurada (padrão 7h, horário de Brasília), cada destinatário recebe UM e-mail com
+/// Todo dia, a partir da hora configurada (padrão 10h, horário de Brasília), cada destinatário recebe UM e-mail com
 /// os itens dos setores que acompanha que estão num marco: 90, 60, 30, 15 e 7 dias antes, no dia do vencimento,
 /// no dia seguinte ao vencimento e, enquanto não for renovado, uma vez por semana. Fora dos marcos, nada sai.
 ///
@@ -63,7 +63,7 @@ public sealed class AvisosEmail : BackgroundService
     }
 
     public string? Remetente => string.IsNullOrWhiteSpace(_cfg["Toveri:AvisosEmailRemetente"]) ? null : _cfg["Toveri:AvisosEmailRemetente"]!.Trim();
-    public int Hora => int.TryParse(_cfg["Toveri:AvisosEmailHora"], out var h) && h is >= 0 and <= 23 ? h : 7;
+    public int Hora => int.TryParse(_cfg["Toveri:AvisosEmailHora"], out var h) && h is >= 0 and <= 23 ? h : 10;
     public string Dominio => (_cfg["Toveri:AvisosEmailDominio"] ?? "toveri.com.br").Trim().TrimStart('@').ToLowerInvariant();
     public string? EnderecoSistema => _cfg["Toveri:EnderecoSistema"];
 

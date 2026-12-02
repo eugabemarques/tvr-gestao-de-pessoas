@@ -117,7 +117,7 @@ Os prazos de 60 e 90 dias são configuráveis.
 
 - Itens: cursos/certificados, ASO e Norueguês / OEUK / ENG1 (os que têm validade no sistema). CNH e passaporte ainda não têm validade cadastrada.
 - Marcos: 90, 60, 30, 15 e 7 dias antes, no dia do vencimento, no dia seguinte ("Venceu ontem") e, enquanto não for renovado, uma vez por semana (8, 15, 22… dias depois). Fora dos marcos não sai e-mail.
-- Um e-mail por destinatário por dia, às 7h (horário de Brasília), com os itens dos setores que ele acompanha; quem está em "Todos os setores" recebe tudo, inclusive colaboradores sem setor.
+- Um e-mail por destinatário por dia, a partir das 10h (horário de Brasília), com os itens dos setores que ele acompanha; quem está em "Todos os setores" recebe tudo, inclusive colaboradores sem setor.
 - Destinatários só do domínio da empresa; quem altera a lista fica na auditoria. Cada envio fica registrado (até 5 tentativas no dia se o Microsoft 365 recusar).
 
 ## Avisos de embarque

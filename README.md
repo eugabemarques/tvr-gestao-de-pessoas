@@ -65,7 +65,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Para o setor **Ambiental**, a escala (barco, data de embarque e dias) e os cursos CBSP, THUET/BOSIET/FOET e Norueguês/OEUK/ENG1 aparecem como pendências. O Certificado PAM é opcional.
 
 **Avisos por e-mail** (Sua conta > Avisos por e-mail; só Acesso total)
-- Todo dia às 7h (horário de Brasília), cada destinatário recebe **um** e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em **90, 60, 30, 15 ou 7 dias**, vencem **no dia** ou **já venceram** (no dia seguinte e depois uma vez por semana, até ser renovado). Sem nada nesses marcos, não sai e-mail.
+- Todo dia, a partir das 10h (horário de Brasília), cada destinatário recebe **um** e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em **90, 60, 30, 15 ou 7 dias**, vencem **no dia** ou **já venceram** (no dia seguinte e depois uma vez por semana, até ser renovado). Sem nada nesses marcos, não sai e-mail.
 - Destinatários por setor (Ambiental, Administrativo, Manutenção Offshore, QC, HSE) e um grupo **Todos os setores**; só e-mails @toveri.com.br. A tela mostra a prévia do dia, envia um teste para quem está usando e lista os últimos envios.
 - Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 

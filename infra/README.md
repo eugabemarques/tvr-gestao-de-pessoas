@@ -42,7 +42,7 @@ O script pode ser rodado de novo para incluir pessoas. No fim, ele grava `toveri
 | `Toveri__ClaudeModelo` | opcional; padrão `claude-haiku-5-5` (o mais barato, frações de centavo por documento) |
 | `Toveri__Dados` | `/home/dados` |
 | `Toveri__AvisosEmailRemetente` | caixa que envia os avisos de vencimento (ex.: `administrativo@toveri.com.br`). Vazio = avisos desligados (a tela mostra só a prévia). Antes, rode `infra/entra/liberar-avisos-email.ps1` |
-| `Toveri__AvisosEmailHora` | opcional; hora do envio diário, horário de Brasília (padrão 7) |
+| `Toveri__AvisosEmailHora` | opcional; hora a partir da qual sai o envio diário, horário de Brasília (padrão 10) |
 | `Toveri__AvisosEmailDominio` | opcional; domínio aceito nos destinatários (padrão `toveri.com.br`) |
 | `Toveri__EnderecoSistema` | opcional; link "Abrir o Gestão de Pessoas" no e-mail (ex.: `https://toveri-gestao-pessoas.azurewebsites.net`) |
 

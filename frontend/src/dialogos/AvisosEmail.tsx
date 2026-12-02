@@ -89,7 +89,7 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
     <Dialogo aberto={aberto} aoFechar={aoFechar} rotulo="t-aem" className="panel dlg dlg-avisos">
       <h2 id="t-aem">Avisos por e-mail</h2>
       <p className="mute" style={{ marginTop: 0 }}>
-        Todo dia, às {cfg?.hora ?? 7}h, cada pessoa abaixo recebe um e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em 90, 60,
+        Todo dia, a partir das {cfg?.hora ?? 10}h, cada pessoa abaixo recebe um e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em 90, 60,
         30, 15 ou 7 dias, vencem no dia ou já venceram (depois de vencido, um aviso por semana até ser renovado). Sem nada nesses marcos, não sai e-mail.
       </p>
       {cfg && !cfg.remetente ? (
