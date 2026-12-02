@@ -176,7 +176,7 @@ export function registrarEmbarque(S: Estado, pid: number, embark: number, dias: 
   return p;
 }
 
-/** Dados de um embarque já registrado, como corrigidos pelo Admin RH. */
+/** Dados de um embarque já registrado, como corrigidos por quem tem Acesso total. */
 export interface CorrecaoEmbarque {
   ini: number;
   dias: number;
@@ -235,7 +235,7 @@ export function registrarPeriodo(S: Estado, pid: number, x: Periodo): boolean {
   return true;
 }
 
-/** Corrige um embarque já registrado (só Admin RH; muda o estado recebido). */
+/** Corrige um embarque já registrado (só Acesso total; muda o estado recebido). */
 export function corrigirEmbarque(S: Estado, pid: number, iniAntigo: number, c: CorrecaoEmbarque): Pessoa | undefined {
   const p = pessoa(S, pid);
   if (!p) return undefined;
@@ -247,7 +247,7 @@ export function corrigirEmbarque(S: Estado, pid: number, iniAntigo: number, c: C
   return p;
 }
 
-/** Apaga um embarque registrado (só Admin RH). O colaborador precisa manter ao menos um; devolve false se não apagou. */
+/** Apaga um embarque registrado (só Acesso total). O colaborador precisa manter ao menos um; devolve false se não apagou. */
 export function apagarEmbarque(S: Estado, pid: number, ini: number): boolean {
   const p = pessoa(S, pid);
   const dele = (S.hist || []).filter((h) => h.pid === pid);

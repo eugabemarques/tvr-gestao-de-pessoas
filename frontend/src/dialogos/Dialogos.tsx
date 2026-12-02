@@ -9,7 +9,7 @@ import { adicionarDobra, barco, cycle, pessoa, podeDarDobra, previaDobra } from 
 import { nomeArquivoFicha, porNome, unesc } from "../dominio/texto";
 import { ANOS_NORUEGUES, avisos, isAso, isNoruegues, NORUEGUES, validadeNoruegues } from "../dominio/validade";
 import type { Documento } from "../dominio/tipos";
-import { loja, T, toast, useEstado } from "../loja";
+import { loja, perfil, T, toast, useEstado } from "../loja";
 import { baixar, blobDoc, guardar, URL_LOGOUT, type Usuario } from "../servidor/api";
 
 type Fechar = { aoFechar: () => void };
@@ -129,6 +129,8 @@ export function Conta({ aberto, usuario, aoFechar }: Fechar & { aberto: boolean;
       <h2 id="t-ps">Sua conta</h2>
       <p id="psnome" style={{ margin: "0 0 16px" }}>
         {usuario.nome + " · usuário " + usuario.login}
+        <br />
+        <span className="mute">{perfil.admin ? "Perfil: Acesso total" : "Perfil: Edição, sem exclusão"}</span>
       </p>
       <div className="row">
         <button id="bsair" type="button" disabled={saindo} onClick={sair}>
@@ -312,7 +314,7 @@ function CorpoBarco({ id, aoFechar }: Fechar & { id: number | null }) {
         <button className="ghost" id="bfechar" type="button" onClick={aoFechar}>
           Cancelar
         </button>
-        <button className="ghost" id="bremover" type="button" hidden={!b} onClick={remover}>
+        <button className="ghost" id="bremover" type="button" hidden={!b || !perfil.admin} onClick={remover}>
           {confirmar ? "Confirmar remoção" : "Remover"}
         </button>
       </div>
@@ -451,7 +453,7 @@ function CorpoCurso({ chave, tipo, aoFechar }: Fechar & { chave: string | null; 
         <button className="ghost" id="curfechar" type="button" onClick={aoFechar}>
           Cancelar
         </button>
-        <button className="ghost" id="curremover" type="button" hidden={!c} onClick={remover}>
+        <button className="ghost" id="curremover" type="button" hidden={!c || !perfil.admin} onClick={remover}>
           {confirmar ? "Confirmar remoção" : "Remover"}
         </button>
       </div>

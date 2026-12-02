@@ -91,11 +91,12 @@ public sealed class EstadoCompartilhado
     public long Versao() => Ler().Versao;
 
     /// <summary>
-    /// Aplica e grava um patch. Sem <paramref name="podeCorrigirHistorico"/> (quem não é Admin RH), alterações em
-    /// embarques antigos são descartadas (ver <see cref="FiltrarHistorico"/>) e contadas em <c>Bloqueadas</c>.
+    /// Aplica e grava um patch. Sem <paramref name="acessoTotal"/> (perfil "Edição, sem exclusão"), alterações em
+    /// embarques antigos e qualquer exclusão são descartadas (ver <see cref="FiltrarHistorico"/> e
+    /// <see cref="FiltrarExclusoes"/>) e contadas em <c>Bloqueadas</c>.
     /// Toda correção de embarque já registrado fica na auditoria com o valor antigo e o novo.
     /// </summary>
-    public async Task<(JsonNode Dados, long Versao, int Bloqueadas)> GravarPatch(JsonArray ops, string usuario, bool podeCorrigirHistorico = true)
+    public async Task<(JsonNode Dados, long Versao, int Bloqueadas)> GravarPatch(JsonArray ops, string usuario, bool acessoTotal = true)
     {
         await _trava.WaitAsync();
         try
@@ -113,8 +114,10 @@ public sealed class EstadoCompartilhado
                 versao = r.GetInt64(1);
             }
             var estado = (texto is null ? null : JsonNode.Parse(texto)) as JsonObject ?? Vazio();
-            var (permitidas, bloqueadas, correcoes) = FiltrarHistorico(estado, ops, podeCorrigirHistorico);
+            var (permitidas, bloqueadas, correcoes) = FiltrarHistorico(estado, ops, acessoTotal);
             ops = permitidas;
+            var exclusoes = new List<JsonObject>();
+            if (!acessoTotal) (ops, exclusoes) = FiltrarExclusoes(estado, ops);
             Aplicar(estado, ops);
             var nova = versao + 1;
             using (var cmd = c.CreateCommand())
@@ -130,17 +133,86 @@ public sealed class EstadoCompartilhado
             Auditar(c, tx, usuario, "alterou dados", Resumo(ops));
             foreach (var corr in correcoes) Auditar(c, tx, usuario, "corrigiu embarque", corr);
             if (bloqueadas.Count > 0)
-                Auditar(c, tx, usuario, "bloqueado: correção de embarque só para Admin RH", new JsonArray(bloqueadas.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
+                Auditar(c, tx, usuario, "bloqueado: correção de embarque só para Acesso total", new JsonArray(bloqueadas.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
+            if (exclusoes.Count > 0)
+                Auditar(c, tx, usuario, "bloqueado: exclusão só para Acesso total", new JsonArray(exclusoes.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
             tx.Commit();
-            return (estado, nova, bloqueadas.Count);
+            return (estado, nova, bloqueadas.Count + exclusoes.Count);
         }
         finally { _trava.Release(); }
     }
 
     /// <summary>
+    /// Perfil "Edição, sem exclusão": descarta tudo o que apaga dados. Bloqueia remover colaborador, barco ou curso
+    /// (trocar o nome de um curso é permitido: apaga a chave antiga e cria outra do mesmo colaborador no mesmo envio),
+    /// substituir uma coleção inteira e tirar anexos da ficha (o anexo volta; trocar o arquivo de um campo é permitido).
+    /// Os embarques ficam com <see cref="FiltrarHistorico"/>. Devolve as operações permitidas e, para a auditoria, as bloqueadas.
+    /// </summary>
+    public static (JsonArray Permitidas, List<JsonObject> Bloqueadas) FiltrarExclusoes(JsonObject estado, JsonArray ops)
+    {
+        var permitidas = new JsonArray();
+        var bloqueadas = new List<JsonObject>();
+        var lista = ops.OfType<JsonObject>().ToList();
+        var cursos = (estado["courses"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(x => Texto(Campo(x, "pid")) + "|" + Texto(Campo(x, "name"))).ToHashSet();
+        // colaboradores com curso novo neste envio (troca de nome de curso)
+        var comCursoNovo = lista
+            .Where(o => Texto(Campo(o, "c")) == "courses" && Campo(o, "v") is JsonObject && !cursos.Contains(Texto(Campo(o, "k"))))
+            .Select(o => Texto(Campo(Campo(o, "v"), "pid"))).ToHashSet();
+        var pessoas = (estado["people"] as JsonArray ?? []).OfType<JsonObject>()
+            .GroupBy(x => Texto(Campo(x, "id"))).ToDictionary(g => g.Key, g => g.First());
+        foreach (var o in lista)
+        {
+            var col = Texto(Campo(o, "c"));
+            var v = Campo(o, "v");
+            var colecao = col is "people" or "boats" or "courses";
+            if (colecao && Verdadeiro(Campo(o, "w")))
+            {
+                bloqueadas.Add((JsonObject)o.DeepClone());
+                continue;
+            }
+            if (v is null && (col is "people" or "boats"
+                || (col == "courses" && !comCursoNovo.Contains(Texto(Campo(o, "k")).Split('|')[0]))))
+            {
+                bloqueadas.Add((JsonObject)o.DeepClone());
+                continue;
+            }
+            if (col == "people" && v is JsonObject nova && pessoas.TryGetValue(Texto(Campo(o, "k")), out var antiga))
+            {
+                var tirados = AnexosTirados(antiga, nova);
+                if (tirados.Count > 0)
+                {
+                    var op = (JsonObject)o.DeepClone();
+                    var p = (JsonObject)op["v"]!;
+                    if (p["docs"] is not JsonArray docs) p["docs"] = docs = new JsonArray();
+                    foreach (var d in tirados) docs.Add(d.DeepClone());
+                    bloqueadas.Add(new JsonObject { ["c"] = "people", ["k"] = Texto(Campo(o, "k")), ["anexos"] = new JsonArray(tirados.Select(d => (JsonNode?)d.DeepClone()).ToArray()) });
+                    permitidas.Add(op);
+                    continue;
+                }
+            }
+            permitidas.Add(o.DeepClone());
+        }
+        return (permitidas, bloqueadas);
+    }
+
+    /// <summary>Anexos da ficha antiga que sumiram na nova sem outro arquivo no mesmo campo (troca de arquivo não conta).</summary>
+    private static List<JsonObject> AnexosTirados(JsonObject antiga, JsonObject nova)
+    {
+        static string Id(JsonObject d) => Campo(d, "fid") is { } f ? "f:" + Texto(f) : "n:" + Texto(Campo(d, "campo")) + "|" + Texto(Campo(d, "name"));
+        var novos = (nova["docs"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var ids = novos.Select(Id).ToHashSet();
+        var campos = novos.Select(d => Campo(d, "campo")).Where(c => c is not null).Select(Texto).ToHashSet();
+        return (antiga["docs"] as JsonArray ?? []).OfType<JsonObject>()
+            .Where(d => !ids.Contains(Id(d)))
+            .Where(d => Campo(d, "campo") is not { } c || !campos.Contains(Texto(c)))
+            .ToList();
+    }
+
+    /// <summary>
     /// Separa as alterações do histórico de embarques. Incluir um embarque novo e ajustar o mais recente do
     /// colaborador (dobra, translado, novo registro na mesma data) é rotina do RH; alterar um embarque anterior
-    /// ou apagar qualquer embarque registrado é correção, permitida só ao Admin RH.
+    /// ou apagar qualquer embarque registrado é correção, permitida só a quem tem Acesso total.
     /// Devolve as operações permitidas, as bloqueadas e, para a auditoria, cada correção com o valor antigo e o novo.
     /// </summary>
     public static (JsonArray Permitidas, List<JsonObject> Bloqueadas, List<JsonObject> Correcoes) FiltrarHistorico(

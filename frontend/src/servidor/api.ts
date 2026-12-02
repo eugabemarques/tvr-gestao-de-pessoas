@@ -33,7 +33,7 @@ export interface Usuario {
 export interface RespostaEstado {
   versao: number;
   dados: Estado | null;
-  /** Alterações descartadas pelo servidor (correção de embarque antigo sem ser Admin RH). */
+  /** Alterações descartadas pelo servidor (exclusão ou correção de embarque antigo sem Acesso total). */
   bloqueado?: number;
 }
 

@@ -157,4 +157,65 @@ public class HistoricoProtegidoTests
             try { Directory.Delete(pasta, true); } catch (IOException) { }
         }
     }
+
+    private static JsonObject ComCadastros()
+    {
+        var e = EstadoCompartilhado.Vazio();
+        EstadoCompartilhado.Aplicar(e, Ops("""
+            [{"c":"people","k":"3","v":{"id":3,"name":"Ana","docs":[{"campo":"RG","name":"rg.pdf","fid":"a1"},{"name":"outro.pdf","fid":"a2"}]}},
+             {"c":"boats","k":"1","v":{"id":1,"name":"Barco"}},
+             {"c":"courses","k":"3|CBSP","v":{"pid":3,"name":"CBSP","valid":100}}]
+            """));
+        return e;
+    }
+
+    [Fact]
+    public void Edicao_sem_exclusao_nao_remove_colaborador_barco_curso_nem_colecao()
+    {
+        var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(ComCadastros(), Ops("""
+            [{"c":"people","k":"3","v":null},{"c":"boats","k":"1","v":null},{"c":"courses","k":"3|CBSP","v":null},
+             {"c":"people","w":1,"v":[]},{"c":"resolved","k":"x","v":null},
+             {"c":"boats","k":"1","v":{"id":1,"name":"Barco 2"}}]
+            """));
+        Assert.Equal(4, bloq.Count);
+        Assert.Equal(2, ok.Count); // reabrir aviso e editar o barco continuam valendo
+    }
+
+    [Fact]
+    public void Edicao_sem_exclusao_pode_renomear_curso_e_trocar_anexo_mas_o_anexo_tirado_volta()
+    {
+        var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(ComCadastros(), Ops("""
+            [{"c":"courses","k":"3|CBSP","v":null},{"c":"courses","k":"3|CBSP 2","v":{"pid":3,"name":"CBSP 2","valid":100}},
+             {"c":"people","k":"3","v":{"id":3,"name":"Ana Maria","docs":[{"campo":"RG","name":"rg-novo.pdf","fid":"b1"}]}}]
+            """));
+        Assert.Equal(3, ok.Count);
+        var p = ok[2]!["v"]!;
+        Assert.Equal("Ana Maria", p["name"]!.GetValue<string>()); // a edição vale
+        var docs = p["docs"]!.AsArray().Select(d => d!["fid"]!.GetValue<string>()).ToList();
+        Assert.Equal(["b1", "a2"], docs); // RG trocado; o anexo de "Outros" que foi tirado volta
+        Assert.Single(bloq);
+    }
+
+    [Fact]
+    public async Task Acesso_total_exclui_normalmente()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "toveri-excl-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pasta);
+        try
+        {
+            var e = new EstadoCompartilhado(pasta);
+            await e.GravarPatch(Ops("""[{"c":"people","k":"3","v":{"id":3,"name":"Ana"}}]"""), "a@x");
+            var (_, _, b1) = await e.GravarPatch(Ops("""[{"c":"people","k":"3","v":null}]"""), "rh@x", acessoTotal: false);
+            Assert.Equal(1, b1);
+            Assert.Single(e.Ler().Dados!["people"]!.AsArray());
+            var (_, _, b2) = await e.GravarPatch(Ops("""[{"c":"people","k":"3","v":null}]"""), "adm@x", acessoTotal: true);
+            Assert.Equal(0, b2);
+            Assert.Empty(e.Ler().Dados!["people"]!.AsArray());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(pasta, true); } catch (IOException) { }
+        }
+    }
 }

@@ -26,5 +26,9 @@ export const ouvirToast = (f: OuvinteToast): (() => void) => {
 };
 
 /* ---------- perfil de quem está usando ---------- */
-/** Perfil Admin RH (definido no início, a partir de /api/me): só ele corrige ou apaga embarques já registrados. */
+/**
+ * Perfil de quem está usando (definido no início, a partir de /api/me). `admin` = Acesso total: exclui dados e corrige
+ * ou apaga embarques já registrados. Sem ele (Edição, sem exclusão), os botões de remover ficam ocultos e o servidor
+ * recusa qualquer exclusão.
+ */
 export const perfil = { admin: false };

@@ -58,6 +58,8 @@ interface Ctx {
   lidos: Set<string>;
   anexar: (campo: string) => void;
   removerDoc: (campo: string) => void;
+  /** Pode tirar este anexo? No perfil Edição, sem exclusão, só os anexados agora (ainda não salvos). */
+  podeTirar: (d: Documento) => boolean;
   /** Com a leitura automática desligada, lê o documento já anexado quando a pessoa pedir. */
   ler?: (campo: string) => void;
 }
@@ -104,9 +106,11 @@ function FDoc({ ctx, campo, className = "fdoc" }: { ctx: Ctx; campo: string; cla
               Ler documento
             </button>
           ) : null}
-          <button className="linkb" type="button" onClick={() => ctx.removerDoc(campo)}>
-            Remover
-          </button>
+          {ctx.podeTirar(d) ? (
+            <button className="linkb" type="button" onClick={() => ctx.removerDoc(campo)}>
+              Remover
+            </button>
+          ) : null}
         </>
       ) : null}
     </div>
@@ -206,7 +210,7 @@ function lerCorrecao(c: FormCorrecao): CorrecaoEmbarque {
 }
 
 /**
- * Embarques do colaborador. O Admin RH pode corrigir ou apagar os já registrados (os previstos vêm da escala);
+ * Embarques do colaborador. Quem tem Acesso total pode corrigir ou apagar os já registrados (os previstos vêm da escala);
  * a correção é gravada na hora e fica na auditoria do servidor com o valor antigo e o novo.
  */
 function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined; aoAlterar: () => void }) {
@@ -482,6 +486,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
       inputAnexo.current?.click();
     },
     removerDoc: (campo) => setDocs((d) => d.filter((x) => x.campo !== campo)),
+    podeTirar: (d) => perfil.admin || !(p?.docs || []).some((x) => (d.fid ? x.fid === d.fid : x.name === d.name && x.campo === d.campo)),
     ler: leituraAuto ? undefined : (campo) => void lerAnexado(campo),
   };
 
@@ -740,7 +745,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           <input type="checkbox" checked={leituraAuto} onChange={(e) => mudarLeituraAuto(e.target.checked)} />
           <span>Leitura automática de documentos</span>
         </label>
-        <button className="ghost" id="cremover" type="button" hidden={!cedit} onClick={remover}>
+        <button className="ghost" id="cremover" type="button" hidden={!cedit || !perfil.admin} onClick={remover}>
           {confirmar ? "Confirmar remoção" : "Remover colaborador"}
         </button>
       </aside>
@@ -861,9 +866,11 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                 <span key={i}>
                   {j ? <br /> : null}
                   {d.name + " (" + Math.max(1, Math.round((d.size || 0) / 1024)) + " KB) "}
-                  <button className="ghost" type="button" onClick={() => setDocs((x) => x.filter((_, k) => k !== i))}>
-                    Remover
-                  </button>
+                  {ctx.podeTirar(d) ? (
+                    <button className="ghost" type="button" onClick={() => setDocs((x) => x.filter((_, k) => k !== i))}>
+                      Remover
+                    </button>
+                  ) : null}
                 </span>
               ))}
             </div>
@@ -954,7 +961,8 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                             <IcClipe />
                           </button>
                         ) : null}
-                        {r.req ? null : (
+                        {/* perfil Edição, sem exclusão: só tira linhas novas (curso ainda não salvo) */}
+                        {r.req || (!perfil.admin && p && S.courses.some((k) => k.pid == p.id && k.name === r.name)) ? null : (
                           <button type="button" className="ghost" onClick={() => remCurso(i)}>
                             Remover
                           </button>

@@ -86,7 +86,14 @@ Detalhes em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 
 ## Acesso
 
-Perfis **Admin RH** e **RH**. Os dois fazem tudo no dia a dia; **só o Admin RH corrige ou apaga embarques já registrados** (lápis e lixeira na aba Embarques da ficha). O servidor recusa essa correção vinda do perfil RH e registra cada correção na auditoria com o valor antigo e o novo. Os e-mails do Admin RH ficam em `Toveri__AdminRH`. Para liberar alguém, veja [infra/README.md](infra/README.md).
+Dois perfis:
+
+| Perfil | O que pode |
+|---|---|
+| **Acesso total** | Tudo, inclusive excluir colaborador, barco, curso e anexo e corrigir ou apagar embarques já registrados (lápis e lixeira na aba Embarques da ficha). |
+| **Edição, sem exclusão** | Cadastra e edita tudo (fichas, cursos, embarques, dobras, barcos, anexos; trocar o arquivo de um campo vale), mas **nunca exclui nenhum dado** e não corrige embarques antigos. Os botões de remover ficam ocultos e o servidor recusa a exclusão mesmo que ela chegue por outro caminho. |
+
+O perfil aparece em "Sua conta" (clique no avatar). Cada exclusão recusada e cada correção de embarque ficam na auditoria (quem, quando, antes e depois). Os e-mails liberados ficam em `Toveri__Acesso` e os de Acesso total em `Toveri__AdminRH` (os demais liberados têm Edição, sem exclusão). Para liberar alguém, veja [infra/README.md](infra/README.md).
 
 ## Publicar
 

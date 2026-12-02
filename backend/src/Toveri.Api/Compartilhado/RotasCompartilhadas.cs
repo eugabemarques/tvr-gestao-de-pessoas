@@ -2,13 +2,13 @@ using System.Text.Json.Nodes;
 
 namespace Toveri.Api.Compartilhado;
 
-/// <summary>Usuário do sistema. <c>Admin</c> = perfil Admin RH (corrige e apaga embarques já registrados).</summary>
+/// <summary>Usuário do sistema. <c>Admin</c> = Acesso total (exclui dados e corrige ou apaga embarques já registrados); sem ele, Edição, sem exclusão.</summary>
 public sealed record UsuarioToveri(string Login, string Nome, bool Admin = false);
 
 /// <summary>
 /// Quem está usando: a conta Microsoft que entrou (cookie de sessão do próprio sistema, ver LoginMicrosoft),
 /// desde que o e-mail esteja na lista liberada. Em desenvolvimento, sem login configurado, usa <c>Toveri:UsuarioDev</c>
-/// (Admin RH, a não ser que <c>Toveri:UsuarioDevAdmin</c> seja false, para testar o perfil RH).
+/// (Acesso total, a não ser que <c>Toveri:UsuarioDevAdmin</c> seja false, para testar o perfil Edição, sem exclusão).
 /// </summary>
 public static class Identidade
 {
@@ -175,10 +175,10 @@ public static class RotasCompartilhadas
             }
         }).DisableAntiforgery();
 
-        // Gasto da leitura com IA (contador do Painel, só Admin RH).
+        // Gasto da leitura com IA (só Acesso total; não aparece mais nas telas).
         api.MapGet("/ia/gasto", (HttpContext ctx, IConfiguration cfg, EstadoCompartilhado e) =>
         {
-            if (!ctx.Usuario().Admin) return Results.Json(new { erro = "Só o Admin RH vê o gasto." }, statusCode: StatusCodes.Status403Forbidden);
+            if (!ctx.Usuario().Admin) return Results.Json(new { erro = "Só quem tem Acesso total vê o gasto." }, statusCode: StatusCodes.Status403Forbidden);
             using var c = e.Conexao();
             return Results.Json(new { configurada = LeituraIA.Configurada(cfg), gasto = LeituraIA.Gasto(c, DateTime.UtcNow) });
         });

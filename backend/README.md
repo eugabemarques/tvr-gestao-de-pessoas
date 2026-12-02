@@ -43,7 +43,7 @@ A conexão vem de `ConnectionStrings:Toveri`. Sem ela, a API sobe sem banco. Em 
 
 - Rotas de colaboradores, embarques, cursos e documentos gravando no Azure SQL, com auditoria (hoje as telas usam os dados compartilhados em SQLite, descritos abaixo).
 - Migrações do banco e ambiente de desenvolvimento no Azure SQL.
-- Perfis Admin RH e RH (hoje com as mesmas permissões) aplicados às rotas.
+- Perfis Acesso total (`Toveri:AdminRH`) e Edição, sem exclusão (demais liberados): o servidor recusa exclusões e correções de embarques antigos do segundo perfil (`EstadoCompartilhado.FiltrarExclusoes` e `FiltrarHistorico`).
 
 ## Dados compartilhados e login (em produção)
 
@@ -58,4 +58,4 @@ Enquanto as rotas de cada cadastro não usam o banco definitivo, as telas gravam
 
 Tudo fica num SQLite em `Toveri:Dados` (no Azure, `/home/dados`), com auditoria de alterações e de arquivos abertos.
 
-Login (`Compartilhado/LoginMicrosoft.cs`): tela `/entrar` com "Entrar com Microsoft" (Entra ID, só contas da TOVERI) e lista de e-mails liberados em `Toveri:Acesso`. Em desenvolvimento, sem `Toveri:EntraClientId`, entra como `Toveri:UsuarioDev` (com perfil Admin RH; `Toveri:UsuarioDevAdmin=false` testa o perfil RH). Perfil Admin RH em produção: `Toveri:AdminRH`. Rode a API e, em outro terminal, `npm run dev` em `frontend/`.
+Login (`Compartilhado/LoginMicrosoft.cs`): tela `/entrar` com "Entrar com Microsoft" (Entra ID, só contas da TOVERI) e lista de e-mails liberados em `Toveri:Acesso`. Em desenvolvimento, sem `Toveri:EntraClientId`, entra como `Toveri:UsuarioDev` (com Acesso total; `Toveri:UsuarioDevAdmin=false` testa o perfil Edição, sem exclusão). Acesso total em produção: `Toveri:AdminRH`. Rode a API e, em outro terminal, `npm run dev` em `frontend/`.
