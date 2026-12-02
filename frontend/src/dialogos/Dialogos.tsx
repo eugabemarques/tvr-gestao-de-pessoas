@@ -130,7 +130,7 @@ export function Conta({ aberto, usuario, aoFechar }: Fechar & { aberto: boolean;
       <p id="psnome" style={{ margin: "0 0 16px" }}>
         {usuario.nome + " · usuário " + usuario.login}
         <br />
-        <span className="mute">{perfil.admin ? "Perfil: Acesso total" : "Perfil: Edição, sem exclusão"}</span>
+        <span className="mute">{(perfil.admin ? "Perfil: Acesso total" : "Perfil: Edição, sem exclusão") + (perfil.corrigeEmbarques ? " · corrige embarques" : "")}</span>
       </p>
       <div className="row">
         <button id="bsair" type="button" disabled={saindo} onClick={sair}>

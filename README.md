@@ -90,10 +90,12 @@ Dois perfis:
 
 | Perfil | O que pode |
 |---|---|
-| **Acesso total** | Tudo, inclusive excluir colaborador, barco, curso e anexo e corrigir ou apagar embarques já registrados (lápis e lixeira na aba Embarques da ficha). |
-| **Edição, sem exclusão** | Cadastra e edita tudo (fichas, cursos, embarques, dobras, barcos, anexos; trocar o arquivo de um campo vale), mas **nunca exclui nenhum dado** e não corrige embarques antigos. Os botões de remover ficam ocultos e o servidor recusa a exclusão mesmo que ela chegue por outro caminho. |
+| **Acesso total** | Tudo, inclusive excluir colaborador, barco, curso e anexo. |
+| **Edição, sem exclusão** | Cadastra e edita tudo (fichas, cursos, embarques, dobras, barcos, anexos; trocar o arquivo de um campo vale), mas **nunca exclui nenhum dado**. Os botões de remover ficam ocultos e o servidor recusa a exclusão mesmo que ela chegue por outro caminho. |
 
-O perfil aparece em "Sua conta" (clique no avatar). Cada exclusão recusada e cada correção de embarque ficam na auditoria (quem, quando, antes e depois). Os e-mails liberados ficam em `Toveri__Acesso` e os de Acesso total em `Toveri__AdminRH` (os demais liberados têm Edição, sem exclusão). Para liberar alguém, veja [infra/README.md](infra/README.md).
+**Correção de embarques** é uma permissão à parte, de uma lista própria (`Toveri__CorrecaoEmbarques`, hoje só o Admin RH): só quem está nela corrige ou apaga embarques já registrados (Dobra, lápis e lixeira na aba Embarques da ficha), qualquer que seja o perfil. Todos continuam registrando embarques novos e lançando dobra pela tela Equipe hoje.
+
+O perfil aparece em "Sua conta" (clique no avatar). Cada exclusão recusada e cada correção de embarque ficam na auditoria (quem, quando, antes e depois). Os e-mails liberados ficam em `Toveri__Acesso`, os de Acesso total em `Toveri__AdminRH` (os demais liberados têm Edição, sem exclusão) e os que corrigem embarques em `Toveri__CorrecaoEmbarques`. Para liberar alguém, veja [infra/README.md](infra/README.md).
 
 ## Publicar
 

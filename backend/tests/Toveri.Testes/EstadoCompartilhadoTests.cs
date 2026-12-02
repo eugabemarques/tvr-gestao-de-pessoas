@@ -218,4 +218,29 @@ public class HistoricoProtegidoTests
             try { Directory.Delete(pasta, true); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public async Task Acesso_total_sem_correcao_de_embarques_exclui_dados_mas_nao_apaga_embarque()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "toveri-corr-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pasta);
+        try
+        {
+            var e = new EstadoCompartilhado(pasta);
+            await e.GravarPatch(Ops("""
+                [{"c":"people","k":"3","v":{"id":3,"name":"Ana"}},{"c":"people","k":"4","v":{"id":4,"name":"Bia"}},
+                 {"c":"hist","k":"3|100","v":{"pid":3,"ini":100,"dias":42}},{"c":"hist","k":"3|185","v":{"pid":3,"ini":185,"dias":42}}]
+                """), "a@x");
+            var (_, _, b) = await e.GravarPatch(Ops("""[{"c":"people","k":"4","v":null},{"c":"hist","k":"3|100","v":null}]"""), "amb@x", acessoTotal: true, corrigeEmbarques: false);
+            Assert.Equal(1, b);
+            var d = e.Ler().Dados!;
+            Assert.Single(d["people"]!.AsArray()); // excluir colaborador: permitido
+            Assert.Equal(2, d["hist"]!.AsArray().Count); // apagar embarque antigo: não
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(pasta, true); } catch (IOException) { }
+        }
+    }
 }

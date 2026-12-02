@@ -74,6 +74,7 @@ async function iniciar(): Promise<void> {
   try {
     usuario = await obterUsuario();
     perfil.admin = !!usuario.admin;
+    perfil.corrigeEmbarques = !!usuario.corrigeEmbarques;
   } catch (e) {
     if (e instanceof SessaoExpirada) return;
     if (e instanceof AcessoNegado) {

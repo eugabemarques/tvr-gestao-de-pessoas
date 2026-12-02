@@ -43,7 +43,7 @@ A conexão vem de `ConnectionStrings:Toveri`. Sem ela, a API sobe sem banco. Em 
 
 - Rotas de colaboradores, embarques, cursos e documentos gravando no Azure SQL, com auditoria (hoje as telas usam os dados compartilhados em SQLite, descritos abaixo).
 - Migrações do banco e ambiente de desenvolvimento no Azure SQL.
-- Perfis Acesso total (`Toveri:AdminRH`) e Edição, sem exclusão (demais liberados): o servidor recusa exclusões e correções de embarques antigos do segundo perfil (`EstadoCompartilhado.FiltrarExclusoes` e `FiltrarHistorico`).
+- Perfis Acesso total (`Toveri:AdminRH`) e Edição, sem exclusão (demais liberados): o servidor recusa as exclusões do segundo (`EstadoCompartilhado.FiltrarExclusoes`). Correção de embarques já registrados: lista própria `Toveri:CorrecaoEmbarques` (`FiltrarHistorico`).
 
 ## Dados compartilhados e login (em produção)
 

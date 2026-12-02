@@ -27,8 +27,8 @@ export const ouvirToast = (f: OuvinteToast): (() => void) => {
 
 /* ---------- perfil de quem está usando ---------- */
 /**
- * Perfil de quem está usando (definido no início, a partir de /api/me). `admin` = Acesso total: exclui dados e corrige
- * ou apaga embarques já registrados. Sem ele (Edição, sem exclusão), os botões de remover ficam ocultos e o servidor
- * recusa qualquer exclusão.
+ * Perfil de quem está usando (definido no início, a partir de /api/me). `admin` = Acesso total: exclui dados.
+ * Sem ele (Edição, sem exclusão), os botões de remover ficam ocultos e o servidor recusa qualquer exclusão.
+ * `corrigeEmbarques`: corrige ou apaga embarques já registrados (lista própria no servidor).
  */
-export const perfil = { admin: false };
+export const perfil = { admin: false, corrigeEmbarques: false };

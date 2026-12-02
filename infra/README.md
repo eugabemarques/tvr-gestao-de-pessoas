@@ -36,7 +36,8 @@ O script pode ser rodado de novo para incluir pessoas. No fim, ele grava `toveri
 | `Toveri__EntraClientId` | ID do aplicativo de login no Entra |
 | `Toveri__EntraTenantId` | locatário da TOVERI |
 | `Toveri__Acesso` | e-mails liberados, separados por `;` |
-| `Toveri__AdminRH` | e-mails com **Acesso total**, separados por `;` (precisam estar também em `Toveri__Acesso`): excluem dados e corrigem ou apagam embarques já registrados. Os demais liberados têm **Edição, sem exclusão**. Vazio = ninguém tem Acesso total |
+| `Toveri__AdminRH` | e-mails com **Acesso total**, separados por `;` (precisam estar também em `Toveri__Acesso`): excluem dados. Os demais liberados têm **Edição, sem exclusão**. Vazio = ninguém tem Acesso total |
+| `Toveri__CorrecaoEmbarques` | e-mails que **corrigem ou apagam embarques já registrados**, separados por `;` (precisam estar em `Toveri__Acesso`). Vazio = ninguém |
 | `Toveri__ClaudeApiKey` | chave da API da Anthropic para a leitura de documentos com IA. Vazio = a tela usa o leitor do navegador |
 | `Toveri__ClaudeModelo` | opcional; padrão `claude-haiku-5-5` (o mais barato, frações de centavo por documento) |
 | `Toveri__Dados` | `/home/dados` |

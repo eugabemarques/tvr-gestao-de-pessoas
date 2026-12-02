@@ -28,6 +28,8 @@ export interface Usuario {
   login: string;
   nome: string;
   admin: boolean;
+  /** Corrige ou apaga embarques já registrados (lista própria no servidor). */
+  corrigeEmbarques?: boolean;
 }
 
 export interface RespostaEstado {

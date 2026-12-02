@@ -2,13 +2,16 @@ using System.Text.Json.Nodes;
 
 namespace Toveri.Api.Compartilhado;
 
-/// <summary>Usuário do sistema. <c>Admin</c> = Acesso total (exclui dados e corrige ou apaga embarques já registrados); sem ele, Edição, sem exclusão.</summary>
-public sealed record UsuarioToveri(string Login, string Nome, bool Admin = false);
+/// <summary>
+/// Usuário do sistema. <c>Admin</c> = Acesso total (exclui dados); sem ele, Edição, sem exclusão.
+/// <c>CorrigeEmbarques</c> = corrige ou apaga embarques já registrados (lista própria, <c>Toveri:CorrecaoEmbarques</c>).
+/// </summary>
+public sealed record UsuarioToveri(string Login, string Nome, bool Admin = false, bool CorrigeEmbarques = false);
 
 /// <summary>
 /// Quem está usando: a conta Microsoft que entrou (cookie de sessão do próprio sistema, ver LoginMicrosoft),
 /// desde que o e-mail esteja na lista liberada. Em desenvolvimento, sem login configurado, usa <c>Toveri:UsuarioDev</c>
-/// (Acesso total, a não ser que <c>Toveri:UsuarioDevAdmin</c> seja false, para testar o perfil Edição, sem exclusão).
+/// (Acesso total e correção de embarques, a não ser que <c>Toveri:UsuarioDevAdmin</c> seja false, para testar o perfil Edição, sem exclusão).
 /// </summary>
 public static class Identidade
 {
@@ -20,12 +23,15 @@ public static class Identidade
         {
             var email = LoginMicrosoft.Email(ctx.User);
             if (email is null) return (Situacao.SemAcesso, new UsuarioToveri("?", "?"));
-            var u = new UsuarioToveri(email, ctx.User.FindFirst("name")?.Value ?? email, LoginMicrosoft.AdminRH(cfg, email));
+            var u = new UsuarioToveri(email, ctx.User.FindFirst("name")?.Value ?? email, LoginMicrosoft.AdminRH(cfg, email), LoginMicrosoft.CorrigeEmbarques(cfg, email));
             return (LoginMicrosoft.Liberado(cfg, email) ? Situacao.Liberado : Situacao.SemAcesso, u);
         }
         var dev = cfg["Toveri:UsuarioDev"];
         if (env.IsDevelopment() && !string.IsNullOrWhiteSpace(dev) && !LoginMicrosoft.LoginConfigurado(cfg))
-            return (Situacao.Liberado, new UsuarioToveri(dev, dev, !string.Equals(cfg["Toveri:UsuarioDevAdmin"], "false", StringComparison.OrdinalIgnoreCase)));
+        {
+            var total = !string.Equals(cfg["Toveri:UsuarioDevAdmin"], "false", StringComparison.OrdinalIgnoreCase);
+            return (Situacao.Liberado, new UsuarioToveri(dev, dev, total, total));
+        }
         return (Situacao.SemLogin, null);
     }
 }
@@ -95,7 +101,7 @@ public static class RotasCompartilhadas
         api.MapGet("/me", (HttpContext ctx) =>
         {
             var u = ctx.Usuario();
-            return Results.Ok(new { login = u.Login, nome = u.Nome, admin = u.Admin });
+            return Results.Ok(new { login = u.Login, nome = u.Nome, admin = u.Admin, corrigeEmbarques = u.CorrigeEmbarques });
         });
 
         api.MapGet("/estado", (EstadoCompartilhado e) =>
@@ -115,7 +121,7 @@ public static class RotasCompartilhadas
                 return Results.BadRequest(new { erro = "Alteração inválida." });
             if (ops.Count > 5000)
                 return Results.Json(new { erro = "Alteração grande demais." }, statusCode: StatusCodes.Status413PayloadTooLarge);
-            var (dados, versao, bloqueadas) = await e.GravarPatch(ops, ctx.Usuario().Login, ctx.Usuario().Admin);
+            var (dados, versao, bloqueadas) = await e.GravarPatch(ops, ctx.Usuario().Login, ctx.Usuario().Admin, ctx.Usuario().CorrigeEmbarques);
             // Copia para a pasta do RH no SharePoint as fichas e anexos de quem foi alterado.
             var ids = ops.OfType<JsonObject>().Where(o => o["c"]?.ToString() == "people" && o["v"] is not null)
                 .Select(o => o["k"]?.ToString()).ToHashSet();

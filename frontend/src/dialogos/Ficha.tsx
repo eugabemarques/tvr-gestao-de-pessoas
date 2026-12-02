@@ -223,7 +223,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
   // só os embarques já iniciados (a partir do translado de ida) e os registrados: sem previsão futura
   const per = periodos(p, S.hist, T).filter((x) => x.src === "Registrado" || etapasPeriodo(x).ida <= T);
   if (!per.length) return <p className="empty">Nenhum embarque iniciado. O primeiro começa em {fmt(etapas(p.embark, (p.dias || 0) + (p.dobra || 0), diasIda(p), diasVolta(p)).ida)} (translado de ida).</p>;
-  const admin = perfil.admin;
+  const admin = perfil.corrigeEmbarques; // lápis, lixeira e Dobra nos embarques da ficha
   const registrados = per.filter((x) => x.src === "Registrado").length;
   const cols = admin ? 7 : 6;
 

@@ -91,12 +91,12 @@ public sealed class EstadoCompartilhado
     public long Versao() => Ler().Versao;
 
     /// <summary>
-    /// Aplica e grava um patch. Sem <paramref name="acessoTotal"/> (perfil "Edição, sem exclusão"), alterações em
-    /// embarques antigos e qualquer exclusão são descartadas (ver <see cref="FiltrarHistorico"/> e
-    /// <see cref="FiltrarExclusoes"/>) e contadas em <c>Bloqueadas</c>.
-    /// Toda correção de embarque já registrado fica na auditoria com o valor antigo e o novo.
+    /// Aplica e grava um patch. Sem <paramref name="acessoTotal"/> (perfil "Edição, sem exclusão"), exclusões são
+    /// descartadas (<see cref="FiltrarExclusoes"/>); sem <paramref name="corrigeEmbarques"/> (padrão: igual a
+    /// <paramref name="acessoTotal"/>), correções e exclusões de embarques antigos também (<see cref="FiltrarHistorico"/>).
+    /// Tudo o que for descartado conta em <c>Bloqueadas</c>. Toda correção de embarque fica na auditoria com antes e depois.
     /// </summary>
-    public async Task<(JsonNode Dados, long Versao, int Bloqueadas)> GravarPatch(JsonArray ops, string usuario, bool acessoTotal = true)
+    public async Task<(JsonNode Dados, long Versao, int Bloqueadas)> GravarPatch(JsonArray ops, string usuario, bool acessoTotal = true, bool? corrigeEmbarques = null)
     {
         await _trava.WaitAsync();
         try
@@ -114,7 +114,7 @@ public sealed class EstadoCompartilhado
                 versao = r.GetInt64(1);
             }
             var estado = (texto is null ? null : JsonNode.Parse(texto)) as JsonObject ?? Vazio();
-            var (permitidas, bloqueadas, correcoes) = FiltrarHistorico(estado, ops, acessoTotal);
+            var (permitidas, bloqueadas, correcoes) = FiltrarHistorico(estado, ops, corrigeEmbarques ?? acessoTotal);
             ops = permitidas;
             var exclusoes = new List<JsonObject>();
             if (!acessoTotal) (ops, exclusoes) = FiltrarExclusoes(estado, ops);
@@ -133,7 +133,7 @@ public sealed class EstadoCompartilhado
             Auditar(c, tx, usuario, "alterou dados", Resumo(ops));
             foreach (var corr in correcoes) Auditar(c, tx, usuario, "corrigiu embarque", corr);
             if (bloqueadas.Count > 0)
-                Auditar(c, tx, usuario, "bloqueado: correção de embarque só para Acesso total", new JsonArray(bloqueadas.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
+                Auditar(c, tx, usuario, "bloqueado: correção de embarque só para quem corrige embarques", new JsonArray(bloqueadas.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
             if (exclusoes.Count > 0)
                 Auditar(c, tx, usuario, "bloqueado: exclusão só para Acesso total", new JsonArray(exclusoes.Select(b => (JsonNode?)b.DeepClone()).ToArray()));
             tx.Commit();

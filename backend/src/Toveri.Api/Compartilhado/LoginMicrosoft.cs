@@ -16,8 +16,9 @@ namespace Toveri.Api.Compartilhado;
 ///   Toveri__EntraClientId  = ID do aplicativo "TOVERI Gestão de Pessoas - Site" no Entra
 ///   Toveri__EntraTenantId  = locatário da TOVERI
 ///   Toveri__Acesso         = e-mails liberados
-///   Toveri__AdminRH        = e-mails com Acesso total (os demais liberados têm Edição, sem exclusão): excluem dados e corrigem ou
-///                            apagam embarques já registrados. Vazio = ninguém tem Acesso total.
+///   Toveri__AdminRH        = e-mails com Acesso total (os demais liberados têm Edição, sem exclusão): excluem dados.
+///                            Vazio = ninguém tem Acesso total.
+///   Toveri__CorrecaoEmbarques = e-mails que corrigem ou apagam embarques já registrados. Vazio = ninguém.
 /// Sem segredo: o Entra devolve só o id_token (form_post), validado pela assinatura.
 /// </summary>
 public static class LoginMicrosoft
@@ -96,6 +97,9 @@ public static class LoginMicrosoft
 
     /// <summary>Acesso total: precisa estar liberado e na lista <c>Toveri:AdminRH</c>.</summary>
     public static bool AdminRH(IConfiguration cfg, string email) => Liberado(cfg, email) && NaLista(cfg["Toveri:AdminRH"], email);
+
+    /// <summary>Corrige ou apaga embarques já registrados: precisa estar liberado e na lista <c>Toveri:CorrecaoEmbarques</c>.</summary>
+    public static bool CorrigeEmbarques(IConfiguration cfg, string email) => Liberado(cfg, email) && NaLista(cfg["Toveri:CorrecaoEmbarques"], email);
 
     private static bool NaLista(string? valor, string email) =>
         (valor ?? "").Split([';', ',', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
