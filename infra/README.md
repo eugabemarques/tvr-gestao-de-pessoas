@@ -51,7 +51,7 @@ Para liberar alguém, inclua o e-mail em `Toveri__Acesso` (Azure Portal > toveri
 Para gravar as listas de uma vez (e ligar o Always On, necessário para o aviso diário), depois da publicação:
 
 ```
-powershell -ExecutionPolicy Bypass -File infranfigurar-app.ps1 -Acesso "<e-mails>" -AcessoTotal "<e-mails>" -CorrecaoEmbarques "<e-mails>" -Remetente administrativo@toveri.com.br
+powershell -ExecutionPolicy Bypass -File infra\configurar-app.ps1 -Acesso "<e-mails>" -AcessoTotal "<e-mails>" -CorrecaoEmbarques "<e-mails>" -Remetente administrativo@toveri.com.br
 ```
 
 Cada lista substitui a anterior; os e-mails vão por parâmetro e não ficam no repositório.
