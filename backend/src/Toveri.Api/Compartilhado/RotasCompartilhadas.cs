@@ -227,7 +227,7 @@ public static class RotasCompartilhadas
             var m = new MensagemAviso(ctx.Usuario().Login, itens);
             try
             {
-                await a.Enviar(m.Para, "[Teste] " + AvisosEmail.Assunto(m, hoje), AvisosEmail.Corpo(m, hoje, AvisosEmail.NomeSetor, a.EnderecoSistema), ctx.RequestAborted);
+                await a.Enviar(m.Para, "[Teste] " + AvisosEmail.Assunto(m, hoje), AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, a.EnderecoSistema), ctx.RequestAborted);
                 return Results.Json(new { enviado = m.Para, itens = itens.Count });
             }
             catch (Exception e) when (e is HttpRequestException or Azure.Identity.AuthenticationFailedException or Azure.Identity.CredentialUnavailableException)

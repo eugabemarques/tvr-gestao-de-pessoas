@@ -172,15 +172,13 @@ public sealed class AvisosEmail : BackgroundService
             + (venc > 0 ? ", " + venc + (venc == 1 ? " vencido" : " vencidos") : "") + ")";
     }
 
-    public static string Corpo(MensagemAviso m, int hoje, Func<string, string> nomeSetor, string? endereco)
+    public static string Corpo(MensagemAviso m, Func<string, string> nomeSetor, string? endereco)
     {
         static string E(string s) => WebUtility.HtmlEncode(s);
         var sb = new StringBuilder();
         sb.Append("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\">");
-        sb.Append("<p style=\"margin:0 0 16px\">Olá, segue a lista de cursos e exames próximos do vencimento ou já vencidos.</p>");
-        sb.Append("<h2 style=\"color:#104a8c;margin:0 0 4px\">Vencimentos de cursos e exames</h2>");
-        sb.Append("<p style=\"color:#6e7480;margin:0 0 16px\">").Append(Data(hoje))
-          .Append(" · avisos com 90, 60, 30, 15 e 7 dias, no dia e depois do vencimento</p>");
+        // Só a abertura e as tabelas (a data e o total já vão no assunto).
+        sb.Append("<p style=\"margin:0 0 8px\">Olá, segue a lista de cursos e exames próximos do vencimento ou já vencidos.</p>");
         foreach (var g in m.Itens.GroupBy(i => i.Setor).OrderBy(g => nomeSetor(g.Key)))
         {
             sb.Append("<h3 style=\"color:#104a8c;margin:18px 0 6px\">").Append(E(nomeSetor(g.Key) is { Length: > 0 } n ? n : "Sem setor")).Append("</h3>");
@@ -262,7 +260,7 @@ public sealed class AvisosEmail : BackgroundService
                 if (situacao == "enviado" || tentativas >= 5) continue;
                 try
                 {
-                    await Enviar(m.Para, Assunto(m, hoje), Corpo(m, hoje, NomeSetor, EnderecoSistema), parar);
+                    await Enviar(m.Para, Assunto(m, hoje), Corpo(m, NomeSetor, EnderecoSistema), parar);
                     Registrar(dia, m.Para, m.Itens.Count, "enviado", null);
                     enviados++;
                 }

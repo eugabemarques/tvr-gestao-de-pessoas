@@ -75,10 +75,11 @@ public class AvisosEmailTests
     {
         var m = new MensagemAviso("rh@x.com", [new ItemAviso("Ana <b>", "ambiental", "CBSP", Hoje - 1, -1), new ItemAviso("Bia", "qc", "ASO", Hoje + 7, 7)]);
         Assert.Contains("(2 itens, 1 vencido)", AvisosEmail.Assunto(m, Hoje));
-        var html = AvisosEmail.Corpo(m, Hoje, AvisosEmail.NomeSetor, "https://exemplo");
+        var html = AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, "https://exemplo");
         Assert.Contains("Ana &lt;b&gt;", html); // texto escapado
         Assert.Contains("Venceu ontem", html);
-        Assert.Contains("Olá, segue a lista", html);
+        Assert.StartsWith("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\"><p style=\"margin:0 0 8px\">Olá, segue a lista", html);
+        Assert.DoesNotContain("<h2", html); // sem título: a abertura vai direto para as tabelas
         Assert.Contains("Vence em 7 dias", html);
         Assert.Contains(">QC<", html);
     }
