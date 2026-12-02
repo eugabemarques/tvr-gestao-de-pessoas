@@ -78,6 +78,7 @@ public class AvisosEmailTests
         var html = AvisosEmail.Corpo(m, Hoje, AvisosEmail.NomeSetor, "https://exemplo");
         Assert.Contains("Ana &lt;b&gt;", html); // texto escapado
         Assert.Contains("Venceu ontem", html);
+        Assert.Contains("Olá, segue a lista", html);
         Assert.Contains("Vence em 7 dias", html);
         Assert.Contains(">QC<", html);
     }

@@ -177,6 +177,7 @@ public sealed class AvisosEmail : BackgroundService
         static string E(string s) => WebUtility.HtmlEncode(s);
         var sb = new StringBuilder();
         sb.Append("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\">");
+        sb.Append("<p style=\"margin:0 0 16px\">Olá, segue a lista de cursos e exames próximos do vencimento ou já vencidos.</p>");
         sb.Append("<h2 style=\"color:#104a8c;margin:0 0 4px\">Vencimentos de cursos e exames</h2>");
         sb.Append("<p style=\"color:#6e7480;margin:0 0 16px\">").Append(Data(hoje))
           .Append(" · avisos com 90, 60, 30, 15 e 7 dias, no dia e depois do vencimento</p>");
