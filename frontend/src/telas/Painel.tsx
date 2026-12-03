@@ -40,8 +40,10 @@ export function Painel({ oculto }: { oculto: boolean }) {
     ["na", "Norueguês a vencer", "warn"],
   ];
   const pendentes = PENDENCIAS.filter(([k]) => qtd(k) > 0);
-  // o cartão aberto zerou (ex.: curso renovado): fecha a lista
-  if (sel && PENDENCIAS.some(([k]) => k === sel) && qtd(sel) === 0) setSel(null);
+  // translado/stand-by: como as pendências, o cartão só aparece quando há alguém nessa situação hoje
+  const comTranslado = qtd("tr") > 0;
+  // o cartão aberto zerou (ex.: curso renovado, translado terminou): fecha a lista
+  if (sel && (sel === "tr" || PENDENCIAS.some(([k]) => k === sel)) && qtd(sel) === 0) setSel(null);
 
   let titulo = "Listagem",
     corpo: ReactNode = null;
@@ -125,9 +127,9 @@ export function Painel({ oculto }: { oculto: boolean }) {
 
   return (
     <>
-      <div className="cards r4" id="c1" hidden={oculto}>
+      <div className={"cards " + (comTranslado ? "r4" : "r3")} id="c1" hidden={oculto}>
         {card("emb", "Embarcados hoje", "")}
-        {card("tr", "Em translado ou stand-by hoje", "")}
+        {comTranslado ? card("tr", "Em translado ou stand-by hoje", "") : null}
         {card("folga", "De folga hoje", "")}
         <button type="button" className={"card" + (sel === "equipe" ? " on" : "")} data-sel="equipe" aria-pressed={sel === "equipe"} onClick={() => escolher("equipe")}>
           <span>Equipe embarcada</span>

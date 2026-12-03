@@ -48,7 +48,7 @@ Quando o colaborador já fez o translado de ida, mas por algum motivo precisa fi
 - O RH informa o número de dias (de 0 a 30) em **Registrar embarque**, nos campos da escala da ficha ou na edição do embarque (ficha, aba Embarques). A data de translado de ida informada continua sendo o 1º dia de viagem; os dias de stand-by são os últimos antes do embarque. Sem data de translado, ele fica no dia anterior ao stand-by.
 - Os dias de stand-by precisam caber entre o translado de ida e o embarque; se não couberem, o registro é recusado.
 - Exemplo: translado 01/12, stand-by de 02/12 a 04/12 (3 dias), embarque 05/12 com 42 dias a bordo → último dia a bordo 15/01, folga de 16/01 a 26/02 (42 dias), 46 dias trabalhados (42 + 1 + 3).
-- Durante o stand-by o colaborador aparece como **Stand-by** (Equipe hoje, Painel, ficha) e entra no cartão "Em translado ou stand-by hoje" do Painel. Não recebe dobra pela Equipe hoje nesse período.
+- Durante o stand-by o colaborador aparece como **Stand-by** (Equipe hoje, Painel, ficha) e entra no cartão "Em translado ou stand-by hoje" do Painel (o cartão só aparece quando há alguém em translado ou stand-by). Não recebe dobra pela Equipe hoje nesse período.
 - Gravado em dias: `sb` nas telas (ausente = 0); no back end, `Embarque.DiasStandBy`. Os ciclos previstos pela escala não têm stand-by.
 - Histórico, Excel e PDF trazem a coluna/quadro de stand-by e somam esses dias nos trabalhados.
 
