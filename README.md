@@ -30,7 +30,8 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 ## O que o sistema faz
 
 **Painel**
-- Resumo: embarcados hoje, de folga hoje e equipe embarcada (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
+- Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
+- **Projetos ativos:** o cartão abre um menu com os projetos ativos; ao escolher um, aparece a equipe do projeto (colaboradores do setor do projeto que estão na escala de embarque: a bordo, em translado, stand-by, de folga ou de férias), com barco, situação e próxima data, e um resumo de quantos estão a bordo e de folga.
 - Gráfico de cursos por situação (vencidos, vencem em até 90 dias, em dia). Clicar numa coluna expande a lista de cursos daquela situação.
 - Ícone de sino com os avisos:
   - **Cadastros incompletos**: colaboradores com informações faltando, com o que falta e o botão "Abrir ficha". Some sozinho quando o cadastro é completado.
@@ -69,7 +70,12 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Destinatários por setor (Ambiental, Administrativo, Manutenção Offshore, QC, HSE) e um grupo **Todos os setores**; só e-mails @toveri.com.br. A tela mostra a prévia do dia, envia um teste para quem está usando e lista os últimos envios.
 - Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 
-**Folha de Ponto, Timesheet e Projetos**
+**Projetos**
+- Cadastro de projetos: nome, setor, situação (ativo ou encerrado) e observações. Só o Acesso total remove um projeto; encerrar tira o projeto do Painel sem apagá-lo.
+- A equipe de cada projeto é montada sozinha pelo setor: todo colaborador do setor com escala de embarque entra, sem cadastro extra. Setores novos já aparecem na lista de setores do projeto.
+- Para cada projeto: quantos estão a bordo hoje e quem está a bordo, em translado ou stand-by, de folga e de férias.
+
+**Folha de Ponto e Timesheet**
 - Já estão no menu lateral, com a mensagem **EM CONSTRUÇÃO**; serão desenvolvidas nas próximas etapas.
 
 **SharePoint**
@@ -121,7 +127,8 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Regras do RH nas telas:** usar as regras do back end (compensação, Aguardando, ASO após admissão) e permitir que o RH as ajuste, com data de início de vigência. O translado já está no calculador do back end, com o mesmo resultado das telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
-- **Folha de Ponto, Timesheet e Projetos:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
+- **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
+- **Projetos:** hoje a equipe vem do setor (dois projetos do mesmo setor mostram as mesmas pessoas); se for preciso separar pessoas por projeto dentro do setor, ligar cada colaborador ao seu projeto.
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 
 ## Protótipo e servidor de referência

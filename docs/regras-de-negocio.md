@@ -128,6 +128,15 @@ A data de validade é o último dia válido.
 
 Os prazos de 60 e 90 dias são configuráveis.
 
+## Projetos (desde 03/12/2026)
+
+- Cada projeto tem nome (único), **setor** e situação: **ativo** (aparece no Painel) ou **encerrado** (fica só na tela Projetos, depois dos ativos).
+- A equipe do projeto são os colaboradores do setor do projeto que estão na **escala de embarque** (têm data de embarque), em qualquer situação: a bordo, em translado, stand-by, de folga ou de férias. Quem não tem escala não aparece.
+- A lista vem nessa ordem (a bordo, translado/stand-by, folga, férias) e em ordem alfabética dentro de cada grupo.
+- Dois projetos do mesmo setor mostram a mesma equipe (a ligação é pelo setor, não por pessoa).
+- No Painel, o cartão **Projetos ativos** substituiu o antigo "Equipe embarcada" (que repetia "Embarcados hoje"). Com um só projeto ativo, ele já vem escolhido.
+- Remover projeto é só para Acesso total (o servidor recusa para "Edição, sem exclusão"); os colaboradores não mudam.
+
 ## Avisos de vencimento por e-mail
 
 - Itens: cursos/certificados, ASO e Norueguês / OEUK / ENG1 (os que têm validade no sistema). CNH e passaporte ainda não têm validade cadastrada.

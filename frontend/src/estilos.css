@@ -117,6 +117,14 @@ header h1{font-size:22px}
 .av i{font:600 12px var(--font);width:26px;height:26px;border-radius:50%;background:var(--sea);color:var(--accent-ink);display:grid;place-items:center}
 /* 1º cartão de pendência: começa na coluna que deixa a fileira alinhada à direita */
 .card.ini{grid-column-start:var(--ini)}
+/* painel: menu dos projetos ativos (cartão Projetos ativos) */
+.pjmenu{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pjb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;font:500 14px var(--font);text-align:left;cursor:pointer}
+.pjb span{font-size:12px;color:var(--mute)}
+.pjb:hover{border-color:var(--mute)}
+.pjb.on{border-color:var(--sea);box-shadow:0 0 0 2px var(--sea)}
+.pjres{margin:0 0 10px}
+.boat.enc{opacity:.7}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.r3 .card:first-child,.r4 .card:first-child,.card.ini{grid-column:auto}}
 .chk{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:400}
 .chk .ghost{padding:4px 10px;font-size:13px}

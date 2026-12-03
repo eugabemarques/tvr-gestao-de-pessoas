@@ -5,6 +5,7 @@ import { Toast } from "./componentes/Comuns";
 import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino } from "./componentes/Icones";
 import { Avisos, BarcoDialogo, Conta, CursoDialogo, Dobra, Info, Pasta } from "./dialogos/Dialogos";
 import { Ficha } from "./dialogos/Ficha";
+import { ProjetoDialogo } from "./dialogos/ProjetoDialogo";
 import { cadastrosIncompletos } from "./dominio/cadastros";
 import { textoHoje } from "./dominio/datas";
 import { iniciais } from "./dominio/texto";
@@ -17,6 +18,7 @@ import { AvisosEmail } from "./dialogos/AvisosEmail";
 import { Cursos } from "./telas/Cursos";
 import { EquipeHoje, Historico, RegistrarEmbarque } from "./telas/Embarques";
 import { Painel } from "./telas/Painel";
+import { Projetos } from "./telas/Projetos";
 import { EmConstrucao } from "./telas/EmConstrucao";
 
 type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "projetos" | "equipe" | "barcos";
@@ -56,6 +58,7 @@ export function App({ usuario }: { usuario: Usuario }) {
   const [avisosEmailAb, setAvisosEmailAb] = useState(false);
   const [dobra, setDobra] = useState<number | null>(null);
   const [barcoDlg, setBarcoDlg] = useState<{ id: number | null } | null>(null);
+  const [projetoDlg, setProjetoDlg] = useState<{ id: number | null } | null>(null);
   const [cursoDlg, setCursoDlg] = useState<{ chave: string | null; tipo: "c" | "a" | "n" } | null>(null);
   const [pasta, setPasta] = useState<number | null>(null);
   const [ficha, setFicha] = useState<{ id: number | null } | null>(null);
@@ -72,6 +75,7 @@ export function App({ usuario }: { usuario: Usuario }) {
       abrirPasta: (id) => setPasta(id),
       abrirColab: (id) => setFicha({ id: id ?? null }),
       abrirBarco: (id) => setBarcoDlg({ id: id ?? null }),
+      abrirProjeto: (id) => setProjetoDlg({ id: id ?? null }),
       abrirCurso: (chave, tipo) => setCursoDlg({ chave, tipo }),
       abrirDobra: (id) => setDobra(id),
       info: (t, x) => setInfo({ t, x }),
@@ -179,7 +183,7 @@ export function App({ usuario }: { usuario: Usuario }) {
         <Painel oculto={tela !== "painel"} />
         <EmConstrucao oculto={tela !== "ponto"} id="ponto" titulo="Folha de Ponto" />
         <EmConstrucao oculto={tela !== "timesheet"} id="timesheet" titulo="Timesheet" />
-        <EmConstrucao oculto={tela !== "projetos"} id="projetos" titulo="Projetos" />
+        <Projetos oculto={tela !== "projetos"} />
         <Barcos oculto={tela !== "barcos"} />
         <EquipeHoje oculto={tela !== "equipe"} />
         <Historico oculto={tela !== "escala"} />
@@ -190,6 +194,7 @@ export function App({ usuario }: { usuario: Usuario }) {
         <Info aberto={!!info} titulo={info?.t || ""} texto={info?.x || ""} aoFechar={() => setInfo(null)} />
         <Avisos aberto={avisosAb} aoFechar={() => setAvisosAb(false)} />
         <BarcoDialogo aberto={!!barcoDlg} id={barcoDlg?.id ?? null} aoFechar={() => setBarcoDlg(null)} />
+        <ProjetoDialogo aberto={!!projetoDlg} id={projetoDlg?.id ?? null} aoFechar={() => setProjetoDlg(null)} />
         <CursoDialogo aberto={!!cursoDlg} chave={cursoDlg?.chave ?? null} tipo={cursoDlg?.tipo || "c"} aoFechar={() => setCursoDlg(null)} />
         <Conta
           aberto={contaAb}

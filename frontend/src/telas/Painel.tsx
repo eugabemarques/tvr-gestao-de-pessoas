@@ -1,8 +1,10 @@
 /** Painel: cartões de resumo e listagem do cartão escolhido. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Chip } from "../componentes/Comuns";
+import { Chip, ChipSituacao, subSituacao } from "../componentes/Comuns";
+import { nomeSetor } from "../dominio/documentos";
 import { fmt } from "../dominio/datas";
 import { nomeBarco, pessoa } from "../dominio/escala";
+import { equipeDoProjeto, projetosAtivos, resumoEquipe } from "../dominio/projetos";
 import { unesc } from "../dominio/texto";
 import { estadoQualquer, gruposPainel, type ChavePainel } from "../dominio/validade";
 import { T, useEstado } from "../loja";
@@ -10,9 +12,12 @@ import { T, useEstado } from "../loja";
 export function Painel({ oculto }: { oculto: boolean }) {
   const S = useEstado();
   const [sel, setSel] = useState<ChavePainel | null>(null);
+  // projeto escolhido no cartão "Projetos ativos"
+  const [proj, setProj] = useState<number | null>(null);
   const lista = useRef<HTMLElement>(null);
   const { pessoas, cursos } = gruposPainel(S, T);
-  const qtd = (k: ChavePainel) => (k in pessoas ? pessoas[k as keyof typeof pessoas][1].length : cursos[k as keyof typeof cursos][1].length);
+  const ativos = projetosAtivos(S);
+  const qtd = (k: ChavePainel) => (k === "proj" ? ativos.length : k in pessoas ? pessoas[k as keyof typeof pessoas][1].length : cursos[k as keyof typeof cursos][1].length);
 
   const escolher = (k: ChavePainel) => setSel((s) => (s === k ? null : k));
   useEffect(() => {
@@ -28,7 +33,6 @@ export function Painel({ oculto }: { oculto: boolean }) {
       <b>{qtd(k)}</b>
     </button>
   );
-  const ab = pessoas.equipe[1];
   // cartões de pendência: só aparecem os que têm alguma (o painel fica mais limpo)
   const PENDENCIAS: [ChavePainel, string, string][] = [
     ["cv", "Curso vencido", "bad"],
@@ -47,8 +51,72 @@ export function Painel({ oculto }: { oculto: boolean }) {
 
   let titulo = "Listagem",
     corpo: ReactNode = null;
-  if (sel) {
-    if (sel === "emb" || sel === "tr" || sel === "folga" || sel === "equipe") {
+  if (sel === "proj") {
+    // com um só projeto ativo, ele já vem escolhido
+    const pr = ativos.find((p) => p.id === proj) || (ativos.length === 1 ? ativos[0] : null);
+    const eq = pr ? equipeDoProjeto(S, pr, T) : [];
+    const rs = resumoEquipe(eq);
+    titulo = "Projetos ativos (" + ativos.length + ")";
+    corpo = !ativos.length ? (
+      <p className="empty">Nenhum projeto ativo. Cadastre os projetos na tela Projetos.</p>
+    ) : (
+      <>
+        <div className="pjmenu" role="group" aria-label="Projetos ativos">
+          {ativos.map((p) => (
+            <button key={p.id} type="button" className={"pjb" + (pr?.id === p.id ? " on" : "")} data-pj={p.id} aria-pressed={pr?.id === p.id} onClick={() => setProj(p.id)}>
+              <b>{unesc(p.name)}</b>
+              <span>{nomeSetor(p.setor) + " · " + equipeDoProjeto(S, p, T).length + " na escala"}</span>
+            </button>
+          ))}
+        </div>
+        {!pr ? (
+          <p className="mute">Escolha um projeto para ver a equipe.</p>
+        ) : !eq.length ? (
+          <p className="empty">{"Nenhum colaborador do setor " + nomeSetor(pr.setor) + " na escala de embarque."}</p>
+        ) : (
+          <>
+            <p className="mute pjres">
+              {[
+                nomeSetor(pr.setor),
+                rs.bordo + " a bordo",
+                rs.translado ? rs.translado + " em translado ou stand-by" : "",
+                rs.folga + " de folga",
+                rs.ferias ? rs.ferias + " de férias" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Barco</th>
+                  <th>Situação</th>
+                  <th>Detalhe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {eq.map((x) => (
+                  <tr key={x.p.id}>
+                    <td>
+                      <b>{unesc(x.p.name)}</b>
+                      <div className="mute">{unesc(x.p.role)}</div>
+                    </td>
+                    <td>{unesc(nomeBarco(S, x.p.boat)) || <span className="mute">—</span>}</td>
+                    <td>
+                      <ChipSituacao z={x.z} semBarco />
+                    </td>
+                    <td>{subSituacao(x.z)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </>
+    );
+  } else if (sel) {
+    if (sel === "emb" || sel === "tr" || sel === "folga") {
       const [nome, itens] = pessoas[sel];
       titulo = nome + " (" + itens.length + ")";
       corpo = !itens.length ? (
@@ -131,15 +199,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
         {card("emb", "Embarcados hoje", "")}
         {comTranslado ? card("tr", "Em translado ou stand-by hoje", "") : null}
         {card("folga", "De folga hoje", "")}
-        <button type="button" className={"card" + (sel === "equipe" ? " on" : "")} data-sel="equipe" aria-pressed={sel === "equipe"} onClick={() => escolher("equipe")}>
-          <span>Equipe embarcada</span>
-          <span className="av">
-            {ab.slice(0, 4).map((x) => (
-              <i key={x.p.id}>{unesc(x.p.name)[0]}</i>
-            ))}
-            {ab.length > 4 ? <i>{"+" + (ab.length - 4)}</i> : null}
-          </span>
-        </button>
+        {card("proj", "Projetos ativos", "")}
       </div>
       {pendentes.length ? (
         <div className="cards" id="c2" hidden={oculto}>

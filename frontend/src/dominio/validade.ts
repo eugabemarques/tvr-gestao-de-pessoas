@@ -104,7 +104,8 @@ export function avisos(S: Estado, T: number): Aviso[] {
   return al.sort((a, b) => +b.bad - +a.bad);
 }
 
-export type ChavePainel = "emb" | "tr" | "folga" | "equipe" | "cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na";
+/** "proj": cartão de projetos ativos (a lista mostra a equipe do projeto escolhido). */
+export type ChavePainel = "emb" | "tr" | "folga" | "proj" | "cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na";
 export interface ItemPessoa {
   p: Pessoa;
   c: Ciclo;
@@ -121,11 +122,10 @@ export function gruposPainel(S: Estado, T: number) {
   const C = S.courses.filter((c) => !isExame(c)),
     A = S.courses.filter(isAso),
     N = S.courses.filter(isNoruegues);
-  const pessoas: Record<"emb" | "tr" | "folga" | "equipe", [string, ItemPessoa[]]> = {
+  const pessoas: Record<"emb" | "tr" | "folga", [string, ItemPessoa[]]> = {
     emb: ["Embarcados hoje", ab],
     tr: ["Em translado ou stand-by hoje", tr],
     folga: ["De folga hoje", rs],
-    equipe: ["Equipe embarcada", ab],
   };
   const cursos: Record<"cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na", [string, Curso[]]> = {
     cv: ["Cursos vencidos", C.filter((c) => dd(c) < 0)],

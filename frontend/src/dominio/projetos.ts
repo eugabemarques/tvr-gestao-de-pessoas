@@ -1,0 +1,73 @@
+/**
+ * Projetos: cada projeto pertence a um setor; a equipe do projeto são os colaboradores
+ * desse setor que estão na escala de embarque (a bordo, em translado, stand-by, de folga ou de férias).
+ */
+import { setor } from "./documentos";
+import { novoId, situacao, type Situacao } from "./escala";
+import { compararNomes, esc, porNome, unesc } from "./texto";
+import type { Estado, Pessoa, Projeto } from "./tipos";
+
+export interface FormProjeto {
+  nome: string;
+  setor: string;
+  ativo: boolean;
+  obs: string;
+}
+
+export const projeto = (S: Pick<Estado, "projects">, id: number | null | undefined): Projeto | null =>
+  id == null ? null : (S.projects || []).find((p) => p.id == id) || null;
+
+/** Projetos ativos (não encerrados), em ordem alfabética. */
+export const projetosAtivos = (S: Pick<Estado, "projects">): Projeto[] => porNome(S.projects).filter((p) => !p.enc);
+
+/** Todos os projetos: ativos primeiro, depois os encerrados, cada grupo em ordem alfabética. */
+export const projetosOrdenados = (S: Pick<Estado, "projects">): Projeto[] => porNome(S.projects).sort((a, b) => +!!a.enc - +!!b.enc);
+
+// ordem da lista da equipe: a bordo, em translado ou stand-by, de folga e de férias
+const ORDEM: Record<Situacao["k"], number> = { emb: 0, translado: 1, standby: 1, folga: 2, ferias: 3, none: 4 };
+
+export interface Integrante {
+  p: Pessoa;
+  z: Situacao;
+}
+
+/** Equipe do projeto hoje: colaboradores do setor do projeto que estão na escala de embarque. */
+export function equipeDoProjeto(S: Pick<Estado, "people" | "boats">, pr: Projeto, T: number): Integrante[] {
+  return S.people
+    .filter((p) => p.setor === pr.setor && p.embark != null)
+    .map((p) => ({ p, z: situacao(S, p, T) }))
+    .sort((a, b) => ORDEM[a.z.k] - ORDEM[b.z.k] || compararNomes(a.p.name, b.p.name));
+}
+
+/** Contagem da equipe por situação (para o resumo do projeto). */
+export function resumoEquipe(eq: Integrante[]): { bordo: number; translado: number; folga: number; ferias: number } {
+  const n = (f: (z: Situacao) => boolean) => eq.filter((x) => f(x.z)).length;
+  return {
+    bordo: n((z) => z.k === "emb"),
+    translado: n((z) => z.k === "translado" || z.k === "standby"),
+    folga: n((z) => z.k === "folga"),
+    ferias: n((z) => z.k === "ferias"),
+  };
+}
+
+export function validarProjeto(S: Estado, pedit: number | null, f: FormProjeto): { campo: string; erro: string } | null {
+  const n = f.nome.trim();
+  if (!n) return { campo: "pjnome", erro: "Informe o nome do projeto." };
+  if ((S.projects || []).some((p) => p.id !== pedit && unesc(p.name).toLowerCase() === n.toLowerCase())) return { campo: "pjnome", erro: "Já existe um projeto com esse nome." };
+  if (!setor(f.setor)) return { campo: "pjsetor", erro: "Escolha o setor do projeto." };
+  return null;
+}
+
+export function salvarProjeto(S: Estado, pedit: number | null, f: FormProjeto, agora: number = Date.now()): void {
+  const d: Omit<Projeto, "id"> = { name: esc(f.nome.trim()), setor: f.setor };
+  if (!f.ativo) d.enc = true;
+  if (f.obs.trim()) d.obs = esc(f.obs.trim());
+  S.projects = S.projects || [];
+  const i = pedit == null ? -1 : S.projects.findIndex((p) => p.id === pedit);
+  if (i >= 0) S.projects[i] = { id: S.projects[i].id, ...d };
+  else S.projects.push({ id: novoId(S.projects, agora), ...d });
+}
+
+export function removerProjeto(S: Estado, id: number): void {
+  S.projects = (S.projects || []).filter((p) => p.id !== id);
+}

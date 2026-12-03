@@ -182,6 +182,23 @@ public class HistoricoProtegidoTests
     }
 
     [Fact]
+    public void Projetos_sao_gravados_registro_a_registro_e_so_acesso_total_remove()
+    {
+        var e = EstadoCompartilhado.Vazio();
+        EstadoCompartilhado.Aplicar(e, Ops("""[{"c":"projects","k":"1","v":{"id":1,"name":"P1","setor":"ambiental"}},{"c":"projects","k":"2","v":{"id":2,"name":"P2","setor":"qc"}}]"""));
+        EstadoCompartilhado.Aplicar(e, Ops("""[{"c":"projects","k":"1","v":{"id":1,"name":"P1","setor":"ambiental","enc":true}}]"""));
+        Assert.Equal(2, e["projects"]!.AsArray().Count);
+        Assert.True(e["projects"]![0]!["enc"]!.GetValue<bool>());
+
+        var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(e, Ops("""
+            [{"c":"projects","k":"2","v":null},{"c":"projects","w":1,"v":[]},
+             {"c":"projects","k":"3","v":{"id":3,"name":"P3","setor":"hse"}}]
+            """));
+        Assert.Equal(2, bloq.Count);
+        Assert.Single(ok); // incluir projeto continua valendo
+    }
+
+    [Fact]
     public void Edicao_sem_exclusao_pode_renomear_curso_e_trocar_anexo_mas_o_anexo_tirado_volta()
     {
         var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(ComCadastros(), Ops("""

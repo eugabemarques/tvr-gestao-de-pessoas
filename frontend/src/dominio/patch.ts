@@ -7,6 +7,7 @@ type Chave = (x: never) => string;
 export const CHV: Record<string, Chave> = {
   people: (x: { id: unknown }) => String(x.id),
   boats: (x: { id: unknown }) => String(x.id),
+  projects: (x: { id: unknown }) => String(x.id),
   courses: (x: { pid: unknown; name: unknown }) => x.pid + "|" + x.name,
   hist: (x: { pid: unknown; ini: unknown }) => x.pid + "|" + x.ini,
   resolved: (x: unknown) => String(x),

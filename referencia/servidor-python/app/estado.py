@@ -11,6 +11,7 @@ from .banco import auditar, conectar, transacao
 CHAVES = {
     "people": lambda x: str(x.get("id")),
     "boats": lambda x: str(x.get("id")),
+    "projects": lambda x: str(x.get("id")),
     "courses": lambda x: f'{x.get("pid")}|{x.get("name")}',
     "hist": lambda x: f'{x.get("pid")}|{x.get("ini")}',
     "resolved": lambda x: str(x),

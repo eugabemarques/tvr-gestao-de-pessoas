@@ -71,6 +71,17 @@ export interface Barco {
   obs?: string;
 }
 
+/** Projeto (tela Projetos): a equipe são os colaboradores do setor que estão na escala de embarque. */
+export interface Projeto {
+  id: number;
+  name: string;
+  /** Chave do setor (ver SETORES). */
+  setor: string;
+  /** Projeto encerrado: some do painel (ausente = ativo). */
+  enc?: boolean;
+  obs?: string;
+}
+
 export interface Curso {
   pid: number;
   name: string;
@@ -96,6 +107,8 @@ export interface Embarque {
 export interface Estado {
   people: Pessoa[];
   boats: Barco[];
+  /** Ausente nos dados gravados antes da tela Projetos. */
+  projects?: Projeto[];
   courses: Curso[];
   hist: Embarque[];
   resolved: string[];
