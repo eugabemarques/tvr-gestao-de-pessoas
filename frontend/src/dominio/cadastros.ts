@@ -1,9 +1,9 @@
 /** Validações e gravações dos cadastros (colaborador, barco, curso/ASO, avisos). */
 import { diaIso, toDay } from "./datas";
-import { barco, diasIda, diasVolta, erroTranslado, etapas, novoId, pessoa, TI_PADRAO, TV_PADRAO } from "./escala";
+import { barco, diasIda, diasStandBy, diasVolta, erroIda, erroTranslado, etapas, idaDasDatas, novoId, pessoa, semStandByZero, TI_PADRAO, TV_PADRAO } from "./escala";
 import { curCampo, setor, VACS, type LinhaCurso } from "./documentos";
 import { esc, unesc } from "./texto";
-import type { ChaveVacina, Documento, Estado, Pessoa } from "./tipos";
+import type { ChaveVacina, Documento, Embarque, Estado, Pessoa } from "./tipos";
 
 /* ---------------- colaborador ---------------- */
 
@@ -36,6 +36,8 @@ export interface FormColab {
   /** Datas do translado de ida e de volta ("" = padrão: dia anterior ao embarque / último dia a bordo). */
   ida: string;
   volta: string;
+  /** Dias de stand-by entre o translado de ida e o embarque ("" ou ausente = 0). */
+  sb?: string;
   fi: string;
   ff: string;
   vac: Record<ChaveVacina, string>;
@@ -75,7 +77,8 @@ export function formDe(S: Estado, p: Pessoa | null | undefined): FormColab {
     data: p && p.embark != null ? diaIso(p.embark) : "",
     dias: String(p && p.dias ? p.dias : 42),
     // só mostra a data quando é diferente do padrão
-    ida: p && p.embark != null && p.ti != null && p.ti !== TI_PADRAO ? diaIso(p.embark - p.ti) : "",
+    ida: p && p.embark != null && p.ti != null && p.ti !== TI_PADRAO ? diaIso(p.embark - diasStandBy(p) - p.ti) : "",
+    sb: String(p && p.embark != null ? diasStandBy(p) : 0),
     volta: p && p.embark != null && p.tv != null && p.tv !== TV_PADRAO ? diaIso(p.embark + (p.dias || 0) + (p.dobra || 0) - 1 + p.tv) : "",
     fi: p ? diaIso(p.fIni) : "",
     ff: p ? diaIso(p.fFim) : "",
@@ -90,7 +93,9 @@ export function formDe(S: Estado, p: Pessoa | null | undefined): FormColab {
 }
 
 /** Dias de translado de ida informados na ficha (padrão se a data estiver vazia). */
-const translIda = (f: FormColab): number => (f.data && f.ida ? toDay(f.data) - toDay(f.ida) : TI_PADRAO);
+const translIda = (f: FormColab): number => (f.data ? idaDasDatas(toDay(f.data), f.ida ? toDay(f.ida) : null, standByForm(f)) : TI_PADRAO);
+/** Dias de stand-by informados na ficha (vazio = 0). */
+export const standByForm = (f: FormColab): number => (f.sb == null || f.sb.trim() === "" ? 0 : Number(f.sb));
 /** Dias de translado de volta: data informada menos o último dia a bordo (com a dobra que continua valendo). */
 const translVolta = (f: FormColab, dobra: number): number =>
   f.data && f.volta ? toDay(f.volta) - (toDay(f.data) + (parseInt(f.dias) || 0) + dobra - 1) : TV_PADRAO;
@@ -108,7 +113,7 @@ export interface ErroForm {
 export function validarColab(f: FormColab): ErroForm | null {
   const v = (x: string) => x.trim(),
     dg = (x: string) => v(x).replace(/\D/g, "");
-  const erroIda = f.data && f.ida ? erroTranslado(translIda(f), TV_PADRAO) : null,
+  const erroI = f.data ? erroIda(translIda(f), standByForm(f)) : null,
     erroVolta = f.data && f.volta ? erroTranslado(TI_PADRAO, translVolta(f, 0)) : null;
   const checks: [string, boolean, string][] = [
     ["cnome", !!v(f.nome), "Informe o nome completo."],
@@ -117,7 +122,7 @@ export function validarColab(f: FormColab): ErroForm | null {
     ["cemail", !v(f.email) || /^\S+@\S+\.\S+$/.test(v(f.email)), "Informe um e-mail válido (ou deixe em branco)."],
     ["ccel", !dg(f.cel) || dg(f.cel).length >= 10, "Informe o celular com DDD (ou deixe em branco)."],
     ["ccep", !dg(f.cep) || dg(f.cep).length === 8, "O CEP precisa ter 8 números (ou deixe em branco)."],
-    ["cida", !erroIda, erroIda || ""],
+    [standByForm(f) !== 0 && erroI && erroI.startsWith("Stand-by") ? "csb" : "cida", !erroI, erroI || ""],
     ["cvolta", !erroVolta, erroVolta || ""],
     ["cfi", !f.ff || !!f.fi, "Informe o início das férias."],
     ["cff", !f.fi || !!f.ff, "Informe o fim das férias."],
@@ -234,21 +239,23 @@ export function salvarColab(S: Estado, cedit: number | null, f: FormColab, docs:
   if (hasEsc) {
     p.ti = translIda(f);
     p.tv = translVolta(f, p.dobra || 0);
+    semStandByZero(p, standByForm(f));
   } else {
     delete p.ti;
     delete p.tv;
+    delete p.sb;
   }
   if (d.embark != null) {
     S.hist = S.hist || [];
-    const novo = { pid: p.id, ini: d.embark, dias: d.dias as number, dobra: p.dobra || 0, boat: d.boat, ti: p.ti, tv: p.tv };
+    const novo = semStandByZero({ pid: p.id, ini: d.embark, dias: d.dias as number, dobra: p.dobra || 0, boat: d.boat, ti: p.ti, tv: p.tv } as Embarque, diasStandBy(p));
     const h = S.hist.find((x) => x.pid === p.id && x.ini === d.embark);
     const atual = anterior ? S.hist.find((x) => x.pid === p.id && x.ini === anterior!.ini) : undefined;
     if (h) {
       // mesma data: atualiza dias, barco e translado do embarque registrado
-      Object.assign(h, { dias: novo.dias, dobra: novo.dobra, boat: novo.boat, ti: novo.ti, tv: novo.tv });
+      semStandByZero(Object.assign(h, { dias: novo.dias, dobra: novo.dobra, boat: novo.boat, ti: novo.ti, tv: novo.tv }), diasStandBy(novo));
     } else if (atual && anterior && d.embark <= anterior.volta) {
       // nova data dentro do embarque atual (até o translado de volta): é uma correção dele
-      Object.assign(atual, novo);
+      semStandByZero(Object.assign(atual, novo), diasStandBy(novo));
     } else {
       // primeiro embarque, ou nova data depois do fim do atual: novo embarque (o anterior fica no histórico)
       S.hist.push(novo);

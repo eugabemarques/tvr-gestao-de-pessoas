@@ -13,7 +13,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 | Login | "Entrar com Microsoft" (Entra ID, só contas da TOVERI) + lista de e-mails liberados |
 | Dados | Compartilhados entre todos os usuários (SQLite no App Service), com auditoria de alterações e de arquivos abertos |
 | Documentos | Anexos de até 20 MB (PDF ou imagem), com cópia automática para a pasta do RH no SharePoint |
-| Regras de escala | Escala 42x42 com translado de ida e de volta nas telas e no back end; compensação de folga e vigência só no back end, ainda não ligadas às telas (ver abaixo) |
+| Regras de escala | Escala 42x42 com translado de ida e de volta e stand-by nas telas e no back end; compensação de folga e vigência só no back end, ainda não ligadas às telas (ver abaixo) |
 | Testes | Back end (xUnit) e telas (Vitest); os do back end rodam no GitHub a cada envio |
 
 ## Estrutura do repositório
@@ -30,17 +30,17 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 ## O que o sistema faz
 
 **Painel**
-- Resumo: embarcados hoje, em translado hoje, de folga hoje e equipe embarcada (sempre visíveis), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
+- Resumo: embarcados hoje, em translado ou stand-by hoje, de folga hoje e equipe embarcada (sempre visíveis), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
 - Gráfico de cursos por situação (vencidos, vencem em até 90 dias, em dia). Clicar numa coluna expande a lista de cursos daquela situação.
 - Ícone de sino com os avisos:
   - **Cadastros incompletos**: colaboradores com informações faltando, com o que falta e o botão "Abrir ficha". Some sozinho quando o cadastro é completado.
   - Cursos que vencem durante um embarque em curso ou previsto para os próximos 30 dias. Cada aviso pode ser marcado como **Resolvido** (e reaberto depois).
 
 **Embarques**
-- Registro de embarque (tela Embarques): só colaborador, barco, translado de ida e data de embarque. Os dias a bordo seguem a escala do colaborador e a volta fica no último dia a bordo; a tela mostra a folga conquistada e as datas de translado e embarque. Dias, dobra e volta diferentes se ajustam na ficha do colaborador, aba Embarques.
+- Registro de embarque (tela Embarques): só colaborador, barco, translado de ida, dias de stand-by (0 por padrão) e data de embarque. Os dias a bordo seguem a escala do colaborador e a volta fica no último dia a bordo; a tela mostra a folga conquistada e as datas de translado e embarque. Dias, dobra e volta diferentes se ajustam na ficha do colaborador, aba Embarques.
 - Tabela "Equipe hoje" com a situação de cada pessoa e o ponto em que está no ciclo.
 - Botão **Dobra** para somar dias a um embarque em andamento.
-- Histórico por colaborador e período, com exportação para Excel e PDF. O PDF (A4, dentro das margens) traz o logo da TOVERI, o nome de cada colaborador em destaque com setor e função, os totais do período (dias a bordo, dobra, translado, trabalhados e folga) e uma tabela com um embarque por linha (barco, translados, dias a bordo, dobra, folga e origem); os embarques "Pela escala" aparecem em cinza e, se a tabela passar de página, o cabeçalho se repete.
+- Histórico por colaborador e período, com exportação para Excel e PDF. O PDF (A4, dentro das margens) traz o logo da TOVERI, o nome de cada colaborador em destaque com setor e função, os totais do período (dias a bordo, dobra, translado, stand-by quando houver, trabalhados e folga) e uma tabela com um embarque por linha (barco, translados, dias a bordo, dobra, folga e origem); os embarques "Pela escala" aparecem em cinza e, se a tabela passar de página, o cabeçalho se repete.
 
 **Barcos**
 - Cadastro de barcos (nome, tipo e observações).
@@ -80,6 +80,7 @@ Detalhes em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 **Em uso nas telas:**
 - Escala 42x42 com **translado**: cada ciclo é translado de ida → 42 dias a bordo → translado de volta → 42 dias de folga. O dia do embarque conta como dia 1 a bordo.
 - **Translado de ida**: por padrão, o dia anterior ao embarque. **Translado de volta**: por padrão, no próprio último dia a bordo; se for no dia seguinte, o RH ajusta a data. O translado conta como **dia trabalhado** e **não gera folga**.
+- **Stand-by**: dias em terra entre o translado de ida e o embarque, quando o colaborador já viajou mas ainda não subiu a bordo. Contam como **dia trabalhado**, **não geram folga** e **não contam como dobra** (ver docs/regras-de-negocio.md).
 - Folga de 1 dia para cada dia a bordo, inclusive nos dias de dobra; começa no dia seguinte ao translado de volta. Depois de uma dobra, os ciclos seguintes voltam ao padrão.
 - Próximo ciclo: translado de ida no dia seguinte ao fim da folga e embarque no outro dia (ciclo padrão de 85 dias: 1 + 42 + 42).
 - Embarques antigos, sem translado gravado, usam o padrão.

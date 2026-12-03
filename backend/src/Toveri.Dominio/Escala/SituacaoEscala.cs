@@ -11,6 +11,9 @@ public enum TipoSituacao
     /// <summary>Viajando para o embarque (dia trabalhado, sem folga).</summary>
     TransladoIda,
 
+    /// <summary>Em terra entre o translado de ida e o embarque (dia trabalhado, sem folga, fora da dobra).</summary>
+    StandBy,
+
     Embarcado,
 
     /// <summary>Voltando do embarque (dia trabalhado, sem folga).</summary>
@@ -26,8 +29,8 @@ public enum TipoSituacao
 }
 
 /// <summary>Onde o colaborador está na escala numa data.</summary>
-/// <param name="DiaDaFase">Dia de translado, a bordo ou de folga (o primeiro dia é 1).</param>
-/// <param name="DiasDaFase">Total de dias de translado, a bordo ou de folga do período.</param>
+/// <param name="DiaDaFase">Dia de translado, stand-by, a bordo ou de folga (o primeiro dia é 1).</param>
+/// <param name="DiasDaFase">Total de dias de translado, stand-by, a bordo ou de folga do período.</param>
 public sealed record SituacaoEscala(
     TipoSituacao Tipo,
     PeriodoEscala? Periodo,

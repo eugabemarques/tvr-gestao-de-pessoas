@@ -10,8 +10,8 @@ public enum OrigemPeriodo
 }
 
 /// <summary>
-/// Um ciclo de embarque: translado de ida → a bordo → translado de volta → folga.
-/// O translado é dia trabalhado e não gera folga.
+/// Um ciclo de embarque: translado de ida → stand-by → a bordo → translado de volta → folga.
+/// Translado e stand-by são dias trabalhados e não geram folga; o stand-by não conta como dobra.
 /// </summary>
 /// <param name="DiasFolga">Folga efetivamente gozada antes do próximo ciclo.</param>
 /// <param name="DiasFolgaNaoGozados">Folga que deixou de ser gozada porque o ciclo seguinte começou antes.</param>
@@ -34,14 +34,20 @@ public sealed record PeriodoEscala(
     /// <summary>Dias de translado de volta depois do último dia a bordo (0 = volta no último dia a bordo).</summary>
     public int DiasTransladoVolta { get; init; } = VersaoRegraEscala.TransladoVoltaPadrao;
 
+    /// <summary>Dias de stand-by entre o translado de ida e o embarque.</summary>
+    public int DiasStandBy { get; init; }
+
     public int DiasABordo => DiasEmbarcado + DiasDobra;
     public int DiasTranslado => DiasTransladoIda + DiasTransladoVolta;
 
-    /// <summary>Dias trabalhados no ciclo: a bordo + translado.</summary>
-    public int DiasTrabalhados => DiasABordo + DiasTranslado;
+    /// <summary>Dias trabalhados no ciclo: a bordo + translado + stand-by.</summary>
+    public int DiasTrabalhados => DiasABordo + DiasTranslado + DiasStandBy;
 
-    /// <summary>Primeiro dia do ciclo: o translado de ida (ou o embarque, sem translado).</summary>
-    public DateOnly InicioDoCiclo => Inicio.AddDays(-DiasTransladoIda);
+    /// <summary>Primeiro dia do ciclo: o translado de ida (ou o stand-by / o embarque, sem translado).</summary>
+    public DateOnly InicioDoCiclo => InicioDoStandBy.AddDays(-DiasTransladoIda);
+
+    /// <summary>Primeiro dia de stand-by (= o embarque, sem stand-by).</summary>
+    public DateOnly InicioDoStandBy => Inicio.AddDays(-DiasStandBy);
     public DateOnly UltimoDiaABordo => Inicio.AddDays(DiasABordo - 1);
 
     /// <summary>Último dia trabalhado: o último dia a bordo ou o último dia do translado de volta.</summary>
@@ -60,7 +66,8 @@ public sealed record PeriodoEscala(
     }
 
     public bool EstaABordoEm(DateOnly data) => data >= Inicio && data <= UltimoDiaABordo;
-    public bool EstaEmTransladoDeIdaEm(DateOnly data) => data >= InicioDoCiclo && data < Inicio;
+    public bool EstaEmTransladoDeIdaEm(DateOnly data) => data >= InicioDoCiclo && data < InicioDoStandBy;
+    public bool EstaEmStandByEm(DateOnly data) => data >= InicioDoStandBy && data < Inicio;
     public bool EstaEmTransladoDeVoltaEm(DateOnly data) => data > UltimoDiaABordo && data <= UltimoDiaTrabalhado;
     public bool EstaDeFolgaEm(DateOnly data) => data >= PrimeiroDiaDeFolga && data <= UltimoDiaDeFolga;
 }

@@ -114,8 +114,8 @@ export interface ItemPessoa {
 export function gruposPainel(S: Estado, T: number) {
   const cy: ItemPessoa[] = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T) }));
   const ab = cy.filter((x) => x.c.st === "aboard" && !emFerias(x.p, T)),
-    tr = cy.filter((x) => x.c.st === "transit" && !emFerias(x.p, T)),
-    // translado é dia trabalhado: não conta como folga
+    tr = cy.filter((x) => (x.c.st === "transit" || x.c.st === "standby") && !emFerias(x.p, T)),
+    // translado e stand-by são dias trabalhados: não contam como folga
     rs = cy.filter((x) => (x.c.st === "rest" || x.c.st === "future") && !emFerias(x.p, T));
   const dd = (c: Curso) => c.valid - T;
   const C = S.courses.filter((c) => !isExame(c)),
@@ -123,7 +123,7 @@ export function gruposPainel(S: Estado, T: number) {
     N = S.courses.filter(isNoruegues);
   const pessoas: Record<"emb" | "tr" | "folga" | "equipe", [string, ItemPessoa[]]> = {
     emb: ["Embarcados hoje", ab],
-    tr: ["Em translado hoje", tr],
+    tr: ["Em translado ou stand-by hoje", tr],
     folga: ["De folga hoje", rs],
     equipe: ["Equipe embarcada", ab],
   };

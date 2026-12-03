@@ -34,6 +34,8 @@ export interface Pessoa {
   /** Translado do embarque atual: dias de ida antes do embarque (ausente = 1) e de volta depois do último dia a bordo (ausente = 0). */
   ti?: number;
   tv?: number;
+  /** Dias de stand-by do embarque atual: em terra entre o translado de ida e o embarque (ausente = 0). */
+  sb?: number;
   fIni?: number | null;
   fFim?: number | null;
   docs?: Documento[];
@@ -87,6 +89,8 @@ export interface Embarque {
   ti?: number;
   /** Dias de translado de volta depois do último dia a bordo (ausente = 0, volta no último dia). */
   tv?: number;
+  /** Dias de stand-by entre o translado de ida e o embarque (ausente = 0): trabalhados, sem folga e fora da dobra. */
+  sb?: number;
 }
 
 export interface Estado {

@@ -43,6 +43,7 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
   it("etapas do ciclo", () => {
     expect(etapas(D("2026-11-17"), 42)).toEqual({
       ida: D("2026-11-16"),
+      standBy: D("2026-11-17"),
       ini: D("2026-11-17"),
       A: 42,
       ultimoBordo: D("2026-12-28"),
@@ -108,7 +109,7 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
 describe("ciclo do dia e histórico sempre concordam (casos aleatórios)", () => {
   it("a situação de cada dia é a mesma no ciclo e no cálculo do histórico", () => {
     const r = rng(7);
-    const mapa = { aboard: ["A bordo", "Dobra"], transit: ["Translado"], rest: ["Folga"] } as const;
+    const mapa = { aboard: ["A bordo", "Dobra"], transit: ["Translado"], standby: ["Stand-by"], rest: ["Folga"] } as const;
     for (let i = 0; i < 400; i++) {
       const p = P({
         embark: T - 300 + Math.floor(r() * 300),
@@ -152,8 +153,10 @@ describe("prévias", () => {
     expect(previaRegistro(100, 42)).toEqual({
       folga: 42,
       translado: 1,
+      standBy: 0,
       trabalhados: 43,
       ida: 99,
+      inicioStandBy: 100,
       inicio: 100,
       ultimoBordo: 141,
       volta: 141,

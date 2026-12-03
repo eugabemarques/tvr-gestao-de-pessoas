@@ -74,6 +74,8 @@ export function Painel({ oculto }: { oculto: boolean }) {
                     <Chip k="sea">Embarcado</Chip>
                   ) : x.c.st === "transit" ? (
                     <Chip k="warn">{x.c.sentido === "ida" ? "Translado de ida" : "Translado de volta"}</Chip>
+                  ) : x.c.st === "standby" ? (
+                    <Chip k="warn">Stand-by</Chip>
                   ) : (
                     <Chip k="ok">Folga</Chip>
                   )}
@@ -125,7 +127,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
     <>
       <div className="cards r4" id="c1" hidden={oculto}>
         {card("emb", "Embarcados hoje", "")}
-        {card("tr", "Em translado hoje", "")}
+        {card("tr", "Em translado ou stand-by hoje", "")}
         {card("folga", "De folga hoje", "")}
         <button type="button" className={"card" + (sel === "equipe" ? " on" : "")} data-sel="equipe" aria-pressed={sel === "equipe"} onClick={() => escolher("equipe")}>
           <span>Equipe embarcada</span>

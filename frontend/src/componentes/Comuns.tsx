@@ -57,6 +57,7 @@ export function ChipSituacao({ z, semBarco }: { z: Situacao; semBarco?: boolean 
   if (z.k === "none") return <span className="mute">Sem escala</span>;
   if (z.k === "emb") return <Chip k="sea">{"Embarcado" + (!semBarco && z.barco ? " · " + unescTexto(z.barco) : "")}</Chip>;
   if (z.k === "translado") return <Chip k="warn">{z.sentido === "ida" ? "Translado de ida" : "Translado de volta"}</Chip>;
+  if (z.k === "standby") return <Chip k="warn">Stand-by</Chip>;
   return <Chip k="ok">Folga</Chip>;
 }
 
@@ -69,7 +70,9 @@ export const subSituacao = (z: Situacao): string =>
         ? z.sentido === "ida"
           ? "embarca em " + fmt(z.embarque)
           : "folga a partir de " + fmt(z.c.e.folgaIni)
-        : z.k === "folga"
+        : z.k === "standby"
+          ? "embarca em " + fmt(z.embarque)
+          : z.k === "folga"
           ? "embarca em " + fmt(z.proximo)
           : "";
 

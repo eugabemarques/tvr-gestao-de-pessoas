@@ -50,7 +50,7 @@ public static class CalculadoraEscala
                         $"O embarque de {s.Inicio:dd/MM/yyyy} começa antes do fim do embarque de {e.Inicio:dd/MM/yyyy}, que vai até {ultimoDiaABordo:dd/MM/yyyy}.");
 
                 var ultimoTrabalhado = ultimoDiaABordo.AddDays(volta);
-                var inicioCicloSeguinte = s.Inicio.AddDays(-Translado(s, regra.VersaoEm(s.Inicio)).Ida);
+                var inicioCicloSeguinte = s.Inicio.AddDays(-Translado(s, regra.VersaoEm(s.Inicio)).Ida - s.DiasStandBy);
                 if (inicioCicloSeguinte <= ultimoTrabalhado)
                     throw new RegraDeNegocioException(
                         $"O translado de ida de {inicioCicloSeguinte:dd/MM/yyyy} (embarque de {s.Inicio:dd/MM/yyyy}) começa antes do fim do translado de volta do embarque de {e.Inicio:dd/MM/yyyy}, em {ultimoTrabalhado:dd/MM/yyyy}.");
@@ -66,7 +66,7 @@ public static class CalculadoraEscala
 
             var p = new PeriodoEscala(e.Inicio, e.DiasEmbarcado, e.DiasDobra, folga, naoGozados,
                 e.BarcoId, OrigemPeriodo.Registrado, versao.VigenteDesde)
-            { DiasTransladoIda = ida, DiasTransladoVolta = volta };
+            { DiasTransladoIda = ida, DiasTransladoVolta = volta, DiasStandBy = e.DiasStandBy };
             periodos.Add(proximo is { } px ? p with { ProximoEmbarque = px } : p);
         }
 
@@ -112,6 +112,8 @@ public static class CalculadoraEscala
         {
             if (p.EstaEmTransladoDeIdaEm(data))
                 return new SituacaoEscala(TipoSituacao.TransladoIda, p, data.DayNumber - p.InicioDoCiclo.DayNumber + 1, p.DiasTransladoIda, p.Inicio);
+            if (p.EstaEmStandByEm(data))
+                return new SituacaoEscala(TipoSituacao.StandBy, p, data.DayNumber - p.InicioDoStandBy.DayNumber + 1, p.DiasStandBy, p.Inicio);
             if (p.EstaABordoEm(data))
                 return new SituacaoEscala(TipoSituacao.Embarcado, p, data.DayNumber - p.Inicio.DayNumber + 1, p.DiasABordo, p.ProximoEmbarque);
             if (p.EstaEmTransladoDeVoltaEm(data))
@@ -173,13 +175,16 @@ public static class CalculadoraEscala
 
         var conflito = lista.FirstOrDefault(e =>
         {
-            var inicioCiclo = e.Inicio.AddDays(-Translado(e, regra.VersaoEm(e.Inicio)).Ida);
+            var inicioCiclo = e.Inicio.AddDays(-Translado(e, regra.VersaoEm(e.Inicio)).Ida - e.DiasStandBy);
             return inicioCiclo <= nova.Fim && e.Inicio >= nova.Inicio;
         });
         if (conflito is not null)
             throw new RegraDeNegocioException(
                 $"A compensação até {nova.Fim:dd/MM/yyyy} cobre o embarque registrado de {conflito.Inicio:dd/MM/yyyy} (com o translado de ida).");
     }
+
+    /// <summary>Limite de dias de stand-by de um embarque (o mesmo das telas).</summary>
+    public const int MaxStandBy = 30;
 
     /// <summary>Dias de translado de um embarque: o informado ou o padrão da versão da regra.</summary>
     private static (int Ida, int Volta) Translado(Embarque e, VersaoRegraEscala versao)
@@ -188,6 +193,8 @@ public static class CalculadoraEscala
         var volta = e.DiasTransladoVolta ?? versao.DiasTransladoVolta;
         if (ida < 0 || volta < 0)
             throw new RegraDeNegocioException($"O translado do embarque de {e.Inicio:dd/MM/yyyy} não pode ter dias negativos.");
+        if (e.DiasStandBy is < 0 or > MaxStandBy)
+            throw new RegraDeNegocioException($"O stand-by do embarque de {e.Inicio:dd/MM/yyyy} precisa ter de 0 a {MaxStandBy} dias.");
         return (ida, volta);
     }
 

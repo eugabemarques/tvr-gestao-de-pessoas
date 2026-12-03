@@ -27,6 +27,8 @@ import {
   apagarEmbarque,
   corrigirEmbarque,
   diasIda,
+  diasStandBy,
+  idaDasDatas,
   diasVolta,
   erroCorrecao,
   etapas,
@@ -36,6 +38,7 @@ import {
   pessoa,
   registrarPeriodo,
   situacaoPeriodo,
+  SB_MAX,
   TI_PADRAO,
   TV_PADRAO,
   type CorrecaoEmbarque,
@@ -158,13 +161,15 @@ interface FormCorrecao {
   dias: string;
   dobra: string;
   ida: string;
+  /** Dias de stand-by entre o translado de ida e o embarque. */
+  sb: string;
   volta: string;
   barco: string;
 }
 
 const formCorrecao = (x: Periodo): FormCorrecao => {
   const e = etapasPeriodo(x);
-  return { data: diaIso(x.ini), dias: String(x.dias), dobra: String(x.dobra || 0), ida: diaIso(e.ida), volta: diaIso(e.volta), barco: x.boat != null ? String(x.boat) : "" };
+  return { data: diaIso(x.ini), dias: String(x.dias), dobra: String(x.dobra || 0), ida: diaIso(e.ida), sb: String(x.sb || 0), volta: diaIso(e.volta), barco: x.boat != null ? String(x.boat) : "" };
 };
 
 /**
@@ -199,13 +204,15 @@ const mostrarEdicao = (foco?: string) =>
 function lerCorrecao(c: FormCorrecao): CorrecaoEmbarque {
   const ini = c.data ? toDay(c.data) : NaN,
     dias = Number(c.dias),
-    dobra = c.dobra.trim() ? Number(c.dobra) : 0;
+    dobra = c.dobra.trim() ? Number(c.dobra) : 0,
+    sb = c.sb.trim() ? Number(c.sb) : 0;
   return {
     ini,
     dias,
     dobra,
     boat: c.barco ? +c.barco : null,
-    ti: c.ida ? ini - toDay(c.ida) : TI_PADRAO,
+    ti: idaDasDatas(ini, c.ida ? toDay(c.ida) : null, sb),
+    sb,
     tv: c.volta ? toDay(c.volta) - (ini + dias + dobra - 1) : TV_PADRAO,
   };
 }
@@ -223,7 +230,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
   if (p.embark == null) return <p className="empty">Sem escala definida.</p>;
   // só os embarques já iniciados (a partir do translado de ida) e os registrados: sem previsão futura
   const per = periodos(p, S.hist, T).filter((x) => x.src === "Registrado" || etapasPeriodo(x).ida <= T);
-  if (!per.length) return <p className="empty">Nenhum embarque iniciado. O primeiro começa em {fmt(etapas(p.embark, (p.dias || 0) + (p.dobra || 0), diasIda(p), diasVolta(p)).ida)} (translado de ida).</p>;
+  if (!per.length) return <p className="empty">Nenhum embarque iniciado. O primeiro começa em {fmt(etapas(p.embark, (p.dias || 0) + (p.dobra || 0), diasIda(p), diasVolta(p), diasStandBy(p)).ida)} (translado de ida).</p>;
   const admin = perfil.corrigeEmbarques; // lápis, lixeira e Dobra nos embarques da ficha
   const registrados = per.filter((x) => x.src === "Registrado").length;
   const cols = admin ? 7 : 6;
@@ -299,7 +306,11 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                 <td>
                   {fmt(x.ini) + " a " + fmt(e.ultimoBordo)}
                   <div className="mute">
-                    {(reg ? "Registrado" : "Pela escala") + " · translado " + fmt(e.ida) + (e.volta > e.ultimoBordo ? " e " + fmt(e.volta) : "")}
+                    {(reg ? "Registrado" : "Pela escala") +
+                      " · translado " +
+                      fmt(e.ida) +
+                      (e.volta > e.ultimoBordo ? " e " + fmt(e.volta) : "") +
+                      (x.sb ? " · stand-by " + x.sb + (x.sb > 1 ? " dias" : " dia") : "")}
                   </div>
                 </td>
                 <td>
@@ -313,6 +324,8 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                     <Chip k="warn">Previsto</Chip>
                   ) : s === "Translado" ? (
                     <Chip k="warn">Translado</Chip>
+                  ) : s === "Stand-by" ? (
+                    <Chip k="warn">Stand-by</Chip>
                   ) : s === "Embarcado" ? (
                     <Chip k="sea">Embarcado</Chip>
                   ) : s === "Folga" ? (
@@ -374,6 +387,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                       {campo("dias", "Dias a bordo", "number")}
                       {campo("dobra", "Dobra (dias)", "number")}
                       {campo("ida", "Translado de ida", "date")}
+                      {campo("sb", "Stand-by (dias)", "number")}
                       {campo("volta", "Translado de volta", "date")}
                       <div className="ff">
                         <label htmlFor="cebarco">Barco</label>
@@ -390,7 +404,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                       </div>
                     </div>
                     <p className="mute emb-nota">
-                      {"Dobra: dias extras a bordo, somados ao fim do embarque (geram 1 dia de folga cada). " +
+                      {"Dobra: dias extras a bordo, somados ao fim do embarque (geram 1 dia de folga cada). Stand-by: dias em terra entre o translado de ida e o embarque (contam como trabalhados, sem folga e fora da dobra). " +
                         (reg ? "" : "Este embarque veio da escala da ficha: ao salvar, ele passa a ser registrado. ") +
                         "A alteração é gravada na hora e fica registrada (quem alterou, quando, antes e depois)."}
                     </p>
@@ -1002,7 +1016,13 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                 <div className="ff">
                   <label htmlFor="cida">Translado de ida</label>
                   <div className="fin">
-                    <input type="date" max={DATA_MAX} id="cida" value={f.ida || (f.data ? diaIso(toDay(f.data) - TI_PADRAO) : "")} onChange={(e) => set("ida", e.target.value)} />
+                    <input type="date" max={DATA_MAX} id="cida" value={f.ida || (f.data ? diaIso(toDay(f.data) - (Number(f.sb) || 0) - TI_PADRAO) : "")} onChange={(e) => set("ida", e.target.value)} />
+                  </div>
+                </div>
+                <div className="ff">
+                  <label htmlFor="csb">Stand-by (dias)</label>
+                  <div className="fin">
+                    <input type="number" id="csb" min="0" max={SB_MAX} value={f.sb ?? "0"} onChange={(e) => set("sb", e.target.value)} />
                   </div>
                 </div>
                 <div className="ff">

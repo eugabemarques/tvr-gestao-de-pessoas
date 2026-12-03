@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAcoes } from "../acoes";
 import { Chip } from "../componentes/Comuns";
 import { DATA_MAX, diaIso, fmt, iso, toDay } from "../dominio/datas";
-import { barco, cycle, dadosHistorico, emFerias, erroTranslado, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
+import { barco, cycle, dadosHistorico, emFerias, erroIda, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
 import { planilhaHistorico } from "../dominio/exportacao";
 import { porNome, unesc } from "../dominio/texto";
 import { AGORA, loja, T, toast, useEstado } from "../loja";
@@ -18,6 +18,8 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
   // Translado de ida: null = padrão (dia anterior ao embarque). Os dias a bordo seguem a escala do colaborador e a
   // volta fica no último dia a bordo; dias, dobra e volta diferentes se ajustam na ficha do colaborador (aba Embarques).
   const [ida, setIda] = useState<string | null>(null);
+  // Stand-by: dias em terra entre o translado de ida e o embarque (trabalhados, sem folga e fora da dobra).
+  const [sbTxt, setSbTxt] = useState("0");
 
   const comEscala = porNome(S.people).filter((p) => p.embark != null);
   const pidEf = comEscala.some((p) => String(p.id) === pid) ? pid : comEscala.length ? String(comEscala[0].id) : "";
@@ -26,11 +28,13 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
 
   const d = toDay(data || iso(AGORA)),
     n = pp?.base || 42;
-  const idaEf = ida ?? diaIso(d - TI_PADRAO);
-  const ti = idaEf ? d - toDay(idaEf) : TI_PADRAO,
+  const sb = sbTxt.trim() === "" ? 0 : Number(sbTxt);
+  const sbOk = Number.isInteger(sb) && sb >= 0 && sb <= SB_MAX ? sb : 0;
+  const idaEf = ida ?? diaIso(d - sbOk - TI_PADRAO);
+  const ti = idaDasDatas(d, idaEf ? toDay(idaEf) : null, sb),
     tv = TV_PADRAO;
-  const erroTr = erroTranslado(ti, tv);
-  const r = previaRegistro(d, n, erroTr ? TI_PADRAO : ti, erroTr ? TV_PADRAO : tv);
+  const erroTr = erroIda(ti, sb);
+  const r = previaRegistro(d, n, erroTr ? TI_PADRAO : ti, tv, erroTr ? 0 : sb);
 
   const salvar = () => {
     const p = pessoa(S, pidEf);
@@ -42,9 +46,10 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
       toast(erroTr);
       return;
     }
-    loja.mutar((E) => registrarEmbarque(E, p.id, toDay(data), n, barcoEf ? +barcoEf : null, ti, tv));
+    loja.mutar((E) => registrarEmbarque(E, p.id, toDay(data), n, barcoEf ? +barcoEf : null, ti, tv, sb));
     setTocado(false);
     setIda(null);
+    setSbTxt("0");
     toast("Registro salvo para " + unesc(p.name) + ".");
   };
 
@@ -93,11 +98,26 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
             <input type="date" max={DATA_MAX} id="tida" value={idaEf} onChange={(e) => setIda(e.target.value)} />
           </label>
           <label>
+            Stand-by (dias)
+            <input
+              type="number"
+              min="0"
+              max={SB_MAX}
+              id="tsb"
+              value={sbTxt}
+              onChange={(e) => {
+                setSbTxt(e.target.value);
+              }}
+            />
+          </label>
+          <label>
             Data de embarque
             <input type="date" max={DATA_MAX} id="data" value={data} onChange={(e) => setData(e.target.value)} />
           </label>
           <p className="mute" style={{ margin: "-4px 0 10px", fontSize: 13 }}>
-            {"Padrão: translado de ida no dia anterior ao embarque e " + n + " dias a bordo (escala do colaborador). Outros ajustes: ficha do colaborador, aba Embarques."}
+            {"Padrão: translado de ida no dia anterior ao embarque e " +
+              n +
+              " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Outros ajustes: ficha do colaborador, aba Embarques."}
           </p>
           {erroTr ? (
             <p className="ferr" role="alert">
@@ -111,12 +131,20 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
         <div className="res" aria-live="polite">
           <h3 id="r-folga">{n + " dias"}</h3>
           <p>
-            {"dias de folga conquistados (1 dia de folga para cada dia a bordo) · " + r.trabalhados + " dias trabalhados" + (r.translado ? ", com " + r.translado + " de translado" : "")}
+            {"dias de folga conquistados (1 dia de folga para cada dia a bordo) · " +
+              r.trabalhados +
+              " dias trabalhados" +
+              (r.translado || r.standBy ? ", com " + [r.translado ? r.translado + " de translado" : "", r.standBy ? r.standBy + " de stand-by" : ""].filter(Boolean).join(" e ") : "")}
           </p>
           <div className="track" id="r-track">
-            {r.inicio > r.ida ? (
-              <div className="t3" style={{ flex: Math.max(3, r.inicio - r.ida) }} title={"Translado de ida · " + (r.inicio - r.ida) + (r.inicio - r.ida > 1 ? " dias" : " dia")}>
+            {r.inicioStandBy > r.ida ? (
+              <div className="t3" style={{ flex: Math.max(3, r.inicioStandBy - r.ida) }} title={"Translado de ida · " + (r.inicioStandBy - r.ida) + (r.inicioStandBy - r.ida > 1 ? " dias" : " dia")}>
                 ⇢
+              </div>
+            ) : null}
+            {r.inicio > r.inicioStandBy ? (
+              <div className="t3 tsb" style={{ flex: Math.max(4, r.inicio - r.inicioStandBy) }} title={"Stand-by · " + (r.inicio - r.inicioStandBy) + (r.inicio - r.inicioStandBy > 1 ? " dias" : " dia")}>
+                {"SB " + (r.inicio - r.inicioStandBy)}
               </div>
             ) : null}
             <div className="t1" style={{ flex: n }}>
@@ -141,6 +169,12 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
               <b>{fmt(r.ida)}</b>
               <span>Translado de ida</span>
             </div>
+            {r.standBy ? (
+              <div className="tr">
+                <b>{fmt(r.inicioStandBy) + (r.standBy > 1 ? " a " + fmt(r.inicio - 1) : "")}</b>
+                <span>{"Stand-by · " + r.standBy + (r.standBy > 1 ? " dias" : " dia")}</span>
+              </div>
+            ) : null}
             <div>
               <b>{fmt(r.inicio)}</b>
               <span>Embarque</span>
@@ -225,6 +259,7 @@ export function Historico({ oculto }: { oculto: boolean }) {
                 <th>Dias a bordo</th>
                 <th>Dobra</th>
                 <th>Translado</th>
+                <th>Stand-by</th>
                 <th>Dias trabalhados</th>
                 <th>Dias de folga</th>
               </tr>
@@ -239,8 +274,9 @@ export function Historico({ oculto }: { oculto: boolean }) {
                   <td>{r.ab}</td>
                   <td>{r.dob}</td>
                   <td>{r.tr}</td>
+                  <td>{r.sb}</td>
                   <td>
-                    <b>{r.ab + r.tr}</b>
+                    <b>{r.ab + r.tr + r.sb}</b>
                   </td>
                   <td>{r.fo}</td>
                 </tr>
@@ -260,7 +296,7 @@ export function Historico({ oculto }: { oculto: boolean }) {
         </button>
       </div>
       <p className="mute" style={{ marginTop: 10 }}>
-        Dias trabalhados = dias a bordo + dias de translado. O translado não gera folga. Períodos “Registrados” vieram de embarques lançados no sistema; “Previstos” seguem a escala padrão (translado de ida no dia anterior ao embarque) e ainda não foram confirmados.
+        Dias trabalhados = dias a bordo + dias de translado + dias de stand-by. Translado e stand-by não geram folga, e o stand-by não conta como dobra. Períodos “Registrados” vieram de embarques lançados no sistema; “Previstos” seguem a escala padrão (translado de ida no dia anterior ao embarque) e ainda não foram confirmados.
       </p>
     </section>
   );
@@ -293,6 +329,8 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                 <Chip k="sea">{"A bordo · dia " + c.day + " de " + c.L + (c.dobra ? " · dobra +" + c.dobra : "")}</Chip>
               ) : c.st === "transit" ? (
                 <Chip k="warn">{c.sentido === "ida" ? "Translado de ida · embarca em " + fmt(c.next) : "Translado de volta · folga a partir de " + fmt(c.e.folgaIni)}</Chip>
+              ) : c.st === "standby" ? (
+                <Chip k="warn">{"Stand-by · dia " + c.day + " · embarca em " + fmt(c.next)}</Chip>
               ) : c.st === "rest" ? (
                 <Chip k="ok">{"Folga · dia " + c.day + " de " + c.L}</Chip>
               ) : (

@@ -81,11 +81,14 @@ app.MapPost("/api/escala/simular", (SimulacaoEmbarque s) =>
             DiasDobra = s.DiasDobra,
             DiasTransladoIda = s.DiasTransladoIda,
             DiasTransladoVolta = s.DiasTransladoVolta,
+            DiasStandBy = s.DiasStandBy,
         };
         var p = CalculadoraEscala.Projetar(regra, [embarque], s.Inicio).Single();
         return Results.Ok(new
         {
             p.InicioDoCiclo,
+            p.InicioDoStandBy,
+            p.DiasStandBy,
             p.Inicio,
             p.DiasABordo,
             p.UltimoDiaABordo,
@@ -130,4 +133,5 @@ public sealed record SimulacaoEmbarque(
     int DiasEscalaFolga = 42,
     decimal FolgaPorDiaDeDobra = 1m,
     int? DiasTransladoIda = null,
-    int? DiasTransladoVolta = null);
+    int? DiasTransladoVolta = null,
+    int DiasStandBy = 0);

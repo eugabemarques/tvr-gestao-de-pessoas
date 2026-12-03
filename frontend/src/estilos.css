@@ -29,6 +29,7 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 /* translado (dia trabalhado, sem folga): faixa listrada entre as etapas */
 .t3{background:repeating-linear-gradient(135deg,var(--warnbg) 0 6px,color-mix(in srgb,var(--warn) 22%,var(--warnbg)) 6px 12px);color:var(--warn);justify-content:center;min-width:28px;padding:0 4px!important}
 .facts div.tr{border-left-color:var(--warn)}
+.tsb{min-width:40px;font-size:12px;font-weight:600}
 .dates{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;gap:8px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 .facts div{border-left:3px solid var(--sea);padding-left:10px}

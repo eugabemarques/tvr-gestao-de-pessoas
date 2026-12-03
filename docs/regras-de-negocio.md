@@ -24,19 +24,33 @@ Cada ciclo do setor Ambiental tem quatro etapas: **translado de ida → a bordo 
 | Etapa | Padrão | Conta como | Gera folga? |
 |---|---|---|---|
 | Translado de ida | dia anterior ao embarque (o RH pode informar outra data) | dia trabalhado | não |
+| Stand-by (opcional) | 0 dias; o RH informa quantos dias o colaborador ficou em terra depois do translado, antes de subir a bordo | dia trabalhado | não (e não conta como dobra) |
 | A bordo | dias da escala + dobra, a partir do embarque (dia 1) | dia trabalhado | sim, 1 por dia |
 | Translado de volta | no próprio último dia a bordo (sem dia extra); se for no dia seguinte, o RH informa a data | dia trabalhado | não |
 | Folga | começa no dia seguinte ao translado de volta | folga | — |
 
 - Próximo ciclo previsto: translado de ida no dia seguinte ao fim da folga, embarque no outro dia. Com o padrão, o ciclo 42x42 dura **85 dias** (1 + 42 + 42).
 - Exemplo: translado 16/11, embarque 17/11, último dia a bordo 28/12 (volta no mesmo dia), folga de 29/12 a 08/02, próximo translado 09/02 e embarque 10/02.
-- Dias trabalhados = dias a bordo + dias de translado. O histórico e as exportações mostram as duas contagens.
+- Dias trabalhados = dias a bordo + dias de translado + dias de stand-by. O histórico e as exportações mostram as três contagens.
 - Embarques já registrados antes da mudança foram recalculados com o padrão (translado de ida no dia anterior, volta no último dia a bordo).
 - Ficam gravados como dias: translado de ida (antes do embarque) e de volta (depois do último dia a bordo); assim a dobra não desloca as datas por engano. Nas telas, `ti`/`tv`; no back end, `Embarque.DiasTransladoIda`/`DiasTransladoVolta`.
 - **O padrão faz parte da versão da regra** (`DiasTransladoIda` = 1, `DiasTransladoVolta` = 0, de 0 a 10 dias). Embarque sem translado informado usa o padrão da versão vigente; mudar o padrão com uma versão nova não altera o histórico.
 - Convocação antecipada: o translado de ida do ciclo seguinte também é dia trabalhado, então entra nos dias de folga **não gozados**. Ex.: folga até 25/03, translado em 15/03 e embarque em 16/03 → 11 dias não gozados.
 - O translado de ida de um embarque registrado não pode cair sobre os dias trabalhados do anterior (a bordo ou translado de volta): o cálculo é recusado.
 - Compensação de folga começa no dia em que o próximo ciclo começaria, ou seja, no **translado de ida** previsto (ou num dia "Aguardando"), e não pode cobrir o translado nem o embarque de um ciclo registrado.
+
+### Stand-by (desde 03/12/2026)
+
+Quando o colaborador já fez o translado de ida, mas por algum motivo precisa ficar mais alguns dias em terra antes de subir ao navio, esses dias são **stand-by**.
+
+- Ficam entre o translado de ida e o embarque: **translado de ida → stand-by → a bordo → translado de volta → folga**.
+- Contam como **dia trabalhado**, mas **não geram folga** e **não contam como dobra** (a dobra e a folga continuam calculadas só sobre os dias a bordo).
+- O RH informa o número de dias (de 0 a 30) em **Registrar embarque**, nos campos da escala da ficha ou na edição do embarque (ficha, aba Embarques). A data de translado de ida informada continua sendo o 1º dia de viagem; os dias de stand-by são os últimos antes do embarque. Sem data de translado, ele fica no dia anterior ao stand-by.
+- Os dias de stand-by precisam caber entre o translado de ida e o embarque; se não couberem, o registro é recusado.
+- Exemplo: translado 01/12, stand-by de 02/12 a 04/12 (3 dias), embarque 05/12 com 42 dias a bordo → último dia a bordo 15/01, folga de 16/01 a 26/02 (42 dias), 46 dias trabalhados (42 + 1 + 3).
+- Durante o stand-by o colaborador aparece como **Stand-by** (Equipe hoje, Painel, ficha) e entra no cartão "Em translado ou stand-by hoje" do Painel. Não recebe dobra pela Equipe hoje nesse período.
+- Gravado em dias: `sb` nas telas (ausente = 0); no back end, `Embarque.DiasStandBy`. Os ciclos previstos pela escala não têm stand-by.
+- Histórico, Excel e PDF trazem a coluna/quadro de stand-by e somam esses dias nos trabalhados.
 
 ### Cálculo
 
@@ -69,6 +83,7 @@ A folga não gozada é compensada mais à frente, conforme o cronograma do proje
 | Sem escala | Nenhum embarque registrado |
 | Aguardando primeiro embarque | O primeiro ciclo (translado de ida) ainda não começou |
 | Translado de ida | Viajando para o embarque (dia trabalhado, sem folga) |
+| Stand-by | Em terra depois do translado, aguardando para subir a bordo (dia trabalhado, sem folga e fora da dobra) |
 | Embarcado | A bordo, incluindo dias de dobra |
 | Translado de volta | Voltando do embarque depois do último dia a bordo (dia trabalhado, sem folga) |
 | Folga | Folga do embarque |
@@ -77,7 +92,7 @@ A folga não gozada é compensada mais à frente, conforme o cronograma do proje
 
 ### Correção de embarques já registrados
 
-- Só quem está na lista de **correção de embarques** (`Toveri__CorrecaoEmbarques`, hoje só o Admin RH) corrige (data de embarque, dias a bordo, dobra, translados e barco) ou apaga um embarque já registrado. Os demais continuam registrando embarques novos e ajustando o embarque atual (dobra pela tela Equipe hoje, translado).
+- Só quem está na lista de **correção de embarques** (`Toveri__CorrecaoEmbarques`, hoje só o Admin RH) corrige (data de embarque, dias a bordo, dobra, translados, stand-by e barco) ou apaga um embarque já registrado. Os demais continuam registrando embarques novos e ajustando o embarque atual (dobra pela tela Equipe hoje, translado).
 - A correção não pode sobrepor outro embarque registrado do mesmo colaborador (do translado de ida ao de volta) e segue os mesmos limites do registro (translado de até 10 dias).
 - O colaborador mantém ao menos um embarque registrado (corrige-se em vez de apagar).
 - Se o embarque corrigido ou apagado for o mais recente, a escala do colaborador passa a seguir o registrado mais recente e os embarques previstos são recalculados.

@@ -54,17 +54,17 @@ export type Celula = string | number;
 /** Abas da planilha: [nome da aba, linhas]. */
 export function planilhaHistorico(S: Pick<Estado, "boats">, R: Calculo[]): [string, Celula[][]][] {
   const resumo: Celula[][] = (
-    [["Colaborador", "Setor", "De", "Até", "Dias a bordo", "Dias de dobra (incluídos)", "Dias de translado", "Dias trabalhados (a bordo + translado)", "Dias de folga"]] as Celula[][]
-  ).concat(R.map((r) => [unesc(r.p.name), nomeSetor(r.p.setor), fmt(r.de), fmt(r.ate), r.ab, r.dob, r.tr, r.ab + r.tr, r.fo]));
+    [["Colaborador", "Setor", "De", "Até", "Dias a bordo", "Dias de dobra (incluídos)", "Dias de translado", "Dias de stand-by", "Dias trabalhados (a bordo + translado + stand-by)", "Dias de folga"]] as Celula[][]
+  ).concat(R.map((r) => [unesc(r.p.name), nomeSetor(r.p.setor), fmt(r.de), fmt(r.ate), r.ab, r.dob, r.tr, r.sb, r.ab + r.tr + r.sb, r.fo]));
   const pers: Celula[][] = [
-    ["Colaborador", "Barco", "Translado de ida", "Início do embarque", "Último dia a bordo", "Translado de volta", "Dias a bordo", "Dobra", "Início da folga", "Último dia de folga", "Origem"],
+    ["Colaborador", "Barco", "Translado de ida", "Dias de stand-by", "Início do embarque", "Último dia a bordo", "Translado de volta", "Dias a bordo", "Dobra", "Início da folga", "Último dia de folga", "Origem"],
   ];
   const dias: Celula[][] = [["Colaborador", "Data", "Situação", "Origem"]];
   R.forEach((r) => {
     const n = unesc(r.p.name);
     r.per.forEach((x) => {
       const e = etapasPeriodo(x);
-      pers.push([n, unesc(nomeBarco(S, x.boat)), fmt(e.ida), fmt(x.ini), fmt(e.ultimoBordo), fmt(e.volta), e.A, x.dobra, fmt(e.folgaIni), fmt(e.folgaFim), x.src]);
+      pers.push([n, unesc(nomeBarco(S, x.boat)), fmt(e.ida), x.sb || 0, fmt(x.ini), fmt(e.ultimoBordo), fmt(e.volta), e.A, x.dobra, fmt(e.folgaIni), fmt(e.folgaFim), x.src]);
     });
     r.dias.forEach((d) => dias.push([n, fmt(d[0]), d[1], d[2]]));
   });
@@ -96,18 +96,22 @@ export function pdfHistorico(S: Pick<Estado, "boats">, R: Calculo[]): BlocoHisto
     nome: unesc(r.p.name) || "Sem nome",
     sub: [nomeSetor(r.p.setor), unesc(r.p.role || "")].filter(Boolean).join(" · "),
     intervalo: fmt(r.de) + " a " + fmt(r.ate),
-    resumo: [
-      ["Dias a bordo", String(r.ab)],
-      ["Dobra", String(r.dob)],
-      ["Translado", String(r.tr)],
-      ["Trabalhados", String(r.ab + r.tr)],
-      ["Folga", String(r.fo)],
-    ],
+    // o quadro de stand-by só aparece para quem teve stand-by no intervalo
+    resumo: (
+      [
+        ["Dias a bordo", String(r.ab)],
+        ["Dobra", String(r.dob)],
+        ["Translado", String(r.tr)],
+        ["Stand-by", String(r.sb)],
+        ["Trabalhados", String(r.ab + r.tr + r.sb)],
+        ["Folga", String(r.fo)],
+      ] as [string, string][]
+    ).filter(([rot]) => rot !== "Stand-by" || r.sb > 0),
     linhas: r.per.map((x) => {
       const e = etapasPeriodo(x);
       return [
         unesc(nomeBarco(S, x.boat)) || "—",
-        fmt(e.ida),
+        fmt(e.ida) + (x.sb ? " + stand-by " + x.sb + (x.sb > 1 ? " dias" : " dia") : ""),
         fmt(x.ini) + " a " + fmt(e.ultimoBordo),
         String(e.A),
         x.dobra ? String(x.dobra) : "—",

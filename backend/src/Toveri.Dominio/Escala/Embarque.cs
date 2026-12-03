@@ -27,4 +27,10 @@ public class Embarque
     /// Vazio: o padrão da regra. Dia trabalhado que não gera folga.
     /// </summary>
     public int? DiasTransladoVolta { get; set; }
+
+    /// <summary>
+    /// Dias de stand-by: em terra entre o translado de ida e o embarque (já viajou, mas ainda não subiu a bordo).
+    /// Dia trabalhado que não gera folga e não conta como dobra. 0 = sem stand-by.
+    /// </summary>
+    public int DiasStandBy { get; set; }
 }
