@@ -31,7 +31,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Painel**
 - Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
-- **Projetos ativos:** o cartão abre um menu com os projetos ativos; ao escolher um, aparece a equipe do projeto (os colaboradores ligados a ele na ficha: a bordo, em translado, stand-by, de folga, de férias ou sem escala), com barco, situação e próxima data, e um resumo de quantos estão a bordo e de folga.
+- **Projetos ativos:** o cartão abre a lista dos projetos ativos à esquerda (com o número de colaboradores de cada um; o primeiro já vem aberto) e, à direita, o projeto escolhido: números a bordo, em translado ou stand-by e de folga (férias e sem escala quando houver), uma barra com a proporção e a equipe do projeto (os colaboradores ligados a ele na ficha: a bordo, em translado, stand-by, de folga, de férias ou sem escala), com barco, situação e próxima data, e um resumo de quantos estão a bordo e de folga.
 - Gráfico de cursos por situação (vencidos, vencem em até 90 dias, em dia). Clicar numa coluna expande a lista de cursos daquela situação.
 - Ícone de sino com os avisos:
   - **Cadastros incompletos**: colaboradores com informações faltando, com o que falta e o botão "Abrir ficha". Some sozinho quando o cadastro é completado.

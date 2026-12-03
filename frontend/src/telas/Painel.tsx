@@ -5,7 +5,7 @@ import { nomeSetor } from "../dominio/documentos";
 import { fmt } from "../dominio/datas";
 import { nomeBarco, pessoa } from "../dominio/escala";
 import { equipeDoProjeto, projetosAtivos, resumoEquipe } from "../dominio/projetos";
-import { unesc } from "../dominio/texto";
+import { iniciais, unesc } from "../dominio/texto";
 import { estadoQualquer, gruposPainel, type ChavePainel } from "../dominio/validade";
 import { T, useEstado } from "../loja";
 
@@ -52,69 +52,95 @@ export function Painel({ oculto }: { oculto: boolean }) {
   let titulo = "Listagem",
     corpo: ReactNode = null;
   if (sel === "proj") {
-    // com um só projeto ativo, ele já vem escolhido
-    const pr = ativos.find((p) => p.id === proj) || (ativos.length === 1 ? ativos[0] : null);
+    // sem escolha, abre no primeiro projeto ativo (ordem alfabética)
+    const pr = ativos.find((p) => p.id === proj) || ativos[0] || null;
     const eq = pr ? equipeDoProjeto(S, pr, T) : [];
     const rs = resumoEquipe(eq);
+    // números do projeto: os de férias e sem escala só aparecem quando há alguém
+    const nums: [string, number, string][] = [
+      ["A bordo", rs.bordo, "sea"],
+      ["Translado ou stand-by", rs.translado, "warn"],
+      ["De folga", rs.folga, "ok"],
+      ...(rs.ferias ? [["De férias", rs.ferias, "vac"] as [string, number, string]] : []),
+      ...(rs.semEscala ? [["Sem escala", rs.semEscala, "none"] as [string, number, string]] : []),
+    ];
     titulo = "Projetos ativos (" + ativos.length + ")";
     corpo = !ativos.length ? (
       <p className="empty">Nenhum projeto ativo. Cadastre os projetos na tela Projetos.</p>
     ) : (
-      <>
-        <div className="pjmenu" role="group" aria-label="Projetos ativos">
-          {ativos.map((p) => (
-            <button key={p.id} type="button" className={"pjb" + (pr?.id === p.id ? " on" : "")} data-pj={p.id} aria-pressed={pr?.id === p.id} onClick={() => setProj(p.id)}>
-              <b>{unesc(p.name)}</b>
-              <span>{nomeSetor(p.setor) + " · " + equipeDoProjeto(S, p, T).length + " colaborador" + (equipeDoProjeto(S, p, T).length === 1 ? "" : "es")}</span>
-            </button>
-          ))}
-        </div>
-        {!pr ? (
-          <p className="mute">Escolha um projeto para ver a equipe.</p>
-        ) : !eq.length ? (
-          <p className="empty">Ninguém neste projeto ainda. Escolha o projeto na ficha do colaborador (Dados pessoais).</p>
-        ) : (
-          <>
-            <p className="mute pjres">
-              {[
-                nomeSetor(pr.setor),
-                rs.bordo + " a bordo",
-                rs.translado ? rs.translado + " em translado ou stand-by" : "",
-                rs.folga + " de folga",
-                rs.ferias ? rs.ferias + " de férias" : "",
-                rs.semEscala ? rs.semEscala + " sem escala" : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Colaborador</th>
-                  <th>Barco</th>
-                  <th>Situação</th>
-                  <th>Detalhe</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eq.map((x) => (
-                  <tr key={x.p.id}>
-                    <td>
-                      <b>{unesc(x.p.name)}</b>
-                      <div className="mute">{unesc(x.p.role)}</div>
-                    </td>
-                    <td>{unesc(nomeBarco(S, x.p.boat)) || <span className="mute">—</span>}</td>
-                    <td>
-                      <ChipSituacao z={x.z} semBarco />
-                    </td>
-                    <td>{subSituacao(x.z)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </>
+      <div className="pjwrap">
+        <nav className="pjnav" aria-label="Projetos ativos">
+          {ativos.map((p) => {
+            const n = equipeDoProjeto(S, p, T).length;
+            return (
+              <button key={p.id} type="button" className={"pjb" + (pr?.id === p.id ? " on" : "")} data-pj={p.id} aria-current={pr?.id === p.id ? "true" : undefined} onClick={() => setProj(p.id)}>
+                <span className="pjtx">
+                  <b>{unesc(p.name)}</b>
+                  <span>{nomeSetor(p.setor)}</span>
+                </span>
+                <span className="pjn" aria-label={n + (n === 1 ? " colaborador" : " colaboradores")}>
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+        {pr ? (
+          <div className="pjdet">
+            <div className="pjhead">
+              <h3>{unesc(pr.name)}</h3>
+              <span className="mute">{nomeSetor(pr.setor) + " · " + eq.length + (eq.length === 1 ? " colaborador" : " colaboradores")}</span>
+            </div>
+            {!eq.length ? (
+              <p className="empty">Ninguém neste projeto ainda. Escolha o projeto na ficha do colaborador (Dados pessoais).</p>
+            ) : (
+              <>
+                <div className="pjstats">
+                  {nums.map(([l, n, k]) => (
+                    <div key={l} className={"pjst k-" + k}>
+                      <b>{n}</b>
+                      <span>{l}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pjbar" role="img" aria-label={nums.map(([l, n]) => l + ": " + n).join(", ")}>
+                  {nums.map(([l, n, k]) => (n ? <i key={l} className={"k-" + k} style={{ flexGrow: n }} /> : null))}
+                </div>
+                <table className="pjtab">
+                  <thead>
+                    <tr>
+                      <th>Colaborador</th>
+                      <th>Barco</th>
+                      <th>Situação</th>
+                      <th>Detalhe</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {eq.map((x) => (
+                      <tr key={x.p.id}>
+                        <td>
+                          <div className="pjp">
+                            <i aria-hidden="true">{iniciais(unesc(x.p.name))}</i>
+                            <div>
+                              <b>{unesc(x.p.name)}</b>
+                              {x.p.role ? <div className="mute">{unesc(x.p.role)}</div> : null}
+                            </div>
+                          </div>
+                        </td>
+                        <td>{unesc(nomeBarco(S, x.p.boat)) || <span className="mute">—</span>}</td>
+                        <td>
+                          <ChipSituacao z={x.z} semBarco />
+                        </td>
+                        <td className="mute">{subSituacao(x.z) || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
     );
   } else if (sel) {
     if (sel === "emb" || sel === "tr" || sel === "folga") {
