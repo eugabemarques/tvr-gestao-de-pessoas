@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AcoesCtx, type Acoes } from "./acoes";
 import { Toast } from "./componentes/Comuns";
-import { IcBarco, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcSeta, IcSino } from "./componentes/Icones";
+import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcRelogio, IcSeta, IcSino } from "./componentes/Icones";
 import { Avisos, BarcoDialogo, Conta, CursoDialogo, Dobra, Info, Pasta } from "./dialogos/Dialogos";
 import { Ficha } from "./dialogos/Ficha";
 import { cadastrosIncompletos } from "./dominio/cadastros";
@@ -17,14 +17,16 @@ import { AvisosEmail } from "./dialogos/AvisosEmail";
 import { Cursos } from "./telas/Cursos";
 import { EquipeHoje, Historico, RegistrarEmbarque } from "./telas/Embarques";
 import { Painel } from "./telas/Painel";
+import { EmConstrucao } from "./telas/EmConstrucao";
 
-type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "equipe" | "barcos";
+type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "equipe" | "barcos";
 const TITULOS: Record<Tela, string> = {
   painel: "Painel",
   escala: "Embarques",
   colab: "Colaboradores",
   cursos: "Cursos",
   ponto: "Folha de Ponto",
+  timesheet: "Timesheet",
   equipe: "Equipe hoje",
   barcos: "Barcos",
 };
@@ -109,6 +111,8 @@ export function App({ usuario }: { usuario: Usuario }) {
           {aba("escala", <IcEmbarques />, "Embarques")}
           {aba("equipe", <IcLista />, "Equipe hoje", true)}
           {aba("barcos", <IcBarco />, "Barcos")}
+          {aba("ponto", <IcRelogio />, "Folha de Ponto")}
+          {aba("timesheet", <IcCalendario />, "Timesheet")}
         </nav>
         <div className="foot">
           <label className="trans">
@@ -171,9 +175,8 @@ export function App({ usuario }: { usuario: Usuario }) {
 
         <RegistrarEmbarque oculto={tela !== "escala"} />
         <Painel oculto={tela !== "painel"} />
-        <section className="panel" hidden={tela !== "ponto"}>
-          <p className="empty">A Folha de Ponto será desenvolvida em uma próxima etapa.</p>
-        </section>
+        <EmConstrucao oculto={tela !== "ponto"} id="ponto" titulo="Folha de Ponto" />
+        <EmConstrucao oculto={tela !== "timesheet"} id="timesheet" titulo="Timesheet" />
         <Barcos oculto={tela !== "barcos"} />
         <EquipeHoje oculto={tela !== "equipe"} />
         <Historico oculto={tela !== "escala"} />

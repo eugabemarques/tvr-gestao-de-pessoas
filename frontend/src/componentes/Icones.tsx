@@ -46,6 +46,24 @@ export const IcBarco = () => (
     <path d="M10 10V6h3" />
   </Svg>
 );
+export const IcRelogio = () => (
+  <Svg className="ic">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Svg>
+);
+export const IcCalendario = () => (
+  <Svg className="ic">
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h3M14 14h3" />
+  </Svg>
+);
+export const IcObra = () => (
+  <Svg>
+    <path d="M12 3 2 20h20z" />
+    <path d="M12 10v4M12 17h.01" />
+  </Svg>
+);
 export const IcSeta = () => (
   <Svg w={2.5}>
     <path d="M15 6l-6 6 6 6" />

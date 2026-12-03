@@ -343,3 +343,7 @@ button.emb-perigo{background:var(--bad);color:#fff}
 .dlg-avisos{max-width:820px}
 .dlg-avisos .aviso-campos textarea{width:100%;min-height:64px;font:inherit;resize:vertical}
 .dlg-avisos .aviso-dica{display:block;font-size:12px;font-weight:400;margin:2px 0 4px}
+.em-construcao{text-align:center;padding:56px 24px!important}
+.em-construcao h2{letter-spacing:.08em;margin:12px 0 6px}
+.obra-ic{display:inline-flex;width:64px;height:64px;border-radius:50%;align-items:center;justify-content:center;background:var(--warnbg);color:var(--warn)}
+.obra-ic svg{width:34px;height:34px}
