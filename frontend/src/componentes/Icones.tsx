@@ -58,6 +58,12 @@ export const IcCalendario = () => (
     <path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h3M14 14h3" />
   </Svg>
 );
+export const IcProjetos = () => (
+  <Svg className="ic">
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+  </Svg>
+);
 export const IcObra = () => (
   <Svg>
     <path d="M12 3 2 20h20z" />

@@ -1,4 +1,4 @@
-/** Telas que ainda serão desenvolvidas (Folha de Ponto, Timesheet): só o aviso "Em construção". */
+/** Telas que ainda serão desenvolvidas (Folha de Ponto, Timesheet, Projetos): só o aviso "Em construção". */
 import { IcObra } from "../componentes/Icones";
 
 export function EmConstrucao({ oculto, id, titulo }: { oculto: boolean; id: string; titulo: string }) {

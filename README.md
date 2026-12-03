@@ -69,7 +69,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Destinatários por setor (Ambiental, Administrativo, Manutenção Offshore, QC, HSE) e um grupo **Todos os setores**; só e-mails @toveri.com.br. A tela mostra a prévia do dia, envia um teste para quem está usando e lista os últimos envios.
 - Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 
-**Folha de Ponto e Timesheet**
+**Folha de Ponto, Timesheet e Projetos**
 - Já estão no menu lateral, com a mensagem **EM CONSTRUÇÃO**; serão desenvolvidas nas próximas etapas.
 
 **SharePoint**
@@ -121,7 +121,7 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Regras do RH nas telas:** usar as regras do back end (compensação, Aguardando, ASO após admissão) e permitir que o RH as ajuste, com data de início de vigência. O translado já está no calculador do back end, com o mesmo resultado das telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
-- **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
+- **Folha de Ponto, Timesheet e Projetos:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 
 ## Protótipo e servidor de referência

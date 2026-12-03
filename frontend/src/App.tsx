@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AcoesCtx, type Acoes } from "./acoes";
 import { Toast } from "./componentes/Comuns";
-import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcRelogio, IcSeta, IcSino } from "./componentes/Icones";
+import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino } from "./componentes/Icones";
 import { Avisos, BarcoDialogo, Conta, CursoDialogo, Dobra, Info, Pasta } from "./dialogos/Dialogos";
 import { Ficha } from "./dialogos/Ficha";
 import { cadastrosIncompletos } from "./dominio/cadastros";
@@ -19,7 +19,7 @@ import { EquipeHoje, Historico, RegistrarEmbarque } from "./telas/Embarques";
 import { Painel } from "./telas/Painel";
 import { EmConstrucao } from "./telas/EmConstrucao";
 
-type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "equipe" | "barcos";
+type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "projetos" | "equipe" | "barcos";
 const TITULOS: Record<Tela, string> = {
   painel: "Painel",
   escala: "Embarques",
@@ -27,6 +27,7 @@ const TITULOS: Record<Tela, string> = {
   cursos: "Cursos",
   ponto: "Folha de Ponto",
   timesheet: "Timesheet",
+  projetos: "Projetos",
   equipe: "Equipe hoje",
   barcos: "Barcos",
 };
@@ -113,6 +114,7 @@ export function App({ usuario }: { usuario: Usuario }) {
           {aba("barcos", <IcBarco />, "Barcos")}
           {aba("ponto", <IcRelogio />, "Folha de Ponto")}
           {aba("timesheet", <IcCalendario />, "Timesheet")}
+          {aba("projetos", <IcProjetos />, "Projetos")}
         </nav>
         <div className="foot">
           <label className="trans">
@@ -177,6 +179,7 @@ export function App({ usuario }: { usuario: Usuario }) {
         <Painel oculto={tela !== "painel"} />
         <EmConstrucao oculto={tela !== "ponto"} id="ponto" titulo="Folha de Ponto" />
         <EmConstrucao oculto={tela !== "timesheet"} id="timesheet" titulo="Timesheet" />
+        <EmConstrucao oculto={tela !== "projetos"} id="projetos" titulo="Projetos" />
         <Barcos oculto={tela !== "barcos"} />
         <EquipeHoje oculto={tela !== "equipe"} />
         <Historico oculto={tela !== "escala"} />
