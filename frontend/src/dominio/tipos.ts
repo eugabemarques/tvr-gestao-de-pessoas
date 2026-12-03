@@ -26,6 +26,8 @@ export interface Pessoa {
   name: string;
   role: string;
   setor?: string;
+  /** Projeto em que o colaborador está (id de `projects`; ausente = sem projeto). */
+  proj?: number;
   boat?: number | null;
   embark?: number | null;
   dias?: number | null;

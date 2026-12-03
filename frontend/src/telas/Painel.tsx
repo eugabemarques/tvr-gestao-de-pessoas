@@ -65,14 +65,14 @@ export function Painel({ oculto }: { oculto: boolean }) {
           {ativos.map((p) => (
             <button key={p.id} type="button" className={"pjb" + (pr?.id === p.id ? " on" : "")} data-pj={p.id} aria-pressed={pr?.id === p.id} onClick={() => setProj(p.id)}>
               <b>{unesc(p.name)}</b>
-              <span>{nomeSetor(p.setor) + " · " + equipeDoProjeto(S, p, T).length + " na escala"}</span>
+              <span>{nomeSetor(p.setor) + " · " + equipeDoProjeto(S, p, T).length + " colaborador" + (equipeDoProjeto(S, p, T).length === 1 ? "" : "es")}</span>
             </button>
           ))}
         </div>
         {!pr ? (
           <p className="mute">Escolha um projeto para ver a equipe.</p>
         ) : !eq.length ? (
-          <p className="empty">{"Nenhum colaborador do setor " + nomeSetor(pr.setor) + " na escala de embarque."}</p>
+          <p className="empty">Ninguém neste projeto ainda. Escolha o projeto na ficha do colaborador (Dados pessoais).</p>
         ) : (
           <>
             <p className="mute pjres">
@@ -82,6 +82,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
                 rs.translado ? rs.translado + " em translado ou stand-by" : "",
                 rs.folga + " de folga",
                 rs.ferias ? rs.ferias + " de férias" : "",
+                rs.semEscala ? rs.semEscala + " sem escala" : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}

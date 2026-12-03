@@ -31,7 +31,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Painel**
 - Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
-- **Projetos ativos:** o cartão abre um menu com os projetos ativos; ao escolher um, aparece a equipe do projeto (colaboradores do setor do projeto que estão na escala de embarque: a bordo, em translado, stand-by, de folga ou de férias), com barco, situação e próxima data, e um resumo de quantos estão a bordo e de folga.
+- **Projetos ativos:** o cartão abre um menu com os projetos ativos; ao escolher um, aparece a equipe do projeto (os colaboradores ligados a ele na ficha: a bordo, em translado, stand-by, de folga, de férias ou sem escala), com barco, situação e próxima data, e um resumo de quantos estão a bordo e de folga.
 - Gráfico de cursos por situação (vencidos, vencem em até 90 dias, em dia). Clicar numa coluna expande a lista de cursos daquela situação.
 - Ícone de sino com os avisos:
   - **Cadastros incompletos**: colaboradores com informações faltando, com o que falta e o botão "Abrir ficha". Some sozinho quando o cadastro é completado.
@@ -55,6 +55,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Lista em ordem alfabética com busca, situação (embarcado, folga ou férias), situação dos cursos e documentos pendentes. Mostra **10 colaboradores por página**, com os botões Anterior, número da página e Próxima e o aviso "Mostrando 1–10 de N colaboradores"; a busca procura em todos e volta para a 1ª página.
 - Ficha dividida em seções: Dados pessoais, Cursos, Embarques, Vacinas e Docs Toveri. Pode ser salva incompleta (só o nome é obrigatório).
 - Vacinas: data de cada uma das três vacinas e **um único anexo** com os três comprovantes (fichas antigas com três arquivos separados continuam valendo).
+- Projeto: escolhido em Dados pessoais, entre os projetos ativos do setor do colaborador; aparece na lista de colaboradores, na pasta, na ficha (PDF e .txt) e define a equipe do projeto no Painel.
 - Setores: Ambiental, Administrativo, Manutenção Offshore, **QC** e **HSE** (QC e HSE, por enquanto, só com os documentos básicos).
 - Docs Toveri (todos os setores menos Manutenção Offshore): só anexos, sem campos, das fichas internas anexadas depois da contratação: Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça e Política de Drogas e Álcool. São opcionais (não contam como pendência) e aparecem na pasta do colaborador e no dossiê.
 - **Pasta do colaborador:** todos os dados, documentos obrigatórios e anexos, com três downloads:
@@ -72,7 +73,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Projetos**
 - Cadastro de projetos: nome, setor, situação (ativo ou encerrado) e observações. Só o Acesso total remove um projeto; encerrar tira o projeto do Painel sem apagá-lo.
-- A equipe de cada projeto é montada sozinha pelo setor: todo colaborador do setor com escala de embarque entra, sem cadastro extra. Setores novos já aparecem na lista de setores do projeto.
+- Cada colaborador é ligado ao seu projeto na ficha (**Dados pessoais > Projeto**, logo abaixo do Setor). A lista só mostra os projetos ativos do setor do colaborador; trocar o setor tira o projeto. Setores novos já aparecem na lista de setores do projeto.
 - Para cada projeto: quantos estão a bordo hoje e quem está a bordo, em translado ou stand-by, de folga e de férias.
 
 **Folha de Ponto e Timesheet**
@@ -128,7 +129,6 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
 - **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
-- **Projetos:** hoje a equipe vem do setor (dois projetos do mesmo setor mostram as mesmas pessoas); se for preciso separar pessoas por projeto dentro do setor, ligar cada colaborador ao seu projeto.
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 
 ## Protótipo e servidor de referência

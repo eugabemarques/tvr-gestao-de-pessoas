@@ -20,7 +20,7 @@ export interface SecaoFichaPdf {
  * As listas de documentos (obrigatórios do setor e anexados) só entram no dossiê; a ficha sozinha
  * fica só com os dados do colaborador.
  */
-export function fichaPdf(S: Pick<Estado, "boats" | "courses">, p: Pessoa, T: number, paginasAnexos?: number[]): { nome: string; sub: string; secoes: SecaoFichaPdf[] } {
+export function fichaPdf(S: Pick<Estado, "boats" | "courses" | "projects">, p: Pessoa, T: number, paginasAnexos?: number[]): { nome: string; sub: string; secoes: SecaoFichaPdf[] } {
   const dados: [string, string][] = campos(S, p).map(([k, v]) => [k, unesc(v || "") || "—"]);
   const cursos: [string, string][] = S.courses
     .filter((c) => c.pid == p.id)

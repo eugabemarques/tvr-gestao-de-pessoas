@@ -5,6 +5,7 @@ import { Chip, ChipPendencias, ChipSituacao, subSituacao } from "../componentes/
 import { nomeSetor } from "../dominio/documentos";
 import { nomeBarco, situacao } from "../dominio/escala";
 import { botoesPagina, paginar } from "../dominio/paginacao";
+import { projeto } from "../dominio/projetos";
 import { porNome, unesc } from "../dominio/texto";
 import { courseState } from "../dominio/validade";
 import { T, useEstado } from "../loja";
@@ -65,7 +66,7 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
                   <tr key={p.id}>
                     <td>
                       <b>{unesc(p.name)}</b>
-                      <div className="mute">{[nomeSetor(p.setor), unesc(p.role)].filter(Boolean).join(" · ")}</div>
+                      <div className="mute">{[nomeSetor(p.setor), unesc(projeto(S, p.proj)?.name || ""), unesc(p.role)].filter(Boolean).join(" · ")}</div>
                       <ChipPendencias p={p} />
                     </td>
                     <td>

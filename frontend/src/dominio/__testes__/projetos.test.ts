@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { toDay } from "../datas";
-import { registrarEmbarque } from "../escala";
 import { aplicarPatch, diffEstado } from "../patch";
-import { equipeDoProjeto, projetosAtivos, projetosOrdenados, removerProjeto, resumoEquipe, salvarProjeto, validarProjeto } from "../projetos";
+import { formDe, salvarColab } from "../cadastros";
+import { campos } from "../documentos";
+import { pessoa, registrarEmbarque } from "../escala";
+import { equipeDoProjeto, ligadosAoProjeto, projetosAtivos, projetosDoSetor, projetosOrdenados, removerProjeto, resumoEquipe, salvarProjeto, validarProjeto } from "../projetos";
 import { estadoVazio, type Estado } from "../tipos";
 
 const D = (s: string) => toDay(s);
 const HOJE = D("2026-12-03");
 
-/** Três do Ambiental na escala (a bordo, de folga, de férias), um do Ambiental sem escala e um do QC na escala. */
+/** Ambiental: Bruno a bordo, Ana de folga, Carla de férias, Davi sem escala; Eva do QC a bordo. */
 function estado(): Estado {
   const S = estadoVazio();
   const add = (id: number, name: string, setor: string) => S.people.push({ id, name, role: "", setor, embark: null, dias: null });
@@ -29,25 +31,54 @@ function estado(): Estado {
 const form = (nome: string, setor: string, ativo = true) => ({ nome, setor, ativo, obs: "" });
 
 describe("projetos", () => {
-  it("a equipe são os colaboradores do setor na escala: a bordo primeiro, depois folga e férias", () => {
+  it("a equipe são os ligados ao projeto na ficha: a bordo, folga, férias e sem escala por último", () => {
     const S = estado();
     salvarProjeto(S, null, form("Pelotas Sul", "ambiental"), 1);
-    const eq = equipeDoProjeto(S, S.projects![0], HOJE);
+    salvarProjeto(S, null, form("Rio Grande", "ambiental"), 1);
+    const [ps, rg] = S.projects!;
+    for (const id of [1, 2, 3, 4]) S.people.find((p) => p.id === id)!.proj = ps.id;
+    const eq = equipeDoProjeto(S, ps, HOJE);
     expect(eq.map((x) => [x.p.name, x.z.k])).toEqual([
       ["Bruno", "emb"],
       ["Ana", "folga"],
       ["Carla", "ferias"],
+      ["Davi", "none"],
     ]);
-    expect(resumoEquipe(eq)).toEqual({ bordo: 1, translado: 0, folga: 1, ferias: 1 });
+    expect(resumoEquipe(eq)).toEqual({ bordo: 1, translado: 0, folga: 1, ferias: 1, semEscala: 1 });
+    // outro projeto do mesmo setor não repete as pessoas
+    expect(equipeDoProjeto(S, rg, HOJE)).toEqual([]);
   });
 
-  it("colaborador novo no setor entra na equipe sem mexer no projeto", () => {
+  it("na ficha: só projetos ativos do setor (e o atual); trocar de setor tira o projeto", () => {
     const S = estado();
+    salvarProjeto(S, null, form("Pelotas Sul", "ambiental"), 1);
+    salvarProjeto(S, null, form("Antigo", "ambiental", false), 1);
     salvarProjeto(S, null, form("QC Norte", "qc"), 1);
-    expect(equipeDoProjeto(S, S.projects![0], HOJE).map((x) => x.p.name)).toEqual(["Eva"]);
-    S.people.push({ id: 6, name: "Fabio", role: "", setor: "qc", embark: null, dias: null });
-    registrarEmbarque(S, 6, D("2026-11-25"), 14, null);
-    expect(equipeDoProjeto(S, S.projects![0], HOJE).map((x) => x.p.name)).toEqual(["Eva", "Fabio"]);
+    const [ps, antigo, qc] = S.projects!;
+    expect(projetosDoSetor(S, "ambiental").map((p) => p.name)).toEqual(["Pelotas Sul"]);
+    expect(projetosDoSetor(S, "ambiental", antigo.id).map((p) => p.name)).toEqual(["Antigo", "Pelotas Sul"]);
+    expect(projetosDoSetor(S, "")).toEqual([]);
+
+    const f = formDe(S, pessoa(S, 1));
+    expect(f.proj).toBe("");
+    salvarColab(S, 1, { ...f, proj: String(ps.id) }, [], []);
+    expect(pessoa(S, 1)!.proj).toBe(ps.id);
+    expect(formDe(S, pessoa(S, 1)).proj).toBe(String(ps.id));
+    expect(Object.fromEntries(campos(S, pessoa(S, 1)!))["Projeto"]).toBe("Pelotas Sul");
+    // projeto de outro setor não grava
+    salvarColab(S, 1, { ...formDe(S, pessoa(S, 1)), proj: String(qc.id) }, [], []);
+    expect(pessoa(S, 1)!.proj).toBeUndefined();
+  });
+
+  it("remover o projeto deixa os colaboradores sem projeto", () => {
+    const S = estado();
+    salvarProjeto(S, null, form("Pelotas Sul", "ambiental"), 1);
+    const id = S.projects![0].id;
+    S.people[0].proj = id;
+    S.people[1].proj = id;
+    expect(ligadosAoProjeto(S, id)).toBe(2);
+    removerProjeto(S, id);
+    expect(S.people.some((p) => "proj" in p)).toBe(false);
   });
 
   it("validação: nome obrigatório e único, setor obrigatório", () => {

@@ -1,4 +1,4 @@
-/** Projetos: cadastro e equipe de cada projeto hoje (colaboradores do setor na escala de embarque). */
+/** Projetos: cadastro e equipe de cada projeto hoje (colaboradores ligados ao projeto na ficha). */
 import type { ReactNode } from "react";
 import { useAcoes } from "../acoes";
 import { subSituacao } from "../componentes/Comuns";
@@ -36,7 +36,7 @@ export function Projetos({ oculto }: { oculto: boolean }) {
         <div className="bh">
           <div>
             <h3>{unesc(pr.name)}</h3>
-            <div className="mute">{[nomeSetor(pr.setor), pr.enc ? "Encerrado" : "Ativo", eq.length + (eq.length === 1 ? " colaborador na escala" : " colaboradores na escala")].join(" · ")}</div>
+            <div className="mute">{[nomeSetor(pr.setor), pr.enc ? "Encerrado" : "Ativo", eq.length + (eq.length === 1 ? " colaborador" : " colaboradores")].join(" · ")}</div>
           </div>
           <button className="ghost" type="button" onClick={() => abrirProjeto(pr.id)}>
             Editar
@@ -57,9 +57,10 @@ export function Projetos({ oculto }: { oculto: boolean }) {
             {bloco("Em translado ou stand-by", de(["translado", "standby"]).map((x) => item(x, (x.z.k === "standby" ? "stand-by · " : "translado · ") + subSituacao(x.z))))}
             {bloco("De folga", de(["folga"]).map((x) => item(x, subSituacao(x.z))))}
             {bloco("De férias", de(["ferias"]).map((x) => item(x, subSituacao(x.z))))}
+            {bloco("Sem escala de embarque", de(["none"]).map((x) => item(x, "")))}
           </>
         ) : (
-          <p className="empty">Nenhum colaborador do setor {nomeSetor(pr.setor)} na escala de embarque.</p>
+          <p className="empty">Ninguém neste projeto ainda. Escolha o projeto na ficha do colaborador (Dados pessoais).</p>
         )}
       </article>
     );
@@ -69,7 +70,7 @@ export function Projetos({ oculto }: { oculto: boolean }) {
   return (
     <>
       <div className="row bbar" hidden={oculto}>
-        <p className="mute">Projetos ativos aparecem no Painel. A equipe de cada projeto são os colaboradores do setor que estão na escala de embarque.</p>
+        <p className="mute">Projetos ativos aparecem no Painel. Para pôr alguém num projeto, escolha o projeto na ficha do colaborador (Dados pessoais).</p>
         <button type="button" id="novopj" onClick={() => abrirProjeto(null)}>
           Novo projeto
         </button>

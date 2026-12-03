@@ -4,6 +4,7 @@ import { Chip, Dialogo } from "../componentes/Comuns";
 import { IcAncora, IcClipe, IcDados, IcFechar, IcLapis, IcLivro, IcLixeira, IcOk, IcPasta, IcPessoa, IcVacina } from "../componentes/Icones";
 import { cursosPreenchidos, formDe, pendenciasColab, removerColab, salvarColab, validarColab, validarCursosFicha, type FormColab } from "../dominio/cadastros";
 import { DATA_MAX, diaIso, diaOuNulo, fmt, toDay } from "../dominio/datas";
+import { projetosDoSetor } from "../dominio/projetos";
 import { extrairDoDocumento, faltamPrincipais, juntarLeituras, leituraDaIA, ROTULO_LIDO, tipoLeitura, type CampoLido, type Leitura } from "../dominio/leitura";
 import {
   ACEITOS,
@@ -628,7 +629,8 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
   };
 
   const mudarSetor = (v: string) => {
-    set("setor", v);
+    // projeto de outro setor não vale mais
+    setF((x) => ({ ...x, setor: v, proj: x.proj && projetosDoSetor(S, v, p?.proj).some((pj) => String(pj.id) === x.proj) ? x.proj : "" }));
     setCcur((c) => syncReqCur(c, v, docs));
   };
 
@@ -829,6 +831,16 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                   {Object.entries(SETORES).map(([k, s]) => (
                     <option key={k} value={k}>
                       {s.nome}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo ctx={ctx} id="cproj" rotulo="Projeto">
+                <select id="cproj" value={f.proj || ""} disabled={!f.setor} onChange={(e) => set("proj", e.target.value)}>
+                  <option value="">{!f.setor ? "Escolha o setor primeiro" : projetosDoSetor(S, f.setor, p?.proj).length ? "Sem projeto" : "Nenhum projeto ativo no setor"}</option>
+                  {projetosDoSetor(S, f.setor, p?.proj).map((pj) => (
+                    <option key={pj.id} value={String(pj.id)}>
+                      {unesc(pj.name) + (pj.enc ? " (encerrado)" : "")}
                     </option>
                   ))}
                 </select>

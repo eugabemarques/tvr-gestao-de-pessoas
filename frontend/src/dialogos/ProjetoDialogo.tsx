@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Dialogo } from "../componentes/Comuns";
 import { SETORES } from "../dominio/documentos";
-import { projeto, removerProjeto, salvarProjeto, validarProjeto } from "../dominio/projetos";
+import { ligadosAoProjeto, projeto, removerProjeto, salvarProjeto, validarProjeto } from "../dominio/projetos";
 import { unesc } from "../dominio/texto";
 import { loja, perfil, toast, useEstado } from "../loja";
 
@@ -35,7 +35,8 @@ function CorpoProjeto({ id, aoFechar }: Fechar & { id: number | null }) {
     if (pedit == null) return;
     if (!confirmar) {
       setConfirmar(true);
-      setErr("O projeto sai da lista; os colaboradores não mudam. Para só tirá-lo do painel, marque como encerrado.");
+      const k = ligadosAoProjeto(S, pedit);
+      setErr((k ? k + (k > 1 ? " colaboradores ficarão" : " colaborador ficará") + " sem projeto. " : "") + "Para só tirá-lo do painel, marque como encerrado.");
       return;
     }
     loja.mutar((E) => removerProjeto(E, pedit));
@@ -61,7 +62,7 @@ function CorpoProjeto({ id, aoFechar }: Fechar & { id: number | null }) {
         </select>
       </label>
       <p className="mute" style={{ margin: "-4px 0 12px", fontSize: 13 }}>
-        A equipe do projeto são os colaboradores do setor que estão na escala de embarque (a bordo, em translado, stand-by, de folga ou de férias).
+        Para pôr alguém no projeto, escolha o projeto na ficha do colaborador (Dados pessoais); a ficha só mostra os projetos do setor dele.
       </p>
       <label>
         Situação

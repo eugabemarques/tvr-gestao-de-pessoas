@@ -2,6 +2,7 @@
 import { diaIso, toDay } from "./datas";
 import { barco, diasIda, diasStandBy, diasVolta, erroIda, erroTranslado, etapas, idaDasDatas, novoId, pessoa, semStandByZero, TI_PADRAO, TV_PADRAO } from "./escala";
 import { curCampo, setor, VACS, type LinhaCurso } from "./documentos";
+import { projeto } from "./projetos";
 import { esc, unesc } from "./texto";
 import type { ChaveVacina, Documento, Embarque, Estado, Pessoa } from "./tipos";
 
@@ -26,6 +27,8 @@ export interface FormColab {
   cidade: string;
   cep: string;
   setor: string;
+  /** Id do projeto ("" ou ausente = sem projeto). */
+  proj?: string;
   tit: string;
   ctps: string;
   escol: string;
@@ -73,6 +76,7 @@ export function formDe(S: Estado, p: Pessoa | null | undefined): FormColab {
     nome: p ? unesc(p.name) : "",
     cargo: p ? unesc(p.role) : "",
     setor: (p && p.setor) || "",
+    proj: p && p.proj != null && projeto(S, p.proj) ? String(p.proj) : "",
     barco: p && barco(S, p.boat) ? String(p.boat) : "",
     data: p && p.embark != null ? diaIso(p.embark) : "",
     dias: String(p && p.dias ? p.dias : 42),
@@ -235,6 +239,10 @@ export function salvarColab(S: Estado, cedit: number | null, f: FormColab, docs:
     p = { id: nid, ...d, dobra: 0, base: d.dias || 42 };
     S.people.push(p);
   }
+  // projeto: só vale um projeto do mesmo setor do colaborador
+  const pj = f.proj ? projeto(S, +f.proj) : null;
+  if (pj && pj.setor === d.setor) p.proj = pj.id;
+  else delete p.proj;
   // translado do embarque atual (a volta conta a partir do último dia a bordo, com a dobra que continua valendo)
   if (hasEsc) {
     p.ti = translIda(f);

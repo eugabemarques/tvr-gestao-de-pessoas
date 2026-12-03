@@ -1,6 +1,6 @@
 /**
- * Projetos: cada projeto pertence a um setor; a equipe do projeto são os colaboradores
- * desse setor que estão na escala de embarque (a bordo, em translado, stand-by, de folga ou de férias).
+ * Projetos: cada projeto pertence a um setor; a equipe do projeto são os colaboradores ligados a ele
+ * na ficha (campo Projeto, em Dados pessoais), com a situação de hoje na escala de embarque.
  */
 import { setor } from "./documentos";
 import { novoId, situacao, type Situacao } from "./escala";
@@ -31,22 +31,23 @@ export interface Integrante {
   z: Situacao;
 }
 
-/** Equipe do projeto hoje: colaboradores do setor do projeto que estão na escala de embarque. */
+/** Equipe do projeto hoje: colaboradores ligados ao projeto na ficha (a bordo, translado, stand-by, folga, férias; sem escala por último). */
 export function equipeDoProjeto(S: Pick<Estado, "people" | "boats">, pr: Projeto, T: number): Integrante[] {
   return S.people
-    .filter((p) => p.setor === pr.setor && p.embark != null)
+    .filter((p) => p.proj != null && p.proj == pr.id)
     .map((p) => ({ p, z: situacao(S, p, T) }))
     .sort((a, b) => ORDEM[a.z.k] - ORDEM[b.z.k] || compararNomes(a.p.name, b.p.name));
 }
 
 /** Contagem da equipe por situação (para o resumo do projeto). */
-export function resumoEquipe(eq: Integrante[]): { bordo: number; translado: number; folga: number; ferias: number } {
+export function resumoEquipe(eq: Integrante[]): { bordo: number; translado: number; folga: number; ferias: number; semEscala: number } {
   const n = (f: (z: Situacao) => boolean) => eq.filter((x) => f(x.z)).length;
   return {
     bordo: n((z) => z.k === "emb"),
     translado: n((z) => z.k === "translado" || z.k === "standby"),
     folga: n((z) => z.k === "folga"),
     ferias: n((z) => z.k === "ferias"),
+    semEscala: n((z) => z.k === "none"),
   };
 }
 
@@ -68,6 +69,17 @@ export function salvarProjeto(S: Estado, pedit: number | null, f: FormProjeto, a
   else S.projects.push({ id: novoId(S.projects, agora), ...d });
 }
 
+/** Projetos que podem ser escolhidos na ficha: os ativos do setor e o atual do colaborador (mesmo encerrado). */
+export const projetosDoSetor = (S: Pick<Estado, "projects">, st: string, atual?: number | null): Projeto[] =>
+  st ? porNome(S.projects).filter((p) => p.setor === st && (!p.enc || p.id == atual)) : [];
+
+/** Quantos colaboradores estão ligados ao projeto (aviso ao remover). */
+export const ligadosAoProjeto = (S: Pick<Estado, "people">, id: number): number => S.people.filter((p) => p.proj == id).length;
+
+/** Remove o projeto; quem estava nele fica sem projeto. */
 export function removerProjeto(S: Estado, id: number): void {
+  S.people.forEach((p) => {
+    if (p.proj == id) delete p.proj;
+  });
   S.projects = (S.projects || []).filter((p) => p.id !== id);
 }

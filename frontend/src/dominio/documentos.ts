@@ -128,10 +128,11 @@ export function syncReqCur(ccur: LinhaCurso[], st: string, docs: Documento[]): L
 }
 
 /** Linhas da ficha do colaborador (pasta e Ficha.txt). Valores ainda com escape HTML. */
-export function campos(S: Pick<Estado, "boats">, p: Pessoa): [string, string | undefined][] {
+export function campos(S: Pick<Estado, "boats" | "projects">, p: Pessoa): [string, string | undefined][] {
   return [
     ["Nome completo", p.name],
     ["Setor", nomeSetor(p.setor)],
+    ["Projeto", p.proj == null ? "" : (S.projects || []).find((x) => x.id == p.proj)?.name || ""],
     ["Cargo", p.role],
     ["Barco", nomeBarco(S, p.boat)],
     ["Férias", p.fIni != null ? fmt(p.fIni) + " a " + fmt(p.fFim as number) : ""],
@@ -155,7 +156,7 @@ export function campos(S: Pick<Estado, "boats">, p: Pessoa): [string, string | u
 }
 
 /** Conteúdo do arquivo ficha_<nome>.txt. */
-export const fichaTexto = (S: Pick<Estado, "boats">, p: Pessoa): string =>
+export const fichaTexto = (S: Pick<Estado, "boats" | "projects">, p: Pessoa): string =>
   campos(S, p)
     .map((a) => a[0] + ": " + (unesc(a[1] || "") || "—"))
     .join("\n");

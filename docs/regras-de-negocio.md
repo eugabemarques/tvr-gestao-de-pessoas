@@ -131,11 +131,11 @@ Os prazos de 60 e 90 dias são configuráveis.
 ## Projetos (desde 03/12/2026)
 
 - Cada projeto tem nome (único), **setor** e situação: **ativo** (aparece no Painel) ou **encerrado** (fica só na tela Projetos, depois dos ativos).
-- A equipe do projeto são os colaboradores do setor do projeto que estão na **escala de embarque** (têm data de embarque), em qualquer situação: a bordo, em translado, stand-by, de folga ou de férias. Quem não tem escala não aparece.
-- A lista vem nessa ordem (a bordo, translado/stand-by, folga, férias) e em ordem alfabética dentro de cada grupo.
-- Dois projetos do mesmo setor mostram a mesma equipe (a ligação é pelo setor, não por pessoa).
+- Cada colaborador fica em **um** projeto, escolhido na ficha (Dados pessoais > Projeto). A ficha só oferece os projetos **ativos do mesmo setor** do colaborador (e o atual, se tiver sido encerrado). Trocar o setor tira o projeto; a ficha não grava projeto de outro setor.
+- A equipe do projeto são os colaboradores ligados a ele, em qualquer situação: a bordo, em translado, stand-by, de folga, de férias ou sem escala.
+- A lista vem nessa ordem (a bordo, translado/stand-by, folga, férias, sem escala) e em ordem alfabética dentro de cada grupo. Dois projetos do mesmo setor têm equipes separadas.
 - No Painel, o cartão **Projetos ativos** substituiu o antigo "Equipe embarcada" (que repetia "Embarcados hoje"). Com um só projeto ativo, ele já vem escolhido.
-- Remover projeto é só para Acesso total (o servidor recusa para "Edição, sem exclusão"); os colaboradores não mudam.
+- Remover projeto é só para Acesso total (o servidor recusa para "Edição, sem exclusão"); quem estava nele fica sem projeto (o aviso diz quantos).
 
 ## Avisos de vencimento por e-mail
 
