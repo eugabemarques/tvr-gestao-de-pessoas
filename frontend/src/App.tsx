@@ -86,8 +86,10 @@ export function App({ usuario }: { usuario: Usuario }) {
   const pend = avisos(S, T).filter((a) => !a.res);
   const nAvisos = pend.length + cadastrosIncompletos(S).length;
   const subVisivel = tela === "escala" || tela === "equipe";
-  const aba = (k: Tela, icone: ReactNode, rotulo: string, sub?: boolean) => (
-    <button type="button" data-tab={k} className={sub ? "sub" : undefined} hidden={sub ? !subVisivel : undefined} aria-current={tela === k ? "page" : undefined} onClick={() => setTela(k)}>
+  // submenus: só aparecem com o item principal (ou o próprio submenu) aberto
+  const grupoAberto = (pai: Tela, filho: Tela) => tela === pai || tela === filho;
+  const aba = (k: Tela, icone: ReactNode, rotulo: string, sub?: Tela) => (
+    <button type="button" data-tab={k} className={sub ? "sub" : undefined} hidden={sub ? !grupoAberto(sub, k) : undefined} aria-current={tela === k ? "page" : undefined} onClick={() => setTela(k)}>
       {icone}
       <span className="lbl">{rotulo}</span>
     </button>
@@ -114,11 +116,11 @@ export function App({ usuario }: { usuario: Usuario }) {
           {aba("colab", <IcColab />, "Colaboradores")}
           {aba("cursos", <IcCursos />, "Cursos")}
           {aba("escala", <IcEmbarques />, "Embarques")}
-          {aba("equipe", <IcLista />, "Equipe hoje", true)}
-          {aba("barcos", <IcBarco />, "Barcos")}
+          {aba("equipe", <IcLista />, "Equipe hoje", "escala")}
           {aba("ponto", <IcRelogio />, "Folha de Ponto")}
           {aba("timesheet", <IcCalendario />, "Timesheet")}
           {aba("projetos", <IcProjetos />, "Projetos")}
+          {aba("barcos", <IcBarco />, "Barcos", "projetos")}
         </nav>
         <div className="foot">
           <label className="trans">

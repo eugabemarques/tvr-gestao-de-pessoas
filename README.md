@@ -43,7 +43,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Botão **Dobra** para somar dias a um embarque em andamento.
 - Histórico por colaborador e período, com exportação para Excel e PDF. O PDF (A4, dentro das margens) traz o logo da TOVERI, o nome de cada colaborador em destaque com setor e função, os totais do período (dias a bordo, dobra, translado, stand-by quando houver, trabalhados e folga) e uma tabela com um embarque por linha (barco, translados, dias a bordo, dobra, folga e origem); os embarques "Pela escala" aparecem em cinza e, se a tabela passar de página, o cabeçalho se repete.
 
-**Barcos**
+**Barcos** (submenu de Projetos: aparece no menu lateral com a tela Projetos ou Barcos aberta, como "Equipe hoje" em Embarques)
 - Cadastro de barcos (nome, tipo e observações).
 - Para cada barco: quem está a bordo hoje, próximos embarques em 30 dias e quem está de férias.
 
