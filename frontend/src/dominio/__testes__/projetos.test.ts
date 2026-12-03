@@ -70,15 +70,19 @@ describe("projetos", () => {
     expect(pessoa(S, 1)!.proj).toBeUndefined();
   });
 
-  it("remover o projeto deixa os colaboradores sem projeto", () => {
+  it("remover o projeto não altera os cadastros: quem estava nele só aparece sem projeto", () => {
     const S = estado();
     salvarProjeto(S, null, form("Pelotas Sul", "ambiental"), 1);
     const id = S.projects![0].id;
     S.people[0].proj = id;
     S.people[1].proj = id;
     expect(ligadosAoProjeto(S, id)).toBe(2);
+    const antes = JSON.stringify(S.people);
     removerProjeto(S, id);
-    expect(S.people.some((p) => "proj" in p)).toBe(false);
+    expect(S.projects).toEqual([]);
+    expect(JSON.stringify(S.people)).toBe(antes);
+    expect(formDe(S, S.people[0]).proj).toBe("");
+    expect(Object.fromEntries(campos(S, S.people[0]))["Projeto"]).toBe("");
   });
 
   it("validação: nome obrigatório e único, setor obrigatório", () => {

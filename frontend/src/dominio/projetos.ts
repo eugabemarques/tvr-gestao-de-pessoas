@@ -76,10 +76,10 @@ export const projetosDoSetor = (S: Pick<Estado, "projects">, st: string, atual?:
 /** Quantos colaboradores estão ligados ao projeto (aviso ao remover). */
 export const ligadosAoProjeto = (S: Pick<Estado, "people">, id: number): number => S.people.filter((p) => p.proj == id).length;
 
-/** Remove o projeto; quem estava nele fica sem projeto. */
+/**
+ * Remove só o projeto: os cadastros dos colaboradores não são alterados. Quem estava nele passa a
+ * aparecer sem projeto (o vínculo antigo é ignorado em todas as telas, já que o projeto não existe mais).
+ */
 export function removerProjeto(S: Estado, id: number): void {
-  S.people.forEach((p) => {
-    if (p.proj == id) delete p.proj;
-  });
   S.projects = (S.projects || []).filter((p) => p.id !== id);
 }

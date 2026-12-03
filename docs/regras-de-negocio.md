@@ -135,7 +135,7 @@ Os prazos de 60 e 90 dias são configuráveis.
 - A equipe do projeto são os colaboradores ligados a ele, em qualquer situação: a bordo, em translado, stand-by, de folga, de férias ou sem escala.
 - A lista vem nessa ordem (a bordo, translado/stand-by, folga, férias, sem escala) e em ordem alfabética dentro de cada grupo. Dois projetos do mesmo setor têm equipes separadas.
 - No Painel, o cartão **Projetos ativos** substituiu o antigo "Equipe embarcada" (que repetia "Embarcados hoje"). Com um só projeto ativo, ele já vem escolhido.
-- Remover projeto é só para Acesso total (o servidor recusa para "Edição, sem exclusão"); quem estava nele fica sem projeto (o aviso diz quantos).
+- Remover projeto é só para Acesso total (o servidor recusa para "Edição, sem exclusão"). Remover **não altera os cadastros** dos colaboradores: quem estava no projeto só passa a aparecer sem projeto (o aviso diz quantos), e os demais dados ficam como estavam.
 
 ## Avisos de vencimento por e-mail
 

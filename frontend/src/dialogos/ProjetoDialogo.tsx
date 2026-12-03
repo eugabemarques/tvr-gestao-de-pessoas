@@ -36,7 +36,7 @@ function CorpoProjeto({ id, aoFechar }: Fechar & { id: number | null }) {
     if (!confirmar) {
       setConfirmar(true);
       const k = ligadosAoProjeto(S, pedit);
-      setErr((k ? k + (k > 1 ? " colaboradores ficarão" : " colaborador ficará") + " sem projeto. " : "") + "Para só tirá-lo do painel, marque como encerrado.");
+      setErr((k ? (k > 1 ? k + " colaboradores estão" : "1 colaborador está") + " neste projeto: os cadastros não mudam, só passam a aparecer sem projeto. " : "") + "Para só tirá-lo do painel, marque como encerrado.");
       return;
     }
     loja.mutar((E) => removerProjeto(E, pedit));

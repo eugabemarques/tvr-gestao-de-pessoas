@@ -72,7 +72,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 
 **Projetos**
-- Cadastro de projetos: nome, setor, situação (ativo ou encerrado) e observações. Só o Acesso total remove um projeto; encerrar tira o projeto do Painel sem apagá-lo.
+- Cadastro de projetos: nome, setor, situação (ativo ou encerrado) e observações. Só o Acesso total remove um projeto, e remover não altera os cadastros dos colaboradores (quem estava nele só passa a aparecer sem projeto); encerrar tira o projeto do Painel sem apagá-lo.
 - Cada colaborador é ligado ao seu projeto na ficha (**Dados pessoais > Projeto**, logo abaixo do Setor). A lista só mostra os projetos ativos do setor do colaborador; trocar o setor tira o projeto. Setores novos já aparecem na lista de setores do projeto.
 - Para cada projeto: quantos estão a bordo hoje e quem está a bordo, em translado ou stand-by, de folga e de férias.
 
