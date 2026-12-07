@@ -4,7 +4,7 @@ import { aplicarPatch, diffEstado } from "../patch";
 import { formDe, salvarColab } from "../cadastros";
 import { campos } from "../documentos";
 import { pessoa, registrarEmbarque } from "../escala";
-import { equipeDoProjeto, ligadosAoProjeto, projetosAtivos, projetosDoSetor, projetosOrdenados, removerProjeto, resumoEquipe, salvarProjeto, validarProjeto } from "../projetos";
+import { equipeDoProjeto, grupoDe, ligadosAoProjeto, projetosAtivos, projetosDoSetor, projetosOrdenados, removerProjeto, resumoEquipe, salvarProjeto, validarProjeto } from "../projetos";
 import { estadoVazio, type Estado } from "../tipos";
 
 const D = (s: string) => toDay(s);
@@ -45,6 +45,9 @@ describe("projetos", () => {
       ["Davi", "none"],
     ]);
     expect(resumoEquipe(eq)).toEqual({ bordo: 1, translado: 0, folga: 1, ferias: 1, semEscala: 1 });
+    // cada pessoa cai em um grupo da lista do Painel (translado e stand-by juntos)
+    expect(eq.map((x) => grupoDe(x.z))).toEqual(["bordo", "folga", "ferias", "semEscala"]);
+    expect(grupoDe({ k: "standby" } as never)).toBe("translado");
     // outro projeto do mesmo setor não repete as pessoas
     expect(equipeDoProjeto(S, rg, HOJE)).toEqual([]);
   });

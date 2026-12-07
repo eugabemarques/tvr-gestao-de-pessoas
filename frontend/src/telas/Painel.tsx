@@ -4,7 +4,7 @@ import { Chip, ChipSituacao, subSituacao } from "../componentes/Comuns";
 import { nomeSetor } from "../dominio/documentos";
 import { fmt } from "../dominio/datas";
 import { nomeBarco, pessoa } from "../dominio/escala";
-import { equipeDoProjeto, projetosAtivos, resumoEquipe } from "../dominio/projetos";
+import { equipeDoProjeto, grupoDe, projetosAtivos, resumoEquipe, type GrupoEquipe } from "../dominio/projetos";
 import { iniciais, unesc } from "../dominio/texto";
 import { estadoQualquer, gruposPainel, type ChavePainel } from "../dominio/validade";
 import { T, useEstado } from "../loja";
@@ -14,6 +14,8 @@ export function Painel({ oculto }: { oculto: boolean }) {
   const [sel, setSel] = useState<ChavePainel | null>(null);
   // projeto escolhido no cartão "Projetos ativos"
   const [proj, setProj] = useState<number | null>(null);
+  // grupo da equipe mostrado na lista (a bordo, translado ou stand-by, folga...)
+  const [grupo, setGrupo] = useState<GrupoEquipe>("bordo");
   const lista = useRef<HTMLElement>(null);
   const { pessoas, cursos } = gruposPainel(S, T);
   const ativos = projetosAtivos(S);
@@ -57,13 +59,17 @@ export function Painel({ oculto }: { oculto: boolean }) {
     const eq = pr ? equipeDoProjeto(S, pr, T) : [];
     const rs = resumoEquipe(eq);
     // números do projeto: os de férias e sem escala só aparecem quando há alguém
-    const nums: [string, number, string][] = [
-      ["A bordo", rs.bordo, "sea"],
-      ["Translado ou stand-by", rs.translado, "warn"],
-      ["De folga", rs.folga, "ok"],
-      ...(rs.ferias ? [["De férias", rs.ferias, "vac"] as [string, number, string]] : []),
-      ...(rs.semEscala ? [["Sem escala", rs.semEscala, "none"] as [string, number, string]] : []),
+    const nums: [string, number, string, GrupoEquipe][] = [
+      ["A bordo", rs.bordo, "sea", "bordo"],
+      ["Translado ou stand-by", rs.translado, "warn", "translado"],
+      ["De folga", rs.folga, "ok", "folga"],
+      ...(rs.ferias ? [["De férias", rs.ferias, "vac", "ferias"] as [string, number, string, GrupoEquipe]] : []),
+      ...(rs.semEscala ? [["Sem escala", rs.semEscala, "none", "semEscala"] as [string, number, string, GrupoEquipe]] : []),
     ];
+    // a lista mostra um grupo por vez; se o escolhido estiver vazio, abre no primeiro com alguém
+    const gEf = rs[grupo] ? grupo : nums.find((x) => x[1])?.[3] || "bordo";
+    const doGrupo = eq.filter((x) => grupoDe(x.z) === gEf);
+    const rotuloG = nums.find((x) => x[3] === gEf)?.[0] || "";
     titulo = "Projetos ativos (" + ativos.length + ")";
     corpo = !ativos.length ? (
       <p className="empty">Nenhum projeto ativo. Cadastre os projetos na tela Projetos.</p>
@@ -95,18 +101,18 @@ export function Painel({ oculto }: { oculto: boolean }) {
               <p className="empty">Ninguém neste projeto ainda. Escolha o projeto na ficha do colaborador (Dados pessoais).</p>
             ) : (
               <>
-                <div className="pjstats">
-                  {nums.map(([l, n, k]) => (
-                    <div key={l} className={"pjst k-" + k}>
+                <div className="pjstats" role="group" aria-label="Mostrar na lista">
+                  {nums.map(([l, n, k, g]) => (
+                    <button key={l} type="button" className={"pjst k-" + k + (g === gEf ? " on" : "")} data-grupo={g} aria-pressed={g === gEf} disabled={!n} onClick={() => setGrupo(g)}>
                       <b>{n}</b>
                       <span>{l}</span>
-                    </div>
+                    </button>
                   ))}
                 </div>
                 <div className="pjbar" role="img" aria-label={nums.map(([l, n]) => l + ": " + n).join(", ")}>
                   {nums.map(([l, n, k]) => (n ? <i key={l} className={"k-" + k} style={{ flexGrow: n }} /> : null))}
                 </div>
-                <table className="pjtab">
+                <table className="pjtab" aria-label={"Equipe do projeto: " + rotuloG.toLowerCase()}>
                   <thead>
                     <tr>
                       <th>Colaborador</th>
@@ -116,7 +122,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {eq.map((x) => (
+                    {doGrupo.map((x) => (
                       <tr key={x.p.id}>
                         <td>
                           <div className="pjp">

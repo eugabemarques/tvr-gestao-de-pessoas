@@ -39,16 +39,16 @@ export function equipeDoProjeto(S: Pick<Estado, "people" | "boats">, pr: Projeto
     .sort((a, b) => ORDEM[a.z.k] - ORDEM[b.z.k] || compararNomes(a.p.name, b.p.name));
 }
 
+export type GrupoEquipe = "bordo" | "translado" | "folga" | "ferias" | "semEscala";
+const GRUPO: Record<Situacao["k"], GrupoEquipe> = { emb: "bordo", translado: "translado", standby: "translado", folga: "folga", ferias: "ferias", none: "semEscala" };
+/** Grupo da equipe em que a situação entra (translado e stand-by ficam juntos). */
+export const grupoDe = (z: Situacao): GrupoEquipe => GRUPO[z.k];
+
 /** Contagem da equipe por situação (para o resumo do projeto). */
-export function resumoEquipe(eq: Integrante[]): { bordo: number; translado: number; folga: number; ferias: number; semEscala: number } {
-  const n = (f: (z: Situacao) => boolean) => eq.filter((x) => f(x.z)).length;
-  return {
-    bordo: n((z) => z.k === "emb"),
-    translado: n((z) => z.k === "translado" || z.k === "standby"),
-    folga: n((z) => z.k === "folga"),
-    ferias: n((z) => z.k === "ferias"),
-    semEscala: n((z) => z.k === "none"),
-  };
+export function resumoEquipe(eq: Integrante[]): Record<GrupoEquipe, number> {
+  const r: Record<GrupoEquipe, number> = { bordo: 0, translado: 0, folga: 0, ferias: 0, semEscala: 0 };
+  eq.forEach((x) => r[grupoDe(x.z)]++);
+  return r;
 }
 
 export function validarProjeto(S: Estado, pedit: number | null, f: FormProjeto): { campo: string; erro: string } | null {
