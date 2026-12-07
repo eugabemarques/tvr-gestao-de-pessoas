@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toDay } from "../datas";
-import { campoObrigatorio, campos, campoToveri, curCampo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, fichaTexto, pendDocs, reqCursos, reqInfo, syncReqCur, VACDOC } from "../documentos";
+import { campoObrigatorio, campos, campoToveri, curCampo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, fichaTexto, pedeBase, pendDocs, reqCursos, reqInfo, setor, setoresComEscala, syncReqCur, VACDOC } from "../documentos";
 import { fichaPdf } from "../exportacao";
 import { esc, iniciais, nomeArquivoFicha, porNome, unesc } from "../texto";
 import type { Pessoa } from "../tipos";
@@ -15,6 +15,22 @@ describe("documentos obrigatórios por setor", () => {
     expect(docsDo("")).toEqual([]);
     expect(reqCursos("ambiental")).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
     expect(reqCursos("manutencao")).toEqual([]);
+  });
+  it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS e CTF Ibama, com escala", () => {
+    for (const st of ["qc", "hse"]) {
+      const l = docsDo(st);
+      expect(l).toEqual(docsDo("ambiental").filter((n) => !["Título de Eleitor", "CTPS física (e CTPS digital)", "CTF Ibama (atualizado)"].includes(n)));
+      expect(l).toContain("Work Citation");
+      expect(reqCursos(st)).toEqual(reqCursos("ambiental"));
+      expect(docsToveriDo(st)).toEqual([]);
+      expect(pedeBase(st, "Título de Eleitor")).toBe(false);
+      expect(pedeBase(st, "CTPS física (e CTPS digital)")).toBe(false);
+      expect(pedeBase(st, "RG / CPF / CNH")).toBe(true);
+      expect(setor(st)?.escala).toBe(true);
+    }
+    expect(pedeBase("", "Título de Eleitor")).toBe(true);
+    expect(pedeBase("ambiental", "CTPS física (e CTPS digital)")).toBe(true);
+    expect(setoresComEscala()).toBe("Ambiental, QC e HSE");
   });
   it("passaporte e PIS são opcionais", () => {
     const p = { setor: "administrativo", docs: [] };

@@ -46,6 +46,15 @@ describe("validação da ficha", () => {
     expect(validarColab(f)).toBeNull();
     expect(pendenciasColab(f)).toEqual(["RG", "CPF", "nome da mãe", "e-mail", "celular", "contato de emergência", "rua", "número do endereço", "CEP", "escala de embarque"]);
   });
+  it("QC e HSE cobram a escala e gravam o embarque como o Ambiental", () => {
+    for (const setor of ["qc", "hse"]) {
+      expect(pendenciasColab(valido({ setor }))).toEqual(["escala de embarque"]);
+      const p = salvarColab(estadoVazio(), null, valido({ setor, data: "2026-12-10", dias: "42" }), [], []);
+      expect(p.embark).toBe(toDay("2026-12-10"));
+      expect(p.dias).toBe(42);
+    }
+    expect(pendenciasColab(valido({ setor: "administrativo" }))).toEqual([]);
+  });
   it("ficha completa não tem pendências", () => expect(pendenciasColab(valido())).toEqual([]));
   it("cadastros incompletos aparecem nos avisos e somem quando completos", () => {
     const S: Estado = estadoVazio();

@@ -15,8 +15,10 @@ import {
   curCampo,
   docsDo,
   erroArq,
+  pedeBase,
   reqInfo,
   setor,
+  setoresComEscala,
   SETORES,
   syncReqCur,
   VACDOC,
@@ -851,12 +853,16 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               <Campo ctx={ctx} rotulo="Certidão de nascimento ou casamento" w2 anexo="Certidão de Nascimento / Certidão de casamento">
                 <Anexar ctx={ctx} anexo="Certidão de Nascimento / Certidão de casamento" />
               </Campo>
-              <Campo ctx={ctx} id="ctit" rotulo="Nº do título de eleitor" anexo="Título de Eleitor">
-                <input id="ctit" type="text" autoComplete="off" {...txt("tit")} />
-              </Campo>
-              <Campo ctx={ctx} id="cctps" rotulo="Nº da CTPS (física ou digital)" anexo="CTPS física (e CTPS digital)">
-                <input id="cctps" type="text" autoComplete="off" {...txt("ctps")} />
-              </Campo>
+              {pedeBase(f.setor, "Título de Eleitor") ? (
+                <Campo ctx={ctx} id="ctit" rotulo="Nº do título de eleitor" anexo="Título de Eleitor">
+                  <input id="ctit" type="text" autoComplete="off" {...txt("tit")} />
+                </Campo>
+              ) : null}
+              {pedeBase(f.setor, "CTPS física (e CTPS digital)") ? (
+                <Campo ctx={ctx} id="cctps" rotulo="Nº da CTPS (física ou digital)" anexo="CTPS física (e CTPS digital)">
+                  <input id="cctps" type="text" autoComplete="off" {...txt("ctps")} />
+                </Campo>
+              ) : null}
               <Campo ctx={ctx} id="cescol" rotulo="Escolaridade" w2 anexo="Comprovante de Escolaridade">
                 <select id="cescol" {...txt("escol")}>
                   <option value="">Escolha</option>
@@ -868,10 +874,12 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                 </select>
               </Campo>
             </div>
-            <div className="fgrid" id="cdamb" hidden={!docsDo(f.setor).includes("CTF Ibama (atualizado)")}>
-              <Campo ctx={ctx} id="cctf" rotulo="Nº do CTF Ibama (atualizado)" anexo="CTF Ibama (atualizado)">
-                <input id="cctf" type="text" autoComplete="off" {...txt("ctf")} />
-              </Campo>
+            <div className="fgrid" id="cdamb" hidden={!docsDo(f.setor).includes("Work Citation")}>
+              {docsDo(f.setor).includes("CTF Ibama (atualizado)") ? (
+                <Campo ctx={ctx} id="cctf" rotulo="Nº do CTF Ibama (atualizado)" anexo="CTF Ibama (atualizado)">
+                  <input id="cctf" type="text" autoComplete="off" {...txt("ctf")} />
+                </Campo>
+              ) : null}
               <Campo ctx={ctx} rotulo="Work Citation" anexo="Work Citation">
                 <Anexar ctx={ctx} anexo="Work Citation" />
               </Campo>
@@ -1066,7 +1074,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               </p>
             </div>
             <p className="mute" id="cescoff" hidden={!!st?.escala}>
-              A escala de embarque é obrigatória apenas para o setor Ambiental. O setor é escolhido em Dados pessoais.
+              A escala de embarque é obrigatória apenas para os setores {setoresComEscala()}. O setor é escolhido em Dados pessoais.
             </p>
             <h4 className="fh4">Férias</h4>
             <div className="fgrid">

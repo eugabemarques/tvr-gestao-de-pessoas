@@ -4,7 +4,7 @@ Regras implementadas em `backend/src/Toveri.Dominio` e conferidas pelos testes e
 
 ## Escala de embarque
 
-A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo Ambiental). Cada escala tem **versões com data de início de vigência**:
+A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo Ambiental, QC e HSE). Cada escala tem **versões com data de início de vigência**:
 
 | Campo | 42x42 hoje | Para que serve |
 |---|---|---|
@@ -19,7 +19,7 @@ A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo A
 
 ### Translado (nas telas e no back end desde 20/11/2026)
 
-Cada ciclo do setor Ambiental tem quatro etapas: **translado de ida → a bordo → translado de volta → folga**.
+Cada ciclo dos setores com escala (Ambiental, QC e HSE) tem quatro etapas: **translado de ida → a bordo → translado de volta → folga**.
 
 | Etapa | Padrão | Conta como | Gera folga? |
 |---|---|---|---|
@@ -155,9 +155,10 @@ Aparecem para quem está embarcado, ou tem embarque começando em até 30 dias (
 
 Cadastros por setor, carregados com as regras do protótipo:
 
-- **Todos os setores:** RG/CPF/CNH, certidão de nascimento ou casamento, título de eleitor, CTPS, comprovante de residência, comprovante de escolaridade e as três vacinas (Covid-19, DT e febre amarela). Passaporte e PIS entram só se o colaborador tiver.
-- **Docs Toveri (Ambiental e Administrativo; não Manutenção Offshore):** fichas internas anexadas depois da contratação (Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça, Política de Drogas e Álcool). Opcionais: não geram pendência.
+- **Todos os setores:** RG/CPF/CNH, certidão de nascimento ou casamento, título de eleitor e CTPS (menos QC e HSE), comprovante de residência, comprovante de escolaridade e as três vacinas (Covid-19, DT e febre amarela). Passaporte e PIS entram só se o colaborador tiver.
+- **Docs Toveri (Ambiental e Administrativo; não Manutenção Offshore, QC e HSE):** fichas internas anexadas depois da contratação (Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça, Política de Drogas e Álcool). Opcionais: não geram pendência.
 - **Ambiental:** também Work Citation, os cursos CBSP e THUET/BOSIET/FOET e o exame Norueguês/OEUK/ENG1. O **Certificado PAM** e o **CTF Ibama** são opcionais: continuam na ficha para preencher e anexar, mas não ficam pendentes.
+- **QC e HSE (desde 07/12/2026):** os mesmos documentos e cursos do Ambiental e a mesma escala 42x42, **sem** Docs Toveri, título de eleitor, CTPS e CTF Ibama (esses campos não aparecem na ficha desses setores).
 - **ASO:** obrigatório para todos os setores, mas **só depois da admissão**. Quem está em standby não aparece com o ASO pendente.
 
 Qualquer documento ou curso pode ser marcado como "somente após admissão" no cadastro de requisitos.
@@ -170,8 +171,8 @@ O colaborador sem data de admissão está em **standby**: cadastrado, mas ainda 
 
 ## Cadastro de colaboradores
 
-- A ficha pode ser salva incompleta: só o **nome** é obrigatório. Os campos em branco não impedem salvar; ao salvar, o sistema avisa o que ficou faltando (RG, CPF, contato, endereço, setor e, no setor Ambiental, a escala). Enquanto faltar algo, o colaborador aparece em **Cadastros incompletos** no sino de avisos, com o botão "Abrir ficha"; o aviso some sozinho quando o cadastro é completado. Um campo preenchido de forma errada (CPF, PIS, e-mail, celular ou CEP com formato inválido) ainda impede salvar.
-- No setor Ambiental sem escala informada, o colaborador é salvo sem embarque previsto.
+- A ficha pode ser salva incompleta: só o **nome** é obrigatório. Os campos em branco não impedem salvar; ao salvar, o sistema avisa o que ficou faltando (RG, CPF, contato, endereço, setor e, nos setores Ambiental, QC e HSE, a escala). Enquanto faltar algo, o colaborador aparece em **Cadastros incompletos** no sino de avisos, com o botão "Abrir ficha"; o aviso some sozinho quando o cadastro é completado. Um campo preenchido de forma errada (CPF, PIS, e-mail, celular ou CEP com formato inválido) ainda impede salvar.
+- Nos setores Ambiental, QC e HSE sem escala informada, o colaborador é salvo sem embarque previsto.
 
 ## Leitura de documentos anexados
 

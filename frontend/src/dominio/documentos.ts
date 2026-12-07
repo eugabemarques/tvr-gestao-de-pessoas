@@ -21,8 +21,15 @@ export interface Setor {
   escala: boolean;
   /** Pede as fichas internas da TOVERI (aba Docs Toveri). */
   toveri: boolean;
+  /** Documentos da base que o setor não pede (o campo some da ficha). */
+  semBase?: string[];
   docs: string[];
 }
+
+/** Cursos e documentos de embarque (Ambiental, QC e HSE). */
+const EMBARQUE = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"];
+/** QC e HSE (12/2026): iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS e CTF Ibama. */
+const QC_HSE = { escala: true, toveri: false, semBase: ["Título de Eleitor", "CTPS física (e CTPS digital)"], docs: EMBARQUE };
 
 export const SETORES: Record<string, Setor> = {
   administrativo: { nome: "Administrativo", escala: false, toveri: true, docs: [] },
@@ -30,12 +37,11 @@ export const SETORES: Record<string, Setor> = {
     nome: "Ambiental",
     escala: true,
     toveri: true,
-    docs: ["CTF Ibama (atualizado)", "CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"],
+    docs: ["CTF Ibama (atualizado)", ...EMBARQUE],
   },
   manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [] },
-  // QC e HSE (12/2026): por enquanto só os documentos básicos; os específicos de cada um entram quando o RH definir.
-  qc: { nome: "QC", escala: false, toveri: true, docs: [] },
-  hse: { nome: "HSE", escala: false, toveri: true, docs: [] },
+  qc: { nome: "QC", ...QC_HSE },
+  hse: { nome: "HSE", ...QC_HSE },
 };
 
 export const setor = (s: string | undefined | null): Setor | undefined => (s && Object.prototype.hasOwnProperty.call(SETORES, s) ? SETORES[s] : undefined);
@@ -43,7 +49,16 @@ export const nomeSetor = (s: string | undefined | null): string => setor(s)?.nom
 
 export function docsDo(s: string | undefined | null): string[] {
   const x = setor(s);
-  return x ? BASE.concat(x.docs) : [];
+  return x ? BASE.filter((n) => !x.semBase?.includes(n)).concat(x.docs) : [];
+}
+
+/** O setor pede este documento da base? Sem setor escolhido, todos os campos da base aparecem. */
+export const pedeBase = (s: string | undefined | null, n: string): boolean => !setor(s)?.semBase?.includes(n);
+
+/** Nomes dos setores com escala de embarque (ex.: "Ambiental, QC e HSE"). */
+export function setoresComEscala(): string {
+  const l = Object.values(SETORES).filter((x) => x.escala).map((x) => x.nome);
+  return l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l.join("");
 }
 
 export const VACDOC = "Comprovante de Vacinação (Covid 19, DT, Febre Amarela)";

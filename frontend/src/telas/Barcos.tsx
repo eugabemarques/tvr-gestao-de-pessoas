@@ -73,7 +73,7 @@ export function Barcos({ oculto }: { oculto: boolean }) {
   return (
     <>
       <div className="row bbar" hidden={oculto}>
-        <p className="mute">Setor ambiental: tripulação a bordo hoje e próximos embarques de cada barco.</p>
+        <p className="mute">Setores com escala de embarque: tripulação a bordo hoje e próximos embarques de cada barco.</p>
         <button type="button" id="novob" onClick={() => abrirBarco(null)}>
           Novo barco
         </button>
