@@ -476,7 +476,7 @@ export function CursoDialogo({ aberto, chave, tipo, aoFechar }: Fechar & { abert
 
 /* ---------------- pasta do colaborador ---------------- */
 
-function CorpoPasta({ id, aoFechar }: Fechar & { id: number }) {
+function CorpoPasta({ id }: { id: number }) {
   const S = useEstado();
   const p = pessoa(S, id);
   const [montando, setMontando] = useState(false);
@@ -485,11 +485,6 @@ function CorpoPasta({ id, aoFechar }: Fechar & { id: number }) {
       <>
         <h2 id="t-pa">Pasta do colaborador</h2>
         <p className="empty">Colaborador não encontrado.</p>
-        <div className="row" style={{ marginTop: 14 }}>
-          <button className="ghost" type="button" id="pfechar" onClick={aoFechar}>
-            Fechar
-          </button>
-        </div>
       </>
     );
   }
@@ -584,9 +579,6 @@ function CorpoPasta({ id, aoFechar }: Fechar & { id: number }) {
         <button type="button" className="ghost" id="pficha" onClick={() => baixar(nomeArquivoFicha(p.name), fichaTexto(S, p), falhaDown)}>
           Ficha (.txt)
         </button>
-        <button className="ghost" type="button" id="pfechar" onClick={aoFechar}>
-          Fechar
-        </button>
       </div>
     </>
   );
@@ -594,8 +586,8 @@ function CorpoPasta({ id, aoFechar }: Fechar & { id: number }) {
 
 export function Pasta({ id, aoFechar }: Fechar & { id: number | null }) {
   return (
-    <Dialogo aberto={id != null} aoFechar={aoFechar} rotulo="t-pa">
-      {id != null ? <CorpoPasta id={id} aoFechar={aoFechar} /> : null}
+    <Dialogo aberto={id != null} aoFechar={aoFechar} rotulo="t-pa" fecharFora>
+      {id != null ? <CorpoPasta id={id} /> : null}
     </Dialogo>
   );
 }

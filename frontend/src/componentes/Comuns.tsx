@@ -19,10 +19,18 @@ export function Dialogo(props: {
   /** Seletor do elemento que recebe o foco ao abrir. */
   foco?: string;
   selecionar?: boolean;
+  /** Fecha ao clicar fora da janela (só para janelas sem formulário, como a pasta do colaborador). */
+  fecharFora?: boolean;
   children: ReactNode;
 }) {
-  const { aberto, aoFechar, rotulo, className = "panel dlg", foco, selecionar, children } = props;
+  const { aberto, aoFechar, rotulo, className = "panel dlg", foco, selecionar, fecharFora, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
+  // o clique só fecha se começou e terminou fora (arrastar uma seleção de texto para fora não fecha)
+  const comecouFora = useRef(false);
+  const fora = (e: { clientX: number; clientY: number }) => {
+    const r = ref.current?.getBoundingClientRect();
+    return !!r && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -43,6 +51,15 @@ export function Dialogo(props: {
       onClose={() => {
         if (aberto) aoFechar();
       }}
+      onMouseDown={fecharFora ? (e) => (comecouFora.current = e.target === ref.current && fora(e)) : undefined}
+      onClick={
+        fecharFora
+          ? (e) => {
+              if (comecouFora.current && e.target === ref.current && fora(e)) ref.current?.close();
+              comecouFora.current = false;
+            }
+          : undefined
+      }
     >
       {aberto ? children : null}
     </dialog>

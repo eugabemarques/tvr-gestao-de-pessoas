@@ -58,7 +58,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Projeto: escolhido em Dados pessoais, entre os projetos ativos do setor do colaborador; aparece na lista de colaboradores, na pasta, na ficha (PDF e .txt) e define a equipe do projeto no Painel.
 - Setores: Ambiental, Administrativo, Manutenção Offshore, **QC** e **HSE**. QC e HSE seguem o Ambiental (mesmos documentos, cursos e escala 42x42), sem Docs Toveri, título de eleitor, CTPS e CTF Ibama.
 - Docs Toveri (Ambiental e Administrativo): só anexos, sem campos, das fichas internas anexadas depois da contratação: Dados Pessoais, Contato de Emergência, Dados Bancários, Autodeclaração de Raça e Política de Drogas e Álcool. São opcionais (não contam como pendência) e aparecem na pasta do colaborador e no dossiê.
-- **Pasta do colaborador:** todos os dados, documentos obrigatórios e anexos, com três downloads:
+- **Pasta do colaborador:** todos os dados, documentos obrigatórios e anexos, com três downloads (a janela fecha ao clicar fora dela ou com Esc, sem botão Fechar):
   - **Dossiê (PDF):** a ficha seguida de todos os documentos anexados num único arquivo, com índice das páginas. PDFs entram inteiros (os protegidos, como CNH digital e comprovantes de banco, entram como imagem de cada página, para não saírem em branco); imagens entram numa página A4 com o nome do documento (na orientação certa); um anexo que não abre vira uma página de aviso.
   - **Só a ficha (PDF):** logo da TOVERI, dados pessoais, cursos e exames com validade e vacinas (as listas de documentos ficam só no dossiê).
   - **Ficha (.txt).**
