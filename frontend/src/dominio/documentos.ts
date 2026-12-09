@@ -175,7 +175,9 @@ export function syncReqCur(ccur: LinhaCurso[], st: string, docs: Documento[]): L
   // ordem: obrigatórias, opcionais do setor e depois as demais
   const auto = req.map((n) => ({ n, req: true })).concat(opc.map((n) => ({ n, req: false })));
   const topo = auto.map(({ n, req: rq }) => out.find((r) => r.name === n) ?? { name: n, valid: null, req: rq, opc: !rq });
-  return topo.concat(out.filter((r) => !auto.some((a) => a.n === r.name)));
+  const todas = topo.concat(out.filter((r) => !auto.some((a) => a.n === r.name)));
+  // o ASO fica sempre em primeiro
+  return todas.filter((r) => /^ASO/i.test(r.name)).concat(todas.filter((r) => !/^ASO/i.test(r.name)));
 }
 
 /** Linhas da ficha do colaborador (pasta e Ficha.txt). Valores ainda com escape HTML. */

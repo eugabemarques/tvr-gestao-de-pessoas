@@ -53,7 +53,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Colaboradores**
 - Lista em ordem alfabética com busca, situação (embarcado, folga ou férias), situação dos cursos e documentos pendentes. Mostra **10 colaboradores por página**, com os botões Anterior, número da página e Próxima e o aviso "Mostrando 1–10 de N colaboradores"; a busca procura em todos e volta para a 1ª página.
-- Ficha dividida em seções: Dados pessoais, Cursos, Embarques, Vacinas e Docs Toveri. Pode ser salva incompleta (só o nome é obrigatório).
+- Ficha dividida em seções: Dados pessoais, Cursos, Embarques, Vacinas e Docs Toveri. Na seção Cursos, o **ASO fica sempre em primeiro**, seguido dos cursos obrigatórios do setor. Pode ser salva incompleta (só o nome é obrigatório).
 - Vacinas: data de cada uma das três vacinas e **um único anexo** com os três comprovantes (fichas antigas com três arquivos separados continuam valendo).
 - Projeto: escolhido em Dados pessoais, entre os projetos ativos do setor do colaborador; aparece na lista de colaboradores, na pasta, na ficha (PDF e .txt) e define a equipe do projeto no Painel.
 - Setores: Ambiental, Administrativo, Manutenção Offshore, **QC** e **HSE**. QC e HSE seguem o Ambiental (mesmos documentos, cursos e escala 42x42), sem Docs Toveri, título de eleitor, CTPS e CTF Ibama.

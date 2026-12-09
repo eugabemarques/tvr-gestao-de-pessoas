@@ -27,9 +27,9 @@ describe("documentos obrigatórios por setor", () => {
     expect(curCampo("NR 35")).toBe("NR 35");
     expect(curCampo("ASO")).toBe("ASO");
     expect(reqInfo("manutencao", [{ campo: curCampo("NR 35"), name: "nr35.pdf" }]).sec.cursos).toBe(9);
-    // a ficha da Manutenção já abre com as linhas obrigatórias e, logo depois, o Líder (opcional, não cobrado)
+    // a ficha da Manutenção já abre com o ASO em primeiro, os demais obrigatórios e, logo depois, o Líder (opcional, não cobrado)
     const linhas = syncReqCur([], "manutencao", []);
-    expect(linhas.map((r) => r.name)).toEqual([...req, RESGATE_LIDER]);
+    expect(linhas.map((r) => r.name)).toEqual(["ASO", ...req.filter((n) => n !== "ASO"), RESGATE_LIDER]);
     expect(linhas.at(-1)).toMatchObject({ req: false, opc: true });
     // curso já cadastrado vai para o lugar certo; linhas automáticas vazias saem ao trocar de setor
     const comLider = syncReqCur([{ name: "Curso X", valid: 5 }, { name: RESGATE_LIDER, valid: 9 }], "manutencao", []);
@@ -38,6 +38,8 @@ describe("documentos obrigatórios por setor", () => {
     expect(syncReqCur(linhas, "administrativo", []).map((r) => r.name)).toEqual([]);
     // nos outros setores nenhum opcional entra sozinho (Certificado PAM continua só em "Adicionar curso")
     expect(syncReqCur([], "ambiental", []).map((r) => r.name)).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
+    // em qualquer setor, o ASO já cadastrado vai para o topo, antes dos obrigatórios
+    expect(syncReqCur([{ name: "MMO - Observação de Mamíferos Marinhos", valid: 3 }, { name: "ASO", valid: 7 }], "ambiental", [])[0]).toMatchObject({ name: "ASO", valid: 7 });
     // lista de escolha própria do setor; os outros setores mantêm a lista geral
     expect(cursosDo("manutencao").map((x) => x[0])).toContain(RESGATE_LIDER);
     expect(cursosDo("manutencao").map((x) => x[0])).not.toContain("CBSP");
@@ -131,13 +133,13 @@ describe("documentos obrigatórios por setor", () => {
 });
 
 describe("cursos obrigatórios na ficha", () => {
-  it("coloca os obrigatórios do setor no topo, na ordem", () => {
+  it("coloca o ASO em primeiro e depois os obrigatórios do setor, na ordem", () => {
     const r = syncReqCur([{ name: "ASO", valid: T }], "ambiental", []);
     expect(r.map((x) => [x.name, !!x.req])).toEqual([
+      ["ASO", false],
       ["CBSP", true],
       ["THUET / BOSIET / FOET", true],
       ["Norueguês / OEUK / ENG1", true],
-      ["ASO", false],
     ]);
   });
   it("ao trocar de setor, descarta obrigatórios vazios e mantém os preenchidos", () => {

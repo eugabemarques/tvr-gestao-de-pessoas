@@ -650,8 +650,9 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
         toast("Este colaborador já tem ASO. Atualize a validade dele.");
         return;
       }
-      setCcur((c) => c.concat([{ name: "ASO", valid: null }]));
-      focar("fcv" + ccur.length);
+      // o ASO entra no topo da lista
+      setCcur((c) => [{ name: "ASO", valid: null }, ...c]);
+      focar("fcv0");
     } else if (k === "n") {
       if (ccur.some((x) => x.name === NORUEGUES)) {
         toast("Este colaborador já tem o Norueguês. Atualize a data do exame.");
