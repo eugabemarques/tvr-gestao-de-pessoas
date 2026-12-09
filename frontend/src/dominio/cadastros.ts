@@ -136,7 +136,8 @@ export function validarColab(f: FormColab): ErroForm | null {
   return bad ? { campo: bad[0], msg: bad[2] } : null;
 }
 
-type DadosPendencia = Partial<Record<"rg" | "cpf" | "mae" | "email" | "cel" | "setor" | "emerg" | "rua" | "num" | "cep", string>> & { escalaOk: boolean };
+// e-mail é opcional (09/12/2026): não entra nas pendências; se preenchido, precisa ter formato válido
+type DadosPendencia = Partial<Record<"rg" | "cpf" | "mae" | "cel" | "setor" | "emerg" | "rua" | "num" | "cep", string>> & { escalaOk: boolean };
 
 function faltando(x: DadosPendencia): string[] {
   const tem = (s: string | undefined) => !!(s || "").trim();
@@ -146,7 +147,6 @@ function faltando(x: DadosPendencia): string[] {
     [tem(x.rg), "RG"],
     [tem(x.cpf), "CPF"],
     [tem(x.mae), "nome da mãe"],
-    [tem(x.email), "e-mail"],
     [tem(x.cel), "celular"],
     [tem(x.setor), "setor"],
     [tem(x.emerg), "contato de emergência"],

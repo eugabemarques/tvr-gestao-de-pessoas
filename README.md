@@ -53,6 +53,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Colaboradores**
 - Lista em ordem alfabética com busca, situação (embarcado, folga ou férias), situação dos cursos e documentos pendentes. Mostra **10 colaboradores por página**, com os botões Anterior, número da página e Próxima e o aviso "Mostrando 1–10 de N colaboradores"; a busca procura em todos e volta para a 1ª página. Ao lado da busca, o filtro **Setor** mostra só os colaboradores de um setor (com a quantidade de cada um; "Sem setor" aparece quando há alguém sem setor) e combina com a busca, que também procura pelo nome do setor e do projeto.
+- O e-mail do colaborador é opcional (não conta como pendência).
 - Ficha dividida em seções: Dados pessoais, Cursos, Embarques, Vacinas e Docs Toveri. Na seção Cursos, o **ASO fica sempre em primeiro**, seguido dos cursos obrigatórios do setor. Pode ser salva incompleta (só o nome é obrigatório).
 - Vacinas: data de cada uma das três vacinas e **um único anexo** com os três comprovantes (fichas antigas com três arquivos separados continuam valendo).
 - Projeto: escolhido em Dados pessoais, entre os projetos ativos do setor do colaborador; aparece na lista de colaboradores, na pasta, na ficha (PDF e .txt) e define a equipe do projeto no Painel.

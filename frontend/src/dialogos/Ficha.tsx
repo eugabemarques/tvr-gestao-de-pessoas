@@ -818,7 +818,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               <Campo ctx={ctx} id="cpai" rotulo="Nome do pai (opcional)" w2>
                 <input id="cpai" type="text" autoComplete="off" {...txt("pai")} />
               </Campo>
-              <Campo ctx={ctx} id="cemail" rotulo="E-mail" w2>
+              <Campo ctx={ctx} id="cemail" rotulo="E-mail (opcional)" w2>
                 <input id="cemail" type="email" autoComplete="off" {...txt("email")} />
               </Campo>
               <Campo ctx={ctx} id="ccel" rotulo="Celular">

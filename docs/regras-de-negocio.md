@@ -173,7 +173,8 @@ O colaborador sem data de admissão está em **standby**: cadastrado, mas ainda 
 
 ## Cadastro de colaboradores
 
-- A ficha pode ser salva incompleta: só o **nome** é obrigatório. Os campos em branco não impedem salvar; ao salvar, o sistema avisa o que ficou faltando (RG, CPF, contato, endereço (menos QC e HSE), setor e, nos setores Ambiental, QC e HSE, a escala). Enquanto faltar algo, o colaborador aparece em **Cadastros incompletos** no sino de avisos, com o botão "Abrir ficha"; o aviso some sozinho quando o cadastro é completado. Um campo preenchido de forma errada (CPF, PIS, e-mail, celular ou CEP com formato inválido) ainda impede salvar.
+- O **e-mail é opcional** (desde 09/12/2026): em branco não entra em "Cadastros incompletos"; se preenchido, precisa ter formato válido.
+- A ficha pode ser salva incompleta: só o **nome** é obrigatório. Os campos em branco não impedem salvar; ao salvar, o sistema avisa o que ficou faltando (RG, CPF, nome da mãe, celular, contato de emergência, endereço (menos QC e HSE), setor e, nos setores Ambiental, QC e HSE, a escala). Enquanto faltar algo, o colaborador aparece em **Cadastros incompletos** no sino de avisos, com o botão "Abrir ficha"; o aviso some sozinho quando o cadastro é completado. Um campo preenchido de forma errada (CPF, PIS, e-mail, celular ou CEP com formato inválido) ainda impede salvar.
 - Nos setores Ambiental, QC e HSE sem escala informada, o colaborador é salvo sem embarque previsto.
 
 ## Leitura de documentos anexados

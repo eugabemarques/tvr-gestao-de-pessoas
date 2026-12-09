@@ -44,7 +44,7 @@ describe("validação da ficha", () => {
   it("aceita ficha só com o nome (cadastro incompleto)", () => {
     const f = { ...formDe(estadoVazio(), null), nome: "Ana", setor: "ambiental" };
     expect(validarColab(f)).toBeNull();
-    expect(pendenciasColab(f)).toEqual(["RG", "CPF", "nome da mãe", "e-mail", "celular", "contato de emergência", "rua", "número do endereço", "CEP", "escala de embarque"]);
+    expect(pendenciasColab(f)).toEqual(["RG", "CPF", "nome da mãe", "celular", "contato de emergência", "rua", "número do endereço", "CEP", "escala de embarque"]);
   });
   it("QC e HSE cobram a escala e gravam o embarque como o Ambiental", () => {
     for (const setor of ["qc", "hse"]) {
@@ -62,6 +62,10 @@ describe("validação da ficha", () => {
     expect(pendenciasColab(valido({ setor: "", ...semEndereco }))).toEqual(["setor", "rua", "número do endereço", "CEP"]);
   });
   it("ficha completa não tem pendências", () => expect(pendenciasColab(valido())).toEqual([]));
+  it("e-mail é opcional: em branco não é pendência nem impede salvar", () => {
+    expect(pendenciasColab(valido({ email: "" }))).toEqual([]);
+    expect(validarColab(valido({ email: "" }))).toBeNull();
+  });
   it("cadastros incompletos aparecem nos avisos e somem quando completos", () => {
     const S: Estado = estadoVazio();
     const inc = salvarColab(S, null, { ...formDe(S, null), nome: "Bruno" }, [], [], T);
