@@ -58,14 +58,17 @@ function gruposExame(courses: Curso[], T: number, filtro: (c: Curso) => boolean)
 export const gruposAso = (courses: Curso[], T: number) => gruposExame(courses, T, isAso);
 export const gruposNoruegues = (courses: Curso[], T: number) => gruposExame(courses, T, isNoruegues);
 
-/** Validade do Norueguês a partir da data do exame: mesmo dia, 2 anos depois (29/02 vira 28/02, sem passar do prazo). */
-export function validadeNoruegues(exame: number): number {
-  const d = new Date(exame * 864e5),
+/** Mesmo dia, `anos` depois (29/02 vira 28/02, sem passar do prazo). */
+export function somaAnos(dia0: number, anos: number): number {
+  const d = new Date(dia0 * 864e5),
     dia = d.getUTCDate();
-  d.setUTCFullYear(d.getUTCFullYear() + ANOS_NORUEGUES);
+  d.setUTCFullYear(d.getUTCFullYear() + anos);
   if (d.getUTCDate() !== dia) d.setUTCDate(0); // mês sem esse dia: último dia do mês anterior
   return Math.floor(d.getTime() / 864e5);
 }
+
+/** Validade do Norueguês a partir da data do exame: mesmo dia, 2 anos depois. */
+export const validadeNoruegues = (exame: number): number => somaAnos(exame, ANOS_NORUEGUES);
 
 /** Altura da barra do gráfico em px (mínimo 6, máximo 120). */
 export const alturaBarra = (n: number, max: number): number => Math.max(6, (n / max) * 120);

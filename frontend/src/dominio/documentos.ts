@@ -2,6 +2,7 @@
 import { fmt } from "./datas";
 import { nomeBarco } from "./escala";
 import { unesc } from "./texto";
+import { ANOS_NORUEGUES, NORUEGUES } from "./validade";
 import type { ChaveVacina, Documento, Estado, Pessoa } from "./tipos";
 
 export const BASE = [
@@ -24,7 +25,29 @@ export interface Setor {
   /** Documentos da base que o setor não pede (o campo some da ficha). */
   semBase?: string[];
   docs: string[];
+  /** Cursos da lista de escolha do setor (sem isto, a lista geral `CURSOS`). */
+  cursos?: string[];
+  /** Validade fixa em anos: a ficha pede a data do curso/exame e calcula a validade (editável). */
+  anos?: Record<string, number>;
 }
+
+/** Curso opcional da Manutenção Offshore (fica na lista, mas não é cobrado). */
+export const RESGATE_LIDER = "Resgate em Altura - Líder";
+/** Manutenção Offshore (12/2026): cursos e ASO com validade fixa em anos. */
+const MANUT_ANOS: Record<string, number> = {
+  [RESGATE_LIDER]: 2,
+  "Resgate em Altura - Operador": 2,
+  "NR 06": 1,
+  "NR 20": 1,
+  "NR 26": 1,
+  "NR 33": 1,
+  "NR 34 Inicial": 1,
+  "NR 34 Máquinas Rotativas, Tratamento e Pintura": 1,
+  "NR 35": 2,
+  "FIT TEST": 1,
+  ASO: 1,
+};
+const MANUT_CURSOS = Object.keys(MANUT_ANOS).filter((n) => n !== "ASO");
 
 /** Cursos e documentos de embarque (Ambiental, QC e HSE). */
 const EMBARQUE = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"];
@@ -39,7 +62,7 @@ export const SETORES: Record<string, Setor> = {
     toveri: true,
     docs: ["CTF Ibama (atualizado)", ...EMBARQUE],
   },
-  manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [] },
+  manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [...MANUT_CURSOS, "ASO"], cursos: MANUT_CURSOS, anos: MANUT_ANOS },
   qc: { nome: "QC", ...QC_HSE },
   hse: { nome: "HSE", ...QC_HSE },
 };
@@ -82,14 +105,15 @@ export function docFor(docs: Documento[] | undefined, n: string): Documento | nu
   return VACS.every((a) => (docs || []).some((x) => x.campo === "Vacina: " + a[1])) ? { name: "3 comprovantes na seção Vacinas", virt: true } : null;
 }
 
-/** Documentos que não são cobrados: passaporte, PIS, Certificado PAM (um diferencial) e CTF Ibama. */
-export const opcDoc = (n: string): boolean => /se tiver/i.test(n) || n === "Nº do PIS" || n === "Certificado PAM" || n === "CTF Ibama (atualizado)";
+/** Documentos que não são cobrados: passaporte, PIS, Certificado PAM (um diferencial), CTF Ibama e Resgate em Altura - Líder. */
+export const opcDoc = (n: string): boolean => /se tiver/i.test(n) || n === "Nº do PIS" || n === "Certificado PAM" || n === "CTF Ibama (atualizado)" || n === RESGATE_LIDER;
 
 export function pendDocs(p: Pick<Pessoa, "setor" | "docs">): string[] {
   return docsDo(p.setor).filter((n) => !opcDoc(n) && !docFor(p.docs, n));
 }
 
-export const CURSO_DOCS = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM"];
+/** Cursos e exames cobrados como documento (o certificado fica no campo com o próprio nome). */
+export const CURSO_DOCS = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", ...MANUT_CURSOS, "ASO"];
 export const reqCursos = (st: string): string[] => docsDo(st).filter((n) => CURSO_DOCS.includes(n) && !opcDoc(n));
 
 /** Cursos da lista de escolha: [valor, rótulo]. */
@@ -101,8 +125,15 @@ export const CURSOS: [string, string][] = [
   ["MAP - Monitoramento Acústico Passivo", "MAP - Monitoramento Acústico Passivo"],
 ];
 
+/** Cursos da lista de escolha do setor do colaborador. */
+export const cursosDo = (st: string | undefined | null): [string, string][] => setor(st)?.cursos?.map((n): [string, string] => [n, n]) ?? CURSOS;
+
+/** Validade fixa (anos) do curso/exame no setor, ou null quando a validade é digitada. O Norueguês vale 2 anos em qualquer setor. */
+export const anosValidade = (nome: string, st: string | undefined | null): number | null =>
+  nome === NORUEGUES ? ANOS_NORUEGUES : (setor(st)?.anos?.[/^ASO/i.test(nome) ? "ASO" : nome] ?? null);
+
 /** Campo do documento (certificado) de um curso. */
-export const curCampo = (n: string): string => (/^ASO/i.test(n) ? "ASO" : SETORES.ambiental.docs.includes(n) ? n : "Curso: " + n);
+export const curCampo = (n: string): string => (/^ASO/i.test(n) ? "ASO" : CURSO_DOCS.includes(n) ? n : "Curso: " + n);
 
 export type SecaoFicha = "dados" | "cursos" | "vacinas";
 

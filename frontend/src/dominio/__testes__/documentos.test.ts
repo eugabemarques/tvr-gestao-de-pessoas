@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { toDay } from "../datas";
-import { campoObrigatorio, campos, campoToveri, curCampo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, fichaTexto, pedeBase, pendDocs, reqCursos, reqInfo, setor, setoresComEscala, syncReqCur, VACDOC } from "../documentos";
+import { anosValidade, campoObrigatorio, campos, campoToveri, curCampo, cursosDo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, fichaTexto, pedeBase, pendDocs, reqCursos, reqInfo, RESGATE_LIDER, setor, setoresComEscala, syncReqCur, VACDOC } from "../documentos";
 import { fichaPdf } from "../exportacao";
 import { esc, iniciais, nomeArquivoFicha, porNome, unesc } from "../texto";
 import type { Pessoa } from "../tipos";
+import { somaAnos } from "../validade";
 
 const T = toDay("2026-11-13");
 const vacinas = ["Covid-19", "DT (difteria e tétano)", "Febre amarela"].map((n) => ({ campo: "Vacina: " + n, name: n + ".pdf", fid: "x" }));
@@ -14,7 +15,38 @@ describe("documentos obrigatórios por setor", () => {
     expect(docsDo("ambiental").length).toBe(15);
     expect(docsDo("")).toEqual([]);
     expect(reqCursos("ambiental")).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
-    expect(reqCursos("manutencao")).toEqual([]);
+    expect(reqCursos("administrativo")).toEqual([]);
+  });
+  it("Manutenção Offshore: cursos NR, Resgate, FIT TEST e ASO obrigatórios; Resgate Líder opcional", () => {
+    const req = ["Resgate em Altura - Operador", "NR 06", "NR 20", "NR 26", "NR 33", "NR 34 Inicial", "NR 34 Máquinas Rotativas, Tratamento e Pintura", "NR 35", "FIT TEST", "ASO"];
+    expect(reqCursos("manutencao")).toEqual(req);
+    expect(docsDo("manutencao")).toContain(RESGATE_LIDER);
+    expect(pendDocs({ setor: "manutencao", docs: [] })).not.toContain(RESGATE_LIDER);
+    expect(reqInfo("manutencao", []).sec.cursos).toBe(10);
+    // o certificado fica no campo com o nome do curso e conta como entregue
+    expect(curCampo("NR 35")).toBe("NR 35");
+    expect(curCampo("ASO")).toBe("ASO");
+    expect(reqInfo("manutencao", [{ campo: curCampo("NR 35"), name: "nr35.pdf" }]).sec.cursos).toBe(9);
+    // a ficha da Manutenção já abre com as linhas obrigatórias
+    expect(syncReqCur([], "manutencao", []).map((r) => r.name)).toEqual(req);
+    // lista de escolha própria do setor; os outros setores mantêm a lista geral
+    expect(cursosDo("manutencao").map((x) => x[0])).toContain(RESGATE_LIDER);
+    expect(cursosDo("manutencao").map((x) => x[0])).not.toContain("CBSP");
+    expect(cursosDo("ambiental").map((x) => x[0])).toContain("CBSP");
+  });
+  it("validade fixa: anos por curso no setor; Norueguês 2 anos em qualquer setor", () => {
+    expect(anosValidade("NR 06", "manutencao")).toBe(1);
+    expect(anosValidade("NR 35", "manutencao")).toBe(2);
+    expect(anosValidade("Resgate em Altura - Operador", "manutencao")).toBe(2);
+    expect(anosValidade(RESGATE_LIDER, "manutencao")).toBe(2);
+    expect(anosValidade("FIT TEST", "manutencao")).toBe(1);
+    expect(anosValidade("ASO", "manutencao")).toBe(1);
+    // no Ambiental o ASO continua com a validade digitada
+    expect(anosValidade("ASO", "ambiental")).toBeNull();
+    expect(anosValidade("CBSP", "ambiental")).toBeNull();
+    expect(anosValidade("Norueguês / OEUK / ENG1", "ambiental")).toBe(2);
+    expect(somaAnos(toDay("2026-03-10"), 1)).toBe(toDay("2027-03-10"));
+    expect(somaAnos(toDay("2028-02-29"), 1)).toBe(toDay("2029-02-28"));
   });
   it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS e CTF Ibama, com escala", () => {
     for (const st of ["qc", "hse"]) {

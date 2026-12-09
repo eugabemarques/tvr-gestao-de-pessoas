@@ -49,7 +49,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 **Cursos e exames**
 - Gráficos por situação de validade. Os exames (**ASO** e **Norueguês / OEUK / ENG1**) têm quadro próprio, com faixas de 60 e 90 dias e os dias para vencer de cada pessoa; o Painel tem cartões de vencidos e a vencer para cada um.
-- Cadastro de curso ou exame com validade e certificado anexado. No **Norueguês**, informa-se a data do exame e a validade é calculada sozinha (2 anos depois), podendo ser ajustada.
+- Cadastro de curso ou exame com validade e certificado anexado. No **Norueguês**, informa-se a data do exame e a validade é calculada sozinha (2 anos depois), podendo ser ajustada. Os cursos e o ASO da **Manutenção Offshore** funcionam igual: informa-se a data do curso (ou do exame) e a validade sai pela regra do curso.
 
 **Colaboradores**
 - Lista em ordem alfabética com busca, situação (embarcado, folga ou férias), situação dos cursos e documentos pendentes. Mostra **10 colaboradores por página**, com os botões Anterior, número da página e Próxima e o aviso "Mostrando 1–10 de N colaboradores"; a busca procura em todos e volta para a 1ª página.
@@ -65,6 +65,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - **Leitura de documentos:** ao anexar RG/CNH (no clipe do RG ou do Nome), PIS, título de eleitor, passaporte, comprovante de residência ou certificado de curso/exame, o sistema lê o arquivo **no próprio navegador** (nada é enviado para fora, sem custo) e preenche os campos vazios: nome (da CNH/passaporte), CPF, RG, PIS, título, passaporte, CEP e validade. Se a leitura rápida não achar o principal, faz uma 2ª leitura detalhada (até ~15 s), que lê a imagem do cartão dentro do PDF da CNH digital. Os campos preenchidos ficam marcados "Lido do documento, confira". Nomes de mãe/pai e endereço não são lidos.
 - Clipe de anexo ao lado de cada campo. Os documentos obrigatórios do setor ficam marcados nos próprios campos, com contador de pendências em cada seção.
 - Para os setores **Ambiental**, **QC** e **HSE**, a escala (barco, data de embarque e dias) e os cursos CBSP, THUET/BOSIET/FOET e Norueguês/OEUK/ENG1 aparecem como pendências. O Certificado PAM é opcional.
+- Para o setor **Manutenção Offshore**, a ficha já abre com os cursos obrigatórios: Resgate em Altura - Operador (2 anos), NR 06, NR 20, NR 26, NR 33, NR 34 Inicial e NR 34 Máquinas Rotativas, Tratamento e Pintura (1 ano cada), NR 35 (2 anos), FIT TEST (1 ano) e ASO (1 ano). **Resgate em Altura - Líder** (2 anos) é opcional (fica na lista "Adicionar curso"). A lista de cursos desse setor tem só esses cursos.
 
 **Avisos por e-mail** (Sua conta > Avisos por e-mail; só Acesso total)
 - Todo dia, a partir das 10h (horário de Brasília), cada destinatário recebe **um** e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em **90, 60, 30, 15 ou 7 dias**, vencem **no dia** ou **já venceram** (no dia seguinte e depois uma vez por semana, até ser renovado). Sem nada nesses marcos, não sai e-mail.

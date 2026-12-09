@@ -4,10 +4,10 @@ import { Chip, Dialogo } from "../componentes/Comuns";
 import { useAcoes } from "../acoes";
 import { avisoRemoverBarco, cadastrosIncompletos, marcarResolvido, removerBarco, removerCurso, salvarBarco, salvarCurso, tripulantesDoBarco, validarBarco, validarCurso } from "../dominio/cadastros";
 import { DATA_MAX, diaIso, fmt, toDay } from "../dominio/datas";
-import { ACEITOS, campos, campoToveri, CURSOS, docFor, docsDo, docsToveriDo, erroArq, fichaTexto, opcDoc, setor } from "../dominio/documentos";
+import { ACEITOS, anosValidade, campos, campoToveri, cursosDo, docFor, docsDo, docsToveriDo, erroArq, fichaTexto, opcDoc, setor } from "../dominio/documentos";
 import { adicionarDobra, barco, cycle, pessoa, podeDarDobra, previaDobra } from "../dominio/escala";
 import { nomeArquivoFicha, porNome, unesc } from "../dominio/texto";
-import { ANOS_NORUEGUES, avisos, isAso, isNoruegues, NORUEGUES, validadeNoruegues } from "../dominio/validade";
+import { avisos, isAso, isNoruegues, NORUEGUES, somaAnos } from "../dominio/validade";
 import type { Documento } from "../dominio/tipos";
 import { loja, perfil, T, toast, useEstado } from "../loja";
 import { baixar, blobDoc, guardar, URL_LOGOUT, type Usuario } from "../servidor/api";
@@ -353,8 +353,12 @@ function CorpoCurso({ chave, tipo, aoFechar }: Fechar & { chave: string | null; 
   const [err, setErr] = useState("");
   const [confirmar, setConfirmar] = useState(false);
 
-  const opcoes = CURSOS.slice();
-  if (c && !exame && !CURSOS.some((x) => x[0] === c.name)) opcoes.push([c.name, c.name + " (nome antigo)"]);
+  const setorP = pessoa(S, c ? c.pid : +pid)?.setor;
+  const opcoes = cursosDo(setorP).slice();
+  if (c && !exame && !opcoes.some((x) => x[0] === c.name)) opcoes.push([c.name, c.name + " (nome antigo)"]);
+  // validade fixa (Norueguês e os cursos/ASO da Manutenção Offshore): pede a data e calcula a validade
+  const nomeAtual = exame ? curn : curs;
+  const anos = nomeAtual ? anosValidade(nomeAtual, setorP) : null;
 
   const salvar = async () => {
     const nome = exame ? curn.trim() : curs,
@@ -378,7 +382,7 @@ function CorpoCurso({ chave, tipo, aoFechar }: Fechar & { chave: string | null; 
         return;
       }
     }
-    loja.mutar((E) => salvarCurso(E, chave, c ? c.pid : p, nome, toDay(validade), doc, nor && dataExame ? toDay(dataExame) : null));
+    loja.mutar((E) => salvarCurso(E, chave, c ? c.pid : p, nome, toDay(validade), doc, anos != null && dataExame ? toDay(dataExame) : null));
     aoFechar();
     toast(c ? "Atualizado." : "Adicionado.");
   };
@@ -409,20 +413,20 @@ function CorpoCurso({ chave, tipo, aoFechar }: Fechar & { chave: string | null; 
         Nome
         <input id="curn" autoComplete="off" value={curn} readOnly />
       </label>
-      {nor ? (
+      {anos != null ? (
         <label>
-          Data do exame
+          {exame ? "Data do exame" : "Data do curso"}
           <input
             type="date" max={DATA_MAX}
             id="curx"
             value={dataExame}
             onChange={(e) => {
               setDataExame(e.target.value);
-              if (e.target.value) setValidade(diaIso(validadeNoruegues(toDay(e.target.value))));
+              if (e.target.value) setValidade(diaIso(somaAnos(toDay(e.target.value), anos)));
             }}
           />
           <span className="mute" style={{ fontSize: 13 }}>
-            {"A validade é calculada sozinha: " + ANOS_NORUEGUES + " anos depois do exame (pode ser ajustada)."}
+            {"A validade é calculada sozinha: " + anos + (anos > 1 ? " anos" : " ano") + " depois (pode ser ajustada)."}
           </span>
         </label>
       ) : null}

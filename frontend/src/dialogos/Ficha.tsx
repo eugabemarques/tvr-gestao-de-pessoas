@@ -8,9 +8,10 @@ import { projetosDoSetor } from "../dominio/projetos";
 import { extrairDoDocumento, faltamPrincipais, juntarLeituras, leituraDaIA, ROTULO_LIDO, tipoLeitura, type CampoLido, type Leitura } from "../dominio/leitura";
 import {
   ACEITOS,
+  anosValidade,
   campoObrigatorio,
   campoToveri,
-  CURSOS,
+  cursosDo,
   DOCS_TOVERI,
   curCampo,
   docsDo,
@@ -49,7 +50,7 @@ import {
 } from "../dominio/escala";
 import { iniciais, porNome, unesc } from "../dominio/texto";
 import type { ChaveVacina, Documento, Estado, Pessoa } from "../dominio/tipos";
-import { ANOS_NORUEGUES, courseState, isExame, NORUEGUES, stAso, validadeNoruegues } from "../dominio/validade";
+import { ANOS_NORUEGUES, courseState, isExame, NORUEGUES, somaAnos, stAso, validadeNoruegues } from "../dominio/validade";
 import { loja, perfil, T, toast, useEstado } from "../loja";
 import { blobDoc, guardar, lerComIA, SessaoExpirada } from "../servidor/api";
 
@@ -653,7 +654,8 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
       setCcur((c) => c.concat([{ name: NORUEGUES, valid: null, exame: null }]));
       focar("fcx" + ccur.length);
     } else {
-      if (ccur.filter((x) => !isExame(x)).length >= CURSOS.length && !ccur.some((x) => !x.name)) {
+      const lista = cursosDo(f.setor);
+      if (lista.every((x) => ccur.some((y) => y.name === x[0])) && !ccur.some((x) => !x.name)) {
         toast("Todos os cursos da lista já foram adicionados.");
         return;
       }
@@ -679,13 +681,14 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     setCcur((c) => c.map((r, j) => (j === i ? { ...r, name: nw } : r)));
   };
   const validadeCurso = (i: number, v: string) => setCcur((c) => c.map((r, j) => (j === i ? { ...r, valid: diaOuNulo(v) } : r)));
-  /** Norueguês: a data do exame preenche a validade (2 anos depois), que continua editável. */
+  /** Cursos/exames com validade fixa (Norueguês e os da Manutenção Offshore): a data do curso ou exame preenche a validade, que continua editável. */
   const exameCurso = (i: number, v: string) =>
     setCcur((c) =>
       c.map((r, j) => {
         if (j !== i) return r;
-        const ex = diaOuNulo(v);
-        return { ...r, exame: ex, valid: ex != null ? validadeNoruegues(ex) : r.valid };
+        const ex = diaOuNulo(v),
+          anos = anosValidade(r.name, f.setor);
+        return { ...r, exame: ex, valid: ex != null && anos != null ? somaAnos(ex, anos) : r.valid };
       }),
     );
 
@@ -916,7 +919,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           <section hidden={sec !== "cursos"}>
             <h3 className="fh">Cursos e exames</h3>
             <p className="mute fintro">
-              Adicione os cursos e os exames (ASO e Norueguês), informe a validade e anexe o certificado pelo clipe. No Norueguês, informe a data do exame: a validade é calculada sozinha ({ANOS_NORUEGUES} anos depois). Os arquivos vão para a pasta do colaborador ao salvar.
+              Adicione os cursos e os exames (ASO e Norueguês), informe a validade e anexe o certificado pelo clipe. No Norueguês, informe a data do exame: a validade é calculada sozinha ({ANOS_NORUEGUES} anos depois). Nos cursos com validade fixa do setor (como os da Manutenção Offshore), informe a data do curso e a validade também é calculada. Os arquivos vão para a pasta do colaborador ao salvar.
             </p>
             <div id="fcursos">
               <div className="row fcacts">
@@ -934,18 +937,19 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                 ccur.map((r, i) => {
                   const aso = /^ASO/i.test(r.name),
                     nor = r.name === NORUEGUES,
+                    anos = r.name ? anosValidade(r.name, f.setor) : null,
                     s = r.valid == null ? null : aso || nor ? stAso({ valid: r.valid }, T) : courseState({ valid: r.valid }, T),
                     cp = r.name ? curCampo(r.name) : "";
-                  const opts: [string, string][] = CURSOS.slice();
+                  const opts: [string, string][] = cursosDo(f.setor).slice();
                   if (r.name && !opts.some((x) => x[0] === r.name)) opts.push([r.name, r.name + " (nome antigo)"]);
                   const temDoc = !!cp && docs.some((d) => d.campo === cp);
                   return (
-                    <div className={"crow" + (r.req ? " req" : "") + (nor ? " exa" : "")} key={i}>
+                    <div className={"crow" + (r.req ? " req" : "") + (anos != null ? " exa" : "")} key={i}>
                       <div className="ff">
-                        <label htmlFor={"fcn" + i}>{r.req ? (nor ? "Exame obrigatório do setor" : "Curso obrigatório do setor") : aso || nor ? "Exame" : "Curso"}</label>
+                        <label htmlFor={"fcn" + i}>{r.req ? (aso || nor ? "Exame obrigatório do setor" : "Curso obrigatório do setor") : aso || nor ? "Exame" : "Curso"}</label>
                         <div className="fin">
                           {r.req || nor ? (
-                            <input id={"fcn" + i} value={r.name} readOnly />
+                            <input id={"fcn" + i} value={r.name} title={r.name} readOnly />
                           ) : aso ? (
                             <input id={"fcn" + i} value="ASO" readOnly />
                           ) : (
@@ -960,9 +964,11 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                           )}
                         </div>
                       </div>
-                      {nor ? (
+                      {anos != null ? (
                         <div className="ff">
-                          <label htmlFor={"fcx" + i}>Data do exame</label>
+                          <label htmlFor={"fcx" + i} title={"Validade de " + anos + (anos > 1 ? " anos" : " ano") + " a partir desta data"}>
+                            {aso || nor ? "Data do exame" : "Data do curso"}
+                          </label>
                           <div className="fin">
                             <input type="date" max={DATA_MAX} id={"fcx" + i} value={r.exame == null ? "" : diaIso(r.exame)} onChange={(e) => exameCurso(i, e.target.value)} />
                           </div>
