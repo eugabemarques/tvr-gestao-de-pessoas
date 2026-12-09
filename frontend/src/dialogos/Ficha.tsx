@@ -62,8 +62,6 @@ const DA_SECAO_EMBARQUES = new Set(["cida", "cdata", "cdias", "cvolta", "cfi", "
 interface Ctx {
   docs: Documento[];
   req: string[];
-  /** ids dos campos preenchidos pela leitura do documento (ainda não conferidos). */
-  lidos: Set<string>;
   anexar: (campo: string) => void;
   removerDoc: (campo: string) => void;
   /** Pode tirar este anexo? No perfil Edição, sem exclusão, só os anexados agora (ainda não salvos). */
@@ -139,7 +137,6 @@ function Campo(props: { ctx: Ctx; id?: string; rotulo: string; w2?: boolean; ane
       <label htmlFor={id}>
         {rotulo}
         {anexo && !semDoc ? <RTag ctx={ctx} anexo={anexo} /> : null}
-        {id && ctx.lidos.has(id) ? <span className="rtag lido">Lido do documento, confira</span> : null}
       </label>
       <div className="fin">
         {children}
@@ -454,7 +451,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
   const [sec, setSec] = useState<Secao>("dados");
   const [erro, setErro] = useState("");
   const [confirmar, setConfirmar] = useState(false);
-  const [lidos, setLidos] = useState<Set<string>>(() => new Set());
   const [leituraAuto, setLeituraAuto] = useState(lerPreferenciaLeitura);
   // valores atuais para a leitura do documento, que termina depois de alguns segundos
   const atual = useRef({ f, ccur });
@@ -481,25 +477,14 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     const g = formDe(E, np);
     setF((x) => ({ ...x, data: g.data, dias: g.dias, ida: g.ida, volta: g.volta, barco: g.barco }));
   };
-  const conferido = (id: string) =>
-    setLidos((s) => {
-      if (!s.has(id)) return s;
-      const n = new Set(s);
-      n.delete(id);
-      return n;
-    });
   const txt = (k: keyof Omit<FormColab, "vac">) => ({
     value: f[k] as string,
-    onChange: (e: { target: { value: string } }) => {
-      set(k, e.target.value);
-      conferido("c" + k);
-    },
+    onChange: (e: { target: { value: string } }) => set(k, e.target.value),
   });
 
   const ctx: Ctx = {
     docs,
     req: I.list,
-    lidos,
     anexar: (campo) => {
       anx.current = campo;
       inputAnexo.current?.click();
@@ -613,11 +598,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
         preenchidos.push("validade");
       } else if (i >= 0 && ca[i].valid !== dia) avisos.push("A validade do documento (" + fmt(dia) + ") é diferente da informada. Confira.");
     }
-    setLidos((s) => {
-      const n = new Set(s);
-      preenchidos.forEach((k) => n.add(k === "validade" || k === "exame" ? "curso:" + campo : "c" + k));
-      return n;
-    });
     const msg = preenchidos.length
       ? "Lido do documento: " + preenchidos.map((k) => ROTULO_LIDO[k as CampoLido | "validade" | "exame"]).join(", ") + ". Confira antes de salvar."
       : avisos.length
@@ -984,17 +964,13 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                       <div className="ff">
                         <label htmlFor={"fcv" + i}>
                           Validade
-                          {cp && lidos.has("curso:" + cp) ? <span className="rtag lido">Lido do documento, confira</span> : null}
                         </label>
                         <div className="fin">
                           <input
                             type="date" max={DATA_MAX}
                             id={"fcv" + i}
                             value={diaIso(r.valid)}
-                            onChange={(e) => {
-                              validadeCurso(i, e.target.value);
-                              if (cp) conferido("curso:" + cp);
-                            }}
+                            onChange={(e) => validadeCurso(i, e.target.value)}
                           />
                         </div>
                       </div>
