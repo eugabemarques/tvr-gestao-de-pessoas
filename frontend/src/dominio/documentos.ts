@@ -29,6 +29,8 @@ export interface Setor {
   cursos?: string[];
   /** Validade fixa em anos: a ficha pede a data do curso/exame e calcula a validade (editável). */
   anos?: Record<string, number>;
+  /** Cursos opcionais que já aparecem na ficha (logo depois dos obrigatórios), sem contar como pendência. */
+  opcionaisNaFicha?: string[];
 }
 
 /** Curso opcional da Manutenção Offshore (fica na lista, mas não é cobrado). */
@@ -62,7 +64,7 @@ export const SETORES: Record<string, Setor> = {
     toveri: true,
     docs: ["CTF Ibama (atualizado)", ...EMBARQUE],
   },
-  manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [...MANUT_CURSOS, "ASO"], cursos: MANUT_CURSOS, anos: MANUT_ANOS },
+  manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [...MANUT_CURSOS, "ASO"], cursos: MANUT_CURSOS, anos: MANUT_ANOS, opcionaisNaFicha: [RESGATE_LIDER] },
   qc: { nome: "QC", ...QC_HSE },
   hse: { nome: "HSE", ...QC_HSE },
 };
@@ -156,21 +158,24 @@ export interface LinhaCurso {
   name: string;
   valid: number | null;
   req?: boolean;
+  /** Curso opcional que o setor já mostra na ficha (não é cobrado). */
+  opc?: boolean;
   /** Data do exame (Norueguês). */
   exame?: number | null;
 }
 
 /** Mantém as linhas de cursos obrigatórios do setor no topo da lista da ficha. */
 export function syncReqCur(ccur: LinhaCurso[], st: string, docs: Documento[]): LinhaCurso[] {
-  const req = reqCursos(st);
-  const out = ccur.filter((r) => !r.req || req.includes(r.name) || r.valid != null || docs.some((d) => d.campo === curCampo(r.name))).map((r) => ({ ...r, req: req.includes(r.name) }));
-  req
-    .slice()
-    .reverse()
-    .forEach((n) => {
-      if (!out.some((r) => r.name === n)) out.unshift({ name: n, valid: null, req: true });
-    });
-  return out;
+  const req = reqCursos(st),
+    opc = (setor(st)?.opcionaisNaFicha || []).filter((n) => !req.includes(n));
+  // linhas automáticas (obrigatórias ou opcionais do setor) vazias saem quando o setor muda
+  const out = ccur
+    .filter((r) => !(r.req || r.opc) || req.includes(r.name) || opc.includes(r.name) || r.valid != null || docs.some((d) => d.campo === curCampo(r.name)))
+    .map((r) => ({ ...r, req: req.includes(r.name), opc: opc.includes(r.name) }));
+  // ordem: obrigatórias, opcionais do setor e depois as demais
+  const auto = req.map((n) => ({ n, req: true })).concat(opc.map((n) => ({ n, req: false })));
+  const topo = auto.map(({ n, req: rq }) => out.find((r) => r.name === n) ?? { name: n, valid: null, req: rq, opc: !rq });
+  return topo.concat(out.filter((r) => !auto.some((a) => a.n === r.name)));
 }
 
 /** Linhas da ficha do colaborador (pasta e Ficha.txt). Valores ainda com escape HTML. */

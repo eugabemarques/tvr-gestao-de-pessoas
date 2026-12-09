@@ -94,6 +94,8 @@ describe("validação da ficha", () => {
   it("linhas de curso incompletas", () => {
     expect(validarCursosFicha([{ name: "", valid: null }])).toMatchObject({ i: 0, semNome: true, msg: "Escolha o curso na linha 1 ou remova a linha." });
     expect(validarCursosFicha([{ name: "CBSP", valid: null, req: true }, { name: "ASO", valid: null }])).toMatchObject({ i: 1, msg: "Informe a validade de ASO." });
+    // o opcional que o setor já mostra (Resgate em Altura - Líder) pode ficar em branco
+    expect(validarCursosFicha([{ name: "NR 35", valid: null, req: true }, { name: "Resgate em Altura - Líder", valid: null, opc: true }])).toBeNull();
     expect(validarCursosFicha([{ name: "CBSP", valid: null, req: true }])).toBeNull();
   });
 });

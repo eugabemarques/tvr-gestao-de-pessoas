@@ -50,7 +50,7 @@ import {
 } from "../dominio/escala";
 import { iniciais, porNome, unesc } from "../dominio/texto";
 import type { ChaveVacina, Documento, Estado, Pessoa } from "../dominio/tipos";
-import { ANOS_NORUEGUES, courseState, isExame, NORUEGUES, somaAnos, stAso, validadeNoruegues } from "../dominio/validade";
+import { ANOS_NORUEGUES, courseState, isExame, NORUEGUES, somaAnos, stAso } from "../dominio/validade";
 import { loja, perfil, T, toast, useEstado } from "../loja";
 import { blobDoc, guardar, lerComIA, SessaoExpirada } from "../servidor/api";
 
@@ -592,13 +592,19 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     }
     if (preenchidos.length) setF((x) => ({ ...x, ...novos }));
     const iCurso = ca.findIndex((x) => x.name && curCampo(x.name) === campo);
-    if (r.exame && iCurso >= 0 && ca[iCurso].name === NORUEGUES) {
-      // Norueguês / OEUK / ENG1: a ficha pede a data do exame; a validade é calculada a partir dela.
-      const ex = toDay(r.exame);
-      if (ca[iCurso].exame == null) {
-        setCcur((c) => c.map((x, j) => (j === iCurso ? { ...x, exame: ex, valid: validadeNoruegues(ex) } : x)));
+    const anosC = iCurso >= 0 ? anosValidade(ca[iCurso].name, fa.setor) : null;
+    if (r.exame && anosC != null) {
+      // validade fixa (Norueguês, NRs, ASO da Manutenção...): a data de realização calcula a validade.
+      const ex = toDay(r.exame),
+        calc = somaAnos(ex, anosC),
+        atualC = ca[iCurso];
+      if (atualC.exame == null) {
+        setCcur((c) => c.map((x, j) => (j === iCurso ? { ...x, exame: ex, valid: x.valid ?? calc } : x)));
         preenchidos.push("exame");
-      } else if (ca[iCurso].exame !== ex) avisos.push("A data do exame no documento (" + fmt(ex) + ") é diferente da informada. Confira.");
+        if (atualC.valid == null) preenchidos.push("validade");
+        else if (atualC.valid !== calc) avisos.push("A validade informada é diferente da calculada pela data do documento (" + fmt(calc) + "). Confira.");
+      } else if (atualC.exame !== ex) avisos.push("A data de realização no documento (" + fmt(ex) + ") é diferente da informada. Confira.");
+      if (r.validade && toDay(r.validade) !== calc) avisos.push("O certificado traz a validade " + fmt(toDay(r.validade)) + ", diferente da calculada (" + fmt(calc) + "). Confira.");
     } else if (r.validade) {
       const i = iCurso;
       const dia = toDay(r.validade);
@@ -944,11 +950,11 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                   if (r.name && !opts.some((x) => x[0] === r.name)) opts.push([r.name, r.name + " (nome antigo)"]);
                   const temDoc = !!cp && docs.some((d) => d.campo === cp);
                   return (
-                    <div className={"crow" + (r.req ? " req" : "") + (anos != null ? " exa" : "")} key={i}>
+                    <div className={"crow" + (r.req || r.opc ? " req" : "") + (anos != null ? " exa" : "")} key={i}>
                       <div className="ff">
-                        <label htmlFor={"fcn" + i}>{r.req ? (aso || nor ? "Exame obrigatório do setor" : "Curso obrigatório do setor") : aso || nor ? "Exame" : "Curso"}</label>
+                        <label htmlFor={"fcn" + i}>{r.req ? (aso || nor ? "Exame obrigatório do setor" : "Curso obrigatório do setor") : r.opc ? "Curso opcional do setor" : aso || nor ? "Exame" : "Curso"}</label>
                         <div className="fin">
-                          {r.req || nor ? (
+                          {r.req || r.opc || nor ? (
                             <input id={"fcn" + i} value={r.name} title={r.name} readOnly />
                           ) : aso ? (
                             <input id={"fcn" + i} value="ASO" readOnly />
@@ -991,7 +997,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                           />
                         </div>
                       </div>
-                      <div className="cst">{s ? <Chip k={s.k}>{s.t}</Chip> : r.req ? <Chip k="warn">Pendente</Chip> : <span className="mute">Sem validade</span>}</div>
+                      <div className="cst">{s ? <Chip k={s.k}>{s.t}</Chip> : r.req ? <Chip k="warn">Pendente</Chip> : <span className="mute">{r.opc ? "Opcional" : "Sem validade"}</span>}</div>
                       <div className="cact">
                         {cp ? (
                           <button
@@ -1005,7 +1011,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                           </button>
                         ) : null}
                         {/* perfil Edição, sem exclusão: só tira linhas novas (curso ainda não salvo) */}
-                        {r.req || (!perfil.admin && p && S.courses.some((k) => k.pid == p.id && k.name === r.name)) ? null : (
+                        {r.req || r.opc || (!perfil.admin && p && S.courses.some((k) => k.pid == p.id && k.name === r.name)) ? null : (
                           <button type="button" className="ghost" onClick={() => remCurso(i)}>
                             Remover
                           </button>

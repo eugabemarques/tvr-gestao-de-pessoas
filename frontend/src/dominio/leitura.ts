@@ -17,7 +17,7 @@ export interface Leitura {
   valores: Partial<Record<CampoLido, string>>;
   /** Validade de curso/ASO, "AAAA-MM-DD". */
   validade?: string;
-  /** Data do exame (Norueguês / OEUK / ENG1), "AAAA-MM-DD": a validade é calculada a partir dela. */
+  /** Data de realização do curso ou exame, "AAAA-MM-DD": nos cursos com validade fixa (Norueguês, NRs...), a validade é calculada a partir dela. */
   exame?: string;
   avisos: string[];
 }
@@ -41,7 +41,7 @@ export const ROTULO_LIDO: Record<CampoLido | "validade" | "exame", string> = {
   ctf: "CTF Ibama",
   escol: "escolaridade",
   validade: "validade",
-  exame: "data do exame",
+  exame: "data de realização",
 };
 
 type Tipo = "identidade" | "pis" | "titulo" | "passaporte" | "residencia" | "certificado" | "ctps" | "ctf" | "escolaridade" | "certidao";
@@ -220,19 +220,54 @@ const MESES: Record<string, number> = {
   AUG: 8, AGO: 8, SEP: 9, SET: 9, OCT: 10, OUT: 10, NOV: 11, DEC: 12, DEZ: 12,
 };
 
-/** Primeira data no trecho, como "AAAA-MM-DD" (dd/mm/aaaa, dd.mm.aaaa, dd-mm-aaaa ou "12 MAR 2027"). */
+/** Primeira data no trecho, como "AAAA-MM-DD" (dd/mm/aaaa, dd.mm.aaaa, dd-mm-aaaa, "12 MAR 2027" ou "10 de março de 2026"). */
 export function primeiraData(trecho: string): string | null {
-  const num = /(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)/.exec(trecho);
-  const ext = /(?<!\d)(\d{1,2})[ \-/]?([A-Za-z]{3})[a-z]*\.?[ \-/,]*(\d{4})(?!\d)/.exec(trecho);
+  return todasDatas(trecho)[0] ?? null;
+}
+
+/** Todas as datas válidas do trecho, na ordem em que aparecem. */
+export function todasDatas(trecho: string): string[] {
   const cands: { i: number; d: number; m: number; a: number }[] = [];
-  if (num) cands.push({ i: num.index, d: +num[1], m: +num[2], a: +num[3] });
-  if (ext && MESES[ext[2].toUpperCase()]) cands.push({ i: ext.index, d: +ext[1], m: MESES[ext[2].toUpperCase()], a: +ext[3] });
+  for (const num of todos(/(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)/, trecho)) cands.push({ i: num.index, d: +num[1], m: +num[2], a: +num[3] });
+  for (const ext of todos(/(?<!\d)(\d{1,2})[ \-/]?([A-Za-z]{3})[a-z]*\.?[ \-/,]*(\d{4})(?!\d)/, trecho))
+    if (MESES[ext[2].toUpperCase()]) cands.push({ i: ext.index, d: +ext[1], m: MESES[ext[2].toUpperCase()], a: +ext[3] });
+  // por extenso: "10 de março de 2026", "1º de abril de 2026"
+  for (const ext of todos(/(?<!\d)(\d{1,2})(?:º|o)?\s+de\s+([A-Za-z]{3})[a-z]*\s+de\s+(\d{4})(?!\d)/i, trecho))
+    if (MESES[ext[2].toUpperCase()]) cands.push({ i: ext.index, d: +ext[1], m: MESES[ext[2].toUpperCase()], a: +ext[3] });
+  cands.sort((x, y) => x.i - y.i);
+  const out: string[] = [];
   cands.sort((x, y) => x.i - y.i);
   for (const c of cands) {
     const dt = new Date(Date.UTC(c.a, c.m - 1, c.d));
-    if (c.a >= 2000 && c.a <= 2100 && dt.getUTCMonth() === c.m - 1 && dt.getUTCDate() === c.d) return dt.toISOString().slice(0, 10);
+    if (c.a >= 2000 && c.a <= 2100 && dt.getUTCMonth() === c.m - 1 && dt.getUTCDate() === c.d) out.push(dt.toISOString().slice(0, 10));
   }
-  return null;
+  return out;
+}
+
+/**
+ * Data de realização do curso: a data depois de "realizado em", "concluído em", "no período de", "data do curso"...
+ * Num período ("de 10/03/2026 a 12/03/2026") vale o último dia. A data de emissão só vale se não houver a de realização;
+ * sem nenhuma dessas palavras, só se o certificado tiver uma única data.
+ * `exceto` (a validade impressa, se houver) nunca é tomada como data de realização.
+ */
+export function acharRealizacao(t: string, exceto?: string | null): string | null {
+  const ok = (d: string) => d !== exceto;
+  // o trecho de cada palavra-chave vai até a próxima palavra de outra data (emissão, validade...)
+  const depois = (i: number) => {
+    const tr = t.slice(i, i + 60);
+    const fim = tr.search(/emiss|emitid|valid|venc|expir/i);
+    return todasDatas(fim >= 0 ? tr.slice(0, fim) : tr).filter(ok);
+  };
+  const ultima = (re: RegExp): string | null => {
+    const datas = todos(re, t).flatMap((m) => depois(m.index + m[0].length));
+    return datas.length ? datas.sort().at(-1)! : null;
+  };
+  const r =
+    ultima(/realizad[oa]s?|realiza[cç][aã]o|conclu[ií]d[oa]s?|conclus[aã]o|per[ií]odo|ministrad[oa]|data do (curso|exame|treinamento)/i) ??
+    ultima(/data de emiss[aã]o|emitid[oa] em|emiss[aã]o/i);
+  if (r) return r;
+  const unicas = [...new Set(todasDatas(t))].filter(ok);
+  return unicas.length === 1 && !exceto ? unicas[0] : null;
 }
 
 /** Validade: a data que vem logo depois de "validade", "válido até", "vencimento", "expiry"... (a mais distante, se houver várias). */
@@ -264,11 +299,12 @@ const ROTULO_AVISO: Partial<Record<CampoLido, string>> = { nome: "nome", cpf: "C
 export function juntarLeituras(r1: Leitura, r2: Leitura): Leitura {
   const valores = { ...r1.valores, ...r2.valores };
   const validade = r2.validade ?? r1.validade;
+  const exame = r2.exame ?? r1.exame;
   const resolvido = (a: string) =>
     (Object.keys(valores) as CampoLido[]).some((k) => !!ROTULO_AVISO[k] && a.startsWith("Encontrei mais de um " + ROTULO_AVISO[k] + " ")) ||
     (!!validade && /validade/i.test(a));
   const avisos = [...new Set([...r2.avisos, ...r1.avisos])].filter((a) => !resolvido(a));
-  return validade ? { valores, validade, avisos } : { valores, avisos };
+  return { valores, avisos, ...(validade ? { validade } : {}), ...(exame ? { exame } : {}) };
 }
 
 /** Campos principais de cada tipo: se a primeira leitura não achar algum, vale ler de novo com mais detalhe. */
@@ -285,7 +321,7 @@ export function faltamPrincipais(campo: string, r: Leitura): boolean {
     case "residencia":
       return !r.valores.cep;
     case "certificado":
-      return !r.validade;
+      return !r.validade && !r.exame;
     default:
       return false;
   }
@@ -452,7 +488,8 @@ export function extrairDoDocumento(campo: string, texto: string): Leitura {
       break;
     case "certificado": {
       const v = acharValidade(t);
-      return { valores, validade: v ?? undefined, avisos };
+      const ex = acharRealizacao(t, v);
+      return { valores, avisos, ...(v ? { validade: v } : {}), ...(ex ? { exame: ex } : {}) };
     }
   }
   return { valores, avisos };

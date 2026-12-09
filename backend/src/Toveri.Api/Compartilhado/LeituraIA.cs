@@ -54,7 +54,8 @@ public static class LeituraIA
           exatamente um destes: "Ensino fundamental", "Ensino médio", "Ensino técnico", "Ensino superior", "Pós-graduação". Senão "".
         - validade: data de validade/vencimento do certificado, curso, exame, ASO ou CTF, no formato AAAA-MM-DD. Se o documento
           só tiver a data de emissão ou de realização, deixe "".
-        - data_exame: data em que o exame ou curso foi realizado/concluído, no formato AAAA-MM-DD.
+        - data_exame: data em que o exame ou curso foi realizado/concluído, no formato AAAA-MM-DD. Se o curso tiver um período
+          (de 10/03/2026 a 12/03/2026), o último dia. Se só houver a data de emissão do certificado, use-a.
         """;
 
     private static readonly Dictionary<string, JsonElement> Esquema = new()

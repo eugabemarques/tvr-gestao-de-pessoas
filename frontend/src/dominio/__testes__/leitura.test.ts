@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   acharNomesMrz,
+  acharRealizacao,
   acharValidade,
   cpfValido,
   extrairDoDocumento,
@@ -141,7 +142,22 @@ describe("validade de certificados", () => {
   });
   it("usa a data depois de 'validade' e ignora emissão e realização", () => {
     const t = "CERTIFICADO CBSP\nRealizado em 10/01/2025 Emissão: 12/01/2025\nVálido até: 12/01/2029";
-    expect(extrairDoDocumento("CBSP", t)).toEqual({ valores: {}, validade: "2029-01-12", avisos: [] });
+    // a realização também é lida (só é usada nos cursos com validade fixa)
+    expect(extrairDoDocumento("CBSP", t)).toEqual({ valores: {}, validade: "2029-01-12", exame: "2025-01-10", avisos: [] });
+  });
+  it("data de realização: palavras-chave, período (último dia), por extenso e data única", () => {
+    expect(extrairDoDocumento("NR 35", "CERTIFICADO NR 35\nCarga horária 8h\nRealizado em 10/03/2026").exame).toBe("2026-03-10");
+    expect(acharRealizacao(normalizar("Treinamento ministrado no período de 10/03/2026 a 12/03/2026"))).toBe("2026-03-12");
+    expect(acharRealizacao(normalizar("Rio de Janeiro, concluído em 5 de março de 2026"))).toBe("2026-03-05");
+    expect(acharRealizacao(normalizar("Certificamos que concluiu o curso NR 33. Niterói, 15/04/2026"))).toBe("2026-04-15");
+    // só a data de emissão: vale ela; com realização e emissão, vale a realização
+    expect(acharRealizacao(normalizar("Certificado NR 20. Data de emissão: 02/05/2026"))).toBe("2026-05-02");
+    expect(acharRealizacao(normalizar("Realizado em 10/01/2026 Emissão: 12/01/2026"))).toBe("2026-01-10");
+    // duas datas soltas, sem palavra-chave: não chuta
+    expect(acharRealizacao(normalizar("Nascimento 01/02/1990 Curso 15/04/2026 e 20/04/2026"))).toBeNull();
+    // a validade impressa nunca vira data de realização
+    expect(extrairDoDocumento("NR 06", "NR 06 Válido até: 10/03/2027").exame).toBeUndefined();
+    expect(faltamPrincipais("NR 35", { valores: {}, avisos: [], exame: "2026-03-10" })).toBe(false);
   });
   it("certificado em inglês", () => expect(acharValidade("Date of issue 02 Feb 2025 Expiry date: 01 Feb 2029")).toBe("2029-02-01"));
   it("sem palavra de validade, não chuta uma data", () => expect(extrairDoDocumento("ASO", "Data do exame 10/01/2026").validade).toBeUndefined());

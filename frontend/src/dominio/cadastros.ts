@@ -183,7 +183,8 @@ export function cursosPreenchidos(ccur: LinhaCurso[]): LinhaCurso[] {
 
 /** Linhas de curso incompletas: devolve o índice e a mensagem. */
 export function validarCursosFicha(ccur: LinhaCurso[]): { i: number; msg: string; semNome: boolean } | null {
-  const ci = ccur.findIndex((r) => !r.name || (r.valid == null && !r.req));
+  // linhas automáticas do setor (obrigatórias ou opcionais) podem ficar em branco
+  const ci = ccur.findIndex((r) => !r.name || (r.valid == null && !r.req && !r.opc));
   if (ci < 0) return null;
   const semNome = !ccur[ci].name;
   return { i: ci, semNome, msg: semNome ? "Escolha o curso na linha " + (ci + 1) + " ou remova a linha." : "Informe a validade de " + ccur[ci].name + "." };

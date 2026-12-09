@@ -27,8 +27,17 @@ describe("documentos obrigatórios por setor", () => {
     expect(curCampo("NR 35")).toBe("NR 35");
     expect(curCampo("ASO")).toBe("ASO");
     expect(reqInfo("manutencao", [{ campo: curCampo("NR 35"), name: "nr35.pdf" }]).sec.cursos).toBe(9);
-    // a ficha da Manutenção já abre com as linhas obrigatórias
-    expect(syncReqCur([], "manutencao", []).map((r) => r.name)).toEqual(req);
+    // a ficha da Manutenção já abre com as linhas obrigatórias e, logo depois, o Líder (opcional, não cobrado)
+    const linhas = syncReqCur([], "manutencao", []);
+    expect(linhas.map((r) => r.name)).toEqual([...req, RESGATE_LIDER]);
+    expect(linhas.at(-1)).toMatchObject({ req: false, opc: true });
+    // curso já cadastrado vai para o lugar certo; linhas automáticas vazias saem ao trocar de setor
+    const comLider = syncReqCur([{ name: "Curso X", valid: 5 }, { name: RESGATE_LIDER, valid: 9 }], "manutencao", []);
+    expect(comLider.slice(-2).map((r) => r.name)).toEqual([RESGATE_LIDER, "Curso X"]);
+    expect(comLider.find((r) => r.name === RESGATE_LIDER)).toMatchObject({ valid: 9, opc: true });
+    expect(syncReqCur(linhas, "administrativo", []).map((r) => r.name)).toEqual([]);
+    // nos outros setores nenhum opcional entra sozinho (Certificado PAM continua só em "Adicionar curso")
+    expect(syncReqCur([], "ambiental", []).map((r) => r.name)).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
     // lista de escolha própria do setor; os outros setores mantêm a lista geral
     expect(cursosDo("manutencao").map((x) => x[0])).toContain(RESGATE_LIDER);
     expect(cursosDo("manutencao").map((x) => x[0])).not.toContain("CBSP");
