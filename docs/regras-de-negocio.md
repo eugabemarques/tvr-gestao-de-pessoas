@@ -182,7 +182,7 @@ Ao anexar um documento pelo clipe, o sistema reconhece o texto do arquivo no pr�
 
 | Documento | Campos |
 |---|---|
-| RG / CPF / CNH, ou o clipe do campo Nome | CPF, RG (nº do documento) e, na CNH, o nome completo |
+| RG / CPF / CNH (anexado pelo clipe do campo Nome; desde 09/12/2026 RG e CPF não têm clipe próprio) | CPF, RG (nº do documento) e, na CNH, o nome completo |
 | Nº do PIS | PIS |
 | Título de eleitor | número do título |
 | Passaporte | número do passaporte |

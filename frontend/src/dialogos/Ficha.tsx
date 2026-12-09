@@ -1,5 +1,5 @@
 /** Ficha do colaborador: dados pessoais, cursos e ASO, embarques, vacinas e fichas internas (Docs Toveri), com anexos por campo. */
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Chip, Dialogo } from "../componentes/Comuns";
 import { IcAncora, IcClipe, IcDados, IcFechar, IcLapis, IcLivro, IcLixeira, IcOk, IcPasta, IcPessoa, IcVacina } from "../componentes/Icones";
 import { cursosPreenchidos, formDe, pendenciasColab, removerColab, salvarColab, validarColab, validarCursosFicha, type FormColab } from "../dominio/cadastros";
@@ -80,46 +80,77 @@ const lerPreferenciaLeitura = (): boolean => {
   }
 };
 
+/**
+ * Clipe de anexo. Sem arquivo, abre a escolha do arquivo. Com arquivo, abre um menu pequeno (sobre a ficha, sem
+ * mexer no tamanho da página) com o nome do arquivo e as opções Trocar arquivo, Ler documento e Remover.
+ */
 function Clip({ ctx, anexo, rotulo, ariaPrefixo = "Anexar documento: " }: { ctx: Ctx; anexo: string; rotulo: string; ariaPrefixo?: string }) {
   const d = ctx.docs.find((x) => x.campo === anexo);
   const req = campoObrigatorio(ctx.req, anexo) && !d;
-  return (
-    <button
-      type="button"
-      className={"clip" + (d ? " on" : "") + (req ? " req" : "")}
-      aria-label={ariaPrefixo + rotulo}
-      title={d ? "Anexado: " + d.name + " (clique para trocar)" : "Anexar documento"}
-      onClick={(e) => {
+  const [menu, setMenu] = useState(false);
+  const caixa = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const fora = (e: MouseEvent) => {
+      if (!caixa.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        // fecha só o menu, não a ficha (sem o preventDefault o Esc também fecharia a janela)
         e.preventDefault();
-        ctx.anexar(anexo);
-      }}
-    >
-      <IcClipe />
-    </button>
-  );
-}
-
-function FDoc({ ctx, campo, className = "fdoc" }: { ctx: Ctx; campo: string; className?: string }) {
-  const d = ctx.docs.find((x) => x.campo === campo);
+        e.stopPropagation();
+        setMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", esc, true);
+    };
+  }, [menu]);
+  const acao = (f: () => void) => () => {
+    setMenu(false);
+    f();
+  };
   return (
-    <div className={className} data-docof={campo}>
-      {d ? (
-        <>
-          <Chip k="ok">Anexado</Chip>
-          <span>{d.name}</span>
-          {ctx.ler && d.fid && tipoLeitura(campo) ? (
-            <button className="linkb" type="button" onClick={() => ctx.ler?.(campo)}>
+    <span className="clipw" ref={caixa}>
+      <button
+        type="button"
+        className={"clip" + (d ? " on" : "") + (req ? " req" : "")}
+        aria-label={(d ? "Documento anexado: " : ariaPrefixo) + rotulo}
+        aria-haspopup={d ? "menu" : undefined}
+        aria-expanded={d ? menu : undefined}
+        title={d ? "Anexado: " + d.name : "Anexar documento"}
+        onClick={(e) => {
+          e.preventDefault();
+          if (d) setMenu((m) => !m);
+          else ctx.anexar(anexo);
+        }}
+      >
+        <IcClipe />
+      </button>
+      {d && menu ? (
+        <span className="clipmenu" role="menu">
+          <span className="cmnome" title={d.name}>
+            {d.name}
+          </span>
+          <button type="button" role="menuitem" onClick={acao(() => ctx.anexar(anexo))}>
+            Trocar arquivo
+          </button>
+          {ctx.ler && d.fid && tipoLeitura(anexo) ? (
+            <button type="button" role="menuitem" onClick={acao(() => ctx.ler?.(anexo))}>
               Ler documento
             </button>
           ) : null}
           {ctx.podeTirar(d) ? (
-            <button className="linkb" type="button" onClick={() => ctx.removerDoc(campo)}>
+            <button type="button" role="menuitem" className="cmtirar" onClick={acao(() => ctx.removerDoc(anexo))}>
               Remover
             </button>
           ) : null}
-        </>
+        </span>
       ) : null}
-    </div>
+    </span>
   );
 }
 
@@ -142,7 +173,6 @@ function Campo(props: { ctx: Ctx; id?: string; rotulo: string; w2?: boolean; ane
         {children}
         {anexo ? <Clip ctx={ctx} anexo={anexo} rotulo={aria || rotulo} /> : null}
       </div>
-      {anexo && !semDoc ? <FDoc ctx={ctx} campo={anexo} /> : null}
     </div>
   );
 }
@@ -766,13 +796,14 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               Use o clipe ao lado de cada campo para anexar o documento, que vai direto para a pasta do colaborador. Ao escolher o setor, os documentos obrigatórios ficam marcados nos próprios campos.
             </p>
             <div className="fgrid">
-              <Campo ctx={ctx} id="cnome" rotulo="Nome completo" w2 anexo="Nome">
+              {/* o documento de identidade (RG, CPF ou CNH) é anexado só pelo clipe do Nome e vale para RG e CPF */}
+              <Campo ctx={ctx} id="cnome" rotulo="Nome completo" w2 anexo="RG / CPF / CNH" aria="RG, CPF ou CNH">
                 <input id="cnome" type="text" autoComplete="off" {...txt("nome")} />
               </Campo>
-              <Campo ctx={ctx} id="crg" rotulo="RG" anexo="RG / CPF / CNH">
+              <Campo ctx={ctx} id="crg" rotulo="RG">
                 <input id="crg" type="text" autoComplete="off" {...txt("rg")} />
               </Campo>
-              <Campo ctx={ctx} id="ccpf" rotulo="CPF" anexo="RG / CPF / CNH" semDoc>
+              <Campo ctx={ctx} id="ccpf" rotulo="CPF">
                 <input id="ccpf" type="text" autoComplete="off" inputMode="numeric" {...txt("cpf")} />
               </Campo>
               <Campo ctx={ctx} id="cpis" rotulo="Nº PIS (opcional)" anexo="Nº do PIS">
@@ -934,7 +965,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                     cp = r.name ? curCampo(r.name) : "";
                   const opts: [string, string][] = cursosDo(f.setor).slice();
                   if (r.name && !opts.some((x) => x[0] === r.name)) opts.push([r.name, r.name + " (nome antigo)"]);
-                  const temDoc = !!cp && docs.some((d) => d.campo === cp);
                   return (
                     <div className={"crow" + (r.req || r.opc ? " req" : "") + (anos != null ? " exa" : "")} key={i}>
                       <div className="ff">
@@ -981,17 +1011,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                       </div>
                       <div className="cst">{s ? <Chip k={s.k}>{s.t}</Chip> : r.req ? <Chip k="warn">Pendente</Chip> : <span className="mute">{r.opc ? "Opcional" : "Sem validade"}</span>}</div>
                       <div className="cact">
-                        {cp ? (
-                          <button
-                            type="button"
-                            className={"clip" + (temDoc ? " on" : "") + (r.req && !temDoc ? " req" : "")}
-                            aria-label={"Anexar certificado: " + r.name}
-                            title={temDoc ? "Anexado: " + (docs.find((d) => d.campo === cp) as Documento).name + " (clique para trocar)" : "Anexar documento"}
-                            onClick={() => ctx.anexar(cp)}
-                          >
-                            <IcClipe />
-                          </button>
-                        ) : null}
+                        {cp ? <Clip ctx={ctx} anexo={cp} rotulo={r.name} ariaPrefixo="Anexar certificado: " /> : null}
                         {/* perfil Edição, sem exclusão: só tira linhas novas (curso ainda não salvo) */}
                         {r.req || r.opc || (!perfil.admin && p && S.courses.some((k) => k.pid == p.id && k.name === r.name)) ? null : (
                           <button type="button" className="ghost" onClick={() => remCurso(i)}>
@@ -999,7 +1019,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                           </button>
                         )}
                       </div>
-                      {cp ? <FDoc ctx={ctx} campo={cp} className="fdoc cdoc" /> : null}
                     </div>
                   );
                 })
@@ -1113,7 +1132,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
             </div>
             <div className="fvacs-doc">
               <RTag ctx={ctx} anexo={VACDOC} />
-              <FDoc ctx={ctx} campo={VACDOC} />
             </div>
           </section>
 
@@ -1131,7 +1149,6 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                       </button>
                       <Clip ctx={ctx} anexo={campo} rotulo={n} />
                     </div>
-                    <FDoc ctx={ctx} campo={campo} />
                   </div>
                 );
               })}
