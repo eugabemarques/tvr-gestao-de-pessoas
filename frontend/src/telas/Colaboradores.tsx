@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useAcoes } from "../acoes";
 import { Chip, ChipPendencias, ChipSituacao, subSituacao } from "../componentes/Comuns";
-import { nomeSetor } from "../dominio/documentos";
+import { nomeSetor, setor, SETORES } from "../dominio/documentos";
 import { nomeBarco, situacao } from "../dominio/escala";
 import { botoesPagina, paginar } from "../dominio/paginacao";
 import { projeto } from "../dominio/projetos";
@@ -16,9 +16,16 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
   const S = useEstado();
   const { abrirColab, abrirPasta } = useAcoes();
   const [busca, setBusca] = useState("");
+  // filtro por setor: "" = todos, "-" = sem setor
+  const [fSetor, setFSetor] = useState("");
   const q = busca.toLowerCase().trim();
+  const doSetor = (p: { setor?: string }) => (fSetor === "" ? true : fSetor === "-" ? !setor(p.setor) : p.setor === fSetor);
   // em ordem alfabética (sem diferenciar acentos e maiúsculas: "Álvaro" vem junto de "Alvaro")
-  const todos = porNome(S.people).filter((p) => unesc(p.name + " " + p.role + " " + nomeBarco(S, p.boat)).toLowerCase().includes(q));
+  const todos = porNome(S.people).filter(
+    (p) => doSetor(p) && unesc(p.name + " " + p.role + " " + nomeBarco(S, p.boat) + " " + nomeSetor(p.setor) + " " + (projeto(S, p.proj)?.name || "")).toLowerCase().includes(q),
+  );
+  const qtdSetor = (k: string) => S.people.filter((p) => (k === "-" ? !setor(p.setor) : p.setor === k)).length;
+  const semSetor = qtdSetor("-");
   // 10 por página; a busca procura em todos e volta para a 1ª página
   const [pag, setPag] = useState(1);
   const pg = paginar(todos, pag, POR_PAGINA),
@@ -40,10 +47,31 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
           </button>
         </div>
       </div>
-      <label>
-        Buscar
-        <input type="search" id="busca" placeholder="Nome, cargo ou barco" autoComplete="off" value={busca} onChange={(e) => { setBusca(e.target.value); setPag(1); }} />
-      </label>
+      <div className="filtros">
+        <label>
+          Buscar
+          <input type="search" id="busca" placeholder="Nome, cargo, setor, projeto ou barco" autoComplete="off" value={busca} onChange={(e) => { setBusca(e.target.value); setPag(1); }} />
+        </label>
+        <label>
+          Setor
+          <select
+            id="fsetor"
+            value={fSetor}
+            onChange={(e) => {
+              setFSetor(e.target.value);
+              setPag(1);
+            }}
+          >
+            <option value="">Todos os setores ({S.people.length})</option>
+            {Object.entries(SETORES).map(([k, s]) => (
+              <option key={k} value={k}>
+                {s.nome + " (" + qtdSetor(k) + ")"}
+              </option>
+            ))}
+            {semSetor ? <option value="-">{"Sem setor (" + semSetor + ")"}</option> : null}
+          </select>
+        </label>
+      </div>
       <div className="scroll">
         <table>
           <thead>
