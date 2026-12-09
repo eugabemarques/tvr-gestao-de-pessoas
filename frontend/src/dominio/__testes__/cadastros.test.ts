@@ -55,6 +55,12 @@ describe("validação da ficha", () => {
     }
     expect(pendenciasColab(valido({ setor: "administrativo" }))).toEqual([]);
   });
+  it("QC e HSE não pedem endereço (rua, número e CEP); os outros setores pedem", () => {
+    const semEndereco = { rua: "", num: "", cep: "" };
+    for (const setor of ["qc", "hse"]) expect(pendenciasColab(valido({ setor, data: "2026-12-10", dias: "42", ...semEndereco }))).toEqual([]);
+    expect(pendenciasColab(valido({ setor: "administrativo", ...semEndereco }))).toEqual(["rua", "número do endereço", "CEP"]);
+    expect(pendenciasColab(valido({ setor: "", ...semEndereco }))).toEqual(["setor", "rua", "número do endereço", "CEP"]);
+  });
   it("ficha completa não tem pendências", () => expect(pendenciasColab(valido())).toEqual([]));
   it("cadastros incompletos aparecem nos avisos e somem quando completos", () => {
     const S: Estado = estadoVazio();

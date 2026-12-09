@@ -802,21 +802,26 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               <Campo ctx={ctx} id="cemerg" rotulo="Contato de emergência (nome e telefone)">
                 <input id="cemerg" type="text" autoComplete="off" {...txt("emerg")} />
               </Campo>
-              <Campo ctx={ctx} id="crua" rotulo="Rua" w2 anexo="Comprovante de Residência">
-                <input id="crua" type="text" autoComplete="off" {...txt("rua")} />
-              </Campo>
-              <Campo ctx={ctx} id="cnum" rotulo="Número">
-                <input id="cnum" type="text" autoComplete="off" {...txt("num")} />
-              </Campo>
-              <Campo ctx={ctx} id="cbairro" rotulo="Bairro">
-                <input id="cbairro" type="text" autoComplete="off" {...txt("bairro")} />
-              </Campo>
-              <Campo ctx={ctx} id="ccidade" rotulo="Cidade">
-                <input id="ccidade" type="text" autoComplete="off" {...txt("cidade")} />
-              </Campo>
-              <Campo ctx={ctx} id="ccep" rotulo="CEP">
-                <input id="ccep" type="text" autoComplete="off" inputMode="numeric" {...txt("cep")} />
-              </Campo>
+              {/* endereço e comprovante de residência: ocultos nos setores que não pedem (QC e HSE) */}
+              {pedeBase(f.setor, "Comprovante de Residência") ? (
+                <>
+                  <Campo ctx={ctx} id="crua" rotulo="Rua" w2 anexo="Comprovante de Residência">
+                    <input id="crua" type="text" autoComplete="off" {...txt("rua")} />
+                  </Campo>
+                  <Campo ctx={ctx} id="cnum" rotulo="Número">
+                    <input id="cnum" type="text" autoComplete="off" {...txt("num")} />
+                  </Campo>
+                  <Campo ctx={ctx} id="cbairro" rotulo="Bairro">
+                    <input id="cbairro" type="text" autoComplete="off" {...txt("bairro")} />
+                  </Campo>
+                  <Campo ctx={ctx} id="ccidade" rotulo="Cidade">
+                    <input id="ccidade" type="text" autoComplete="off" {...txt("cidade")} />
+                  </Campo>
+                  <Campo ctx={ctx} id="ccep" rotulo="CEP">
+                    <input id="ccep" type="text" autoComplete="off" inputMode="numeric" {...txt("cep")} />
+                  </Campo>
+                </>
+              ) : null}
               <Campo ctx={ctx} id="csetor" rotulo="Setor">
                 <select id="csetor" value={f.setor} onChange={(e) => mudarSetor(e.target.value)}>
                   <option value="">Escolha</option>

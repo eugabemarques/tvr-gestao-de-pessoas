@@ -59,10 +59,12 @@ describe("documentos obrigatórios por setor", () => {
     expect(somaAnos(toDay("2026-03-10"), 1)).toBe(toDay("2027-03-10"));
     expect(somaAnos(toDay("2028-02-29"), 1)).toBe(toDay("2029-02-28"));
   });
-  it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS e CTF Ibama, com escala", () => {
+  it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência, com escala", () => {
     for (const st of ["qc", "hse"]) {
       const l = docsDo(st);
-      expect(l).toEqual(docsDo("ambiental").filter((n) => !["Título de Eleitor", "CTPS física (e CTPS digital)", "CTF Ibama (atualizado)"].includes(n)));
+      expect(l).toEqual(docsDo("ambiental").filter((n) => !["Título de Eleitor", "CTPS física (e CTPS digital)", "CTF Ibama (atualizado)", "Comprovante de Residência"].includes(n)));
+      expect(pedeBase(st, "Comprovante de Residência")).toBe(false);
+      expect(pendDocs({ setor: st, docs: [] })).not.toContain("Comprovante de Residência");
       expect(l).toContain("Work Citation");
       expect(reqCursos(st)).toEqual(reqCursos("ambiental"));
       expect(docsToveriDo(st)).toEqual([]);

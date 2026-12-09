@@ -53,8 +53,8 @@ const MANUT_CURSOS = Object.keys(MANUT_ANOS).filter((n) => n !== "ASO");
 
 /** Cursos e documentos de embarque (Ambiental, QC e HSE). */
 const EMBARQUE = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"];
-/** QC e HSE (12/2026): iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS e CTF Ibama. */
-const QC_HSE = { escala: true, toveri: false, semBase: ["Título de Eleitor", "CTPS física (e CTPS digital)"], docs: EMBARQUE };
+/** QC e HSE (12/2026): iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência (nem endereço). */
+const QC_HSE = { escala: true, toveri: false, semBase: ["Título de Eleitor", "CTPS física (e CTPS digital)", "Comprovante de Residência"], docs: EMBARQUE };
 
 export const SETORES: Record<string, Setor> = {
   administrativo: { nome: "Administrativo", escala: false, toveri: true, docs: [] },

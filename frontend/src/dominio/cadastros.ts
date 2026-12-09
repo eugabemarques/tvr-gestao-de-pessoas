@@ -1,7 +1,7 @@
 /** Validações e gravações dos cadastros (colaborador, barco, curso/ASO, avisos). */
 import { diaIso, toDay } from "./datas";
 import { barco, diasIda, diasStandBy, diasVolta, erroIda, erroTranslado, etapas, idaDasDatas, novoId, pessoa, semStandByZero, TI_PADRAO, TV_PADRAO } from "./escala";
-import { curCampo, setor, VACS, type LinhaCurso } from "./documentos";
+import { curCampo, pedeBase, setor, VACS, type LinhaCurso } from "./documentos";
 import { projeto } from "./projetos";
 import { esc, unesc } from "./texto";
 import type { ChaveVacina, Documento, Embarque, Estado, Pessoa } from "./tipos";
@@ -140,6 +140,8 @@ type DadosPendencia = Partial<Record<"rg" | "cpf" | "mae" | "email" | "cel" | "s
 
 function faltando(x: DadosPendencia): string[] {
   const tem = (s: string | undefined) => !!(s || "").trim();
+  // setores sem comprovante de residência (QC e HSE) não pedem o endereço
+  const end = pedeBase((x.setor || "").trim(), "Comprovante de Residência");
   const itens: [boolean, string][] = [
     [tem(x.rg), "RG"],
     [tem(x.cpf), "CPF"],
@@ -148,9 +150,9 @@ function faltando(x: DadosPendencia): string[] {
     [tem(x.cel), "celular"],
     [tem(x.setor), "setor"],
     [tem(x.emerg), "contato de emergência"],
-    [tem(x.rua), "rua"],
-    [tem(x.num), "número do endereço"],
-    [tem(x.cep), "CEP"],
+    [!end || tem(x.rua), "rua"],
+    [!end || tem(x.num), "número do endereço"],
+    [!end || tem(x.cep), "CEP"],
     [x.escalaOk, "escala de embarque"],
   ];
   return itens.filter((i) => !i[0]).map((i) => i[1]);
