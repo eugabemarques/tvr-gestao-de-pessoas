@@ -1,7 +1,7 @@
 /** Peças reutilizadas: diálogo nativo, chips de situação e aviso rápido. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fmt } from "../dominio/datas";
-import { pendDocs, setor } from "../dominio/documentos";
+import { doSetor, pendDocs, setor, SETORES } from "../dominio/documentos";
 import type { Situacao } from "../dominio/escala";
 import { unesc as unescTexto } from "../dominio/texto";
 import type { Pessoa } from "../dominio/tipos";
@@ -96,6 +96,31 @@ export const subSituacao = (z: Situacao): string =>
             ? "em terra, sem embarque previsto"
             : "embarca em " + fmt(z.proximo)
           : "";
+
+/**
+ * Filtro por setor (Embarques): "" = todos, "-" = sem setor. Mostra a quantidade de cada setor entre `pessoas`
+ * e só os setores com alguém na lista ou com escala de embarque.
+ */
+export function FiltroSetor({ id, valor, aoMudar, pessoas }: { id: string; valor: string; aoMudar: (v: string) => void; pessoas: Pessoa[] }) {
+  const qtd = (k: string) => pessoas.filter((p) => doSetor(k, p)).length;
+  const semSetor = qtd("-");
+  return (
+    <label>
+      Setor
+      <select id={id} value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        <option value="">{"Todos os setores (" + pessoas.length + ")"}</option>
+        {Object.entries(SETORES)
+          .filter(([k, s]) => s.escala || qtd(k) > 0 || valor === k)
+          .map(([k, s]) => (
+            <option key={k} value={k}>
+              {s.nome + " (" + qtd(k) + ")"}
+            </option>
+          ))}
+        {semSetor || valor === "-" ? <option value="-">{"Sem setor (" + semSetor + ")"}</option> : null}
+      </select>
+    </label>
+  );
+}
 
 /** Chip de documentos pendentes do setor. */
 export function ChipPendencias({ p }: { p: Pessoa }) {

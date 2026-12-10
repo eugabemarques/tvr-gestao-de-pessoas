@@ -1,7 +1,8 @@
 /** Embarques: registrar embarque, histórico com exportação e Equipe hoje. */
 import { useState } from "react";
 import { useAcoes } from "../acoes";
-import { Chip } from "../componentes/Comuns";
+import { Chip, FiltroSetor } from "../componentes/Comuns";
+import { doSetor } from "../dominio/documentos";
 import { DATA_MAX, diaIso, fmt, iso, toDay } from "../dominio/datas";
 import { barco, cycle, dadosHistorico, emFerias, erroIda, escalaLivre, fmtProximo, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
 import { planilhaHistorico } from "../dominio/exportacao";
@@ -212,10 +213,13 @@ export function Historico({ oculto }: { oculto: boolean }) {
   const [hpes, setHpes] = useState("all");
   const [hde, setHde] = useState("");
   const [hate, setHate] = useState(iso(AGORA));
+  // filtro por setor: "" = todos; vale para a tabela e para o Excel e o PDF
+  const [hset, setHset] = useState("");
 
-  const comEscala = porNome(S.people).filter((p) => p.embark != null);
+  const todosComEscala = porNome(S.people).filter((p) => p.embark != null);
+  const comEscala = todosComEscala.filter((p) => doSetor(hset, p));
   const pesEf = hpes === "all" || comEscala.some((p) => String(p.id) === hpes) ? hpes : "all";
-  const dados = () => dadosHistorico(S, pesEf, hde ? toDay(hde) : null, hate ? toDay(hate) : T);
+  const dados = () => dadosHistorico(S, pesEf, hde ? toDay(hde) : null, hate ? toDay(hate) : T).filter((r) => doSetor(hset, r.p));
   const R = dados();
 
   const excel = async () => {
@@ -248,10 +252,12 @@ export function Historico({ oculto }: { oculto: boolean }) {
     <section className="panel" aria-labelledby="t-hi" hidden={oculto}>
       <h2 id="t-hi">Histórico e exportação</h2>
       <div className="g2">
+        <div className="g2">
+        <FiltroSetor id="hsetor" valor={hset} aoMudar={setHset} pessoas={todosComEscala} />
         <label>
           Colaborador
           <select id="hpes" value={pesEf} onChange={(e) => setHpes(e.target.value)}>
-            <option value="all">Todos os colaboradores</option>
+            <option value="all">{hset ? "Todos do setor" : "Todos os colaboradores"}</option>
             {comEscala.map((p) => (
               <option key={p.id} value={p.id}>
                 {unesc(p.name)}
@@ -259,6 +265,7 @@ export function Historico({ oculto }: { oculto: boolean }) {
             ))}
           </select>
         </label>
+        </div>
         <div className="g2">
           <label>
             De (opcional)
@@ -305,7 +312,7 @@ export function Historico({ oculto }: { oculto: boolean }) {
             </tbody>
           </table>
         ) : (
-          <p className="empty">Nenhum colaborador com escala.</p>
+          <p className="empty">{hset ? "Nenhum colaborador com escala neste setor." : "Nenhum colaborador com escala."}</p>
         )}
       </div>
       <div className="row" style={{ marginTop: 12 }}>
@@ -326,10 +333,15 @@ export function Historico({ oculto }: { oculto: boolean }) {
 export function EquipeHoje({ oculto }: { oculto: boolean }) {
   const S = useEstado();
   const { abrirDobra } = useAcoes();
-  const cy = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T) }));
+  const [eset, setEset] = useState("");
+  const comEscala = porNome(S.people).filter((p) => p.embark != null);
+  const cy = comEscala.filter((p) => doSetor(eset, p)).map((p) => ({ p, c: cycle(p, T) }));
   return (
     <section className="panel" aria-labelledby="t-eq" hidden={oculto}>
       <h2 id="t-eq">Equipe hoje</h2>
+      <div className="filtro-setor">
+        <FiltroSetor id="esetor" valor={eset} aoMudar={setEset} pessoas={comEscala} />
+      </div>
       <div className="scroll">
         <table>
           <thead>
@@ -383,6 +395,13 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                 </tr>
               );
             })}
+            {cy.length ? null : (
+              <tr>
+                <td colSpan={5} className="empty">
+                  {eset ? "Ninguém com escala neste setor." : "Ninguém com escala."}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

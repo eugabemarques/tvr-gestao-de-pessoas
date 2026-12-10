@@ -234,3 +234,14 @@ describe("ficha e textos", () => {
     expect(erroArq("a.pdf", new Error("x"))).toBe("“a.pdf” não pôde ser guardado neste navegador.");
   });
 });
+
+describe("filtro por setor (Embarques e Colaboradores)", () => {
+  it("todos, um setor ou sem setor", async () => {
+    const { doSetor } = await import("../documentos");
+    expect(doSetor("", { setor: "qc" })).toBe(true);
+    expect(doSetor("geologos", { setor: "geologos" })).toBe(true);
+    expect(doSetor("geologos", { setor: "ambiental" })).toBe(false);
+    expect(doSetor("-", { setor: "" })).toBe(true);
+    expect(doSetor("-", { setor: "qc" })).toBe(false);
+  });
+});

@@ -92,6 +92,9 @@ export const SETORES: Record<string, Setor> = {
 
 export const setor = (s: string | undefined | null): Setor | undefined => (s && Object.prototype.hasOwnProperty.call(SETORES, s) ? SETORES[s] : undefined);
 export const nomeSetor = (s: string | undefined | null): string => setor(s)?.nome || "";
+/** Filtro por setor das listas: "" = todos, "-" = sem setor, senão a chave do setor. */
+export const doSetor = (filtro: string, p: { setor?: string }): boolean =>
+  filtro === "" ? true : filtro === "-" ? !setor(p.setor) : (p.setor || "").trim() === filtro;
 /** O setor cobra a escala de embarque (tem escala e ela não é opcional)? */
 export const escalaObrigatoria = (s: string | undefined | null): boolean => !!setor(s)?.escala && !setor(s)?.escalaOpcional;
 /** O setor cobra este dado da ficha? Sem setor escolhido, cobra. */
