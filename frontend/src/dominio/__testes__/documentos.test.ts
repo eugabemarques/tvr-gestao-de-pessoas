@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toDay } from "../datas";
-import { anosValidade, campoObrigatorio, campos, campoToveri, curCampo, cursosDo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, fichaTexto, pedeBase, pendDocs, reqCursos, reqInfo, RESGATE_LIDER, setor, setoresComEscala, syncReqCur, VACDOC } from "../documentos";
+import { anosValidade, campoObrigatorio, campos, campoToveri, curCampo, cursosDo, docFor, DOCS_TOVERI, docsToveriDo, docsDo, erroArq, escalaObrigatoria, fichaTexto, pedeBase, pedeDado, pendDocs, reqCursos, reqInfo, RESGATE_LIDER, setor, setoresComEscala, syncReqCur, VACDOC } from "../documentos";
 import { fichaPdf } from "../exportacao";
 import { esc, iniciais, nomeArquivoFicha, porNome, unesc } from "../texto";
 import type { Pessoa } from "../tipos";
@@ -59,7 +59,7 @@ describe("documentos obrigatórios por setor", () => {
     expect(somaAnos(toDay("2026-03-10"), 1)).toBe(toDay("2027-03-10"));
     expect(somaAnos(toDay("2028-02-29"), 1)).toBe(toDay("2029-02-28"));
   });
-  it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência, com escala", () => {
+  it("QC e HSE: iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência, com escala opcional", () => {
     for (const st of ["qc", "hse"]) {
       const l = docsDo(st);
       expect(l).toEqual(docsDo("ambiental").filter((n) => !["Título de Eleitor", "CTPS física (e CTPS digital)", "CTF Ibama (atualizado)", "Comprovante de Residência"].includes(n)));
@@ -72,10 +72,28 @@ describe("documentos obrigatórios por setor", () => {
       expect(pedeBase(st, "CTPS física (e CTPS digital)")).toBe(false);
       expect(pedeBase(st, "RG / CPF / CNH")).toBe(true);
       expect(setor(st)?.escala).toBe(true);
+      expect(escalaObrigatoria(st)).toBe(false);
+      expect(pedeDado(st, "emerg")).toBe(false);
     }
     expect(pedeBase("", "Título de Eleitor")).toBe(true);
     expect(pedeBase("ambiental", "CTPS física (e CTPS digital)")).toBe(true);
-    expect(setoresComEscala()).toBe("Ambiental, QC e HSE");
+    expect(escalaObrigatoria("ambiental")).toBe(true);
+    expect(pedeDado("ambiental", "emerg")).toBe(true);
+    expect(pedeDado("", "emerg")).toBe(true);
+    expect(setoresComEscala()).toBe("Ambiental, QC, HSE e Geólogos de Poço");
+  });
+  it("Geólogos de Poço: iguais a QC e HSE, sem o Norueguês (NMD) e sem as vacinas", () => {
+    expect(setor("geologos")?.nome).toBe("Geólogos de Poço");
+    expect(docsDo("geologos")).toEqual(docsDo("qc").filter((n) => n !== "Norueguês / OEUK / ENG1" && n !== VACDOC));
+    expect(reqCursos("geologos")).not.toContain("Norueguês / OEUK / ENG1");
+    expect(reqCursos("geologos")).toContain("CBSP");
+    expect(pedeBase("geologos", VACDOC)).toBe(false);
+    expect(pendDocs({ setor: "geologos", docs: [] })).not.toContain(VACDOC);
+    expect(pedeBase("geologos", "Comprovante de Residência")).toBe(false);
+    expect(docsToveriDo("geologos")).toEqual([]);
+    expect(setor("geologos")?.escala).toBe(true);
+    expect(escalaObrigatoria("geologos")).toBe(false);
+    expect(pedeDado("geologos", "emerg")).toBe(false);
   });
   it("passaporte e PIS são opcionais", () => {
     const p = { setor: "administrativo", docs: [] };

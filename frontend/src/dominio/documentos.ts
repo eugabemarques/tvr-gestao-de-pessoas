@@ -31,6 +31,10 @@ export interface Setor {
   anos?: Record<string, number>;
   /** Cursos opcionais que já aparecem na ficha (logo depois dos obrigatórios), sem contar como pendência. */
   opcionaisNaFicha?: string[];
+  /** Tem escala de embarque, mas preenchê-la não é obrigatório (não vira pendência). */
+  escalaOpcional?: boolean;
+  /** Dados da ficha que o setor não cobra (ex.: "emerg" = contato de emergência). */
+  dadosOpcionais?: string[];
 }
 
 /** Curso opcional da Manutenção Offshore (fica na lista, mas não é cobrado). */
@@ -53,8 +57,24 @@ const MANUT_CURSOS = Object.keys(MANUT_ANOS).filter((n) => n !== "ASO");
 
 /** Cursos e documentos de embarque (Ambiental, QC e HSE). */
 const EMBARQUE = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", "Work Citation"];
-/** QC e HSE (12/2026): iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência (nem endereço). */
-const QC_HSE = { escala: true, toveri: false, semBase: ["Título de Eleitor", "CTPS física (e CTPS digital)", "Comprovante de Residência"], docs: EMBARQUE };
+/**
+ * QC e HSE (12/2026): iguais ao Ambiental, sem Docs Toveri, Título de Eleitor, CTPS, CTF Ibama e comprovante de residência
+ * (nem endereço). A escala de embarque e o contato de emergência existem, mas não são obrigatórios.
+ */
+const QC_HSE = {
+  escala: true,
+  escalaOpcional: true,
+  dadosOpcionais: ["emerg"],
+  toveri: false,
+  semBase: ["Título de Eleitor", "CTPS física (e CTPS digital)", "Comprovante de Residência"],
+  docs: EMBARQUE,
+};
+/** Geólogos de Poço (12/2026): iguais a QC e HSE, sem o Norueguês (NMD) e sem as vacinas. */
+const GEOLOGOS = {
+  ...QC_HSE,
+  semBase: [...QC_HSE.semBase, "Comprovante de Vacinação (Covid 19, DT, Febre Amarela)"],
+  docs: EMBARQUE.filter((n) => n !== "Norueguês / OEUK / ENG1"),
+};
 
 export const SETORES: Record<string, Setor> = {
   administrativo: { nome: "Administrativo", escala: false, toveri: true, docs: [] },
@@ -67,10 +87,15 @@ export const SETORES: Record<string, Setor> = {
   manutencao: { nome: "Manutenção Offshore", escala: false, toveri: false, docs: [...MANUT_CURSOS, "ASO"], cursos: MANUT_CURSOS, anos: MANUT_ANOS, opcionaisNaFicha: [RESGATE_LIDER] },
   qc: { nome: "QC", ...QC_HSE },
   hse: { nome: "HSE", ...QC_HSE },
+  geologos: { nome: "Geólogos de Poço", ...GEOLOGOS },
 };
 
 export const setor = (s: string | undefined | null): Setor | undefined => (s && Object.prototype.hasOwnProperty.call(SETORES, s) ? SETORES[s] : undefined);
 export const nomeSetor = (s: string | undefined | null): string => setor(s)?.nome || "";
+/** O setor cobra a escala de embarque (tem escala e ela não é opcional)? */
+export const escalaObrigatoria = (s: string | undefined | null): boolean => !!setor(s)?.escala && !setor(s)?.escalaOpcional;
+/** O setor cobra este dado da ficha? Sem setor escolhido, cobra. */
+export const pedeDado = (s: string | undefined | null, k: string): boolean => !setor(s)?.dadosOpcionais?.includes(k);
 
 export function docsDo(s: string | undefined | null): string[] {
   const x = setor(s);

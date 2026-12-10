@@ -17,6 +17,7 @@ import {
   docsDo,
   erroArq,
   pedeBase,
+  pedeDado,
   reqInfo,
   setor,
   setoresComEscala,
@@ -648,6 +649,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
   };
 
   const mudarSetor = (v: string) => {
+    if (sec === "vacinas" && !pedeBase(v, VACDOC)) setSec("dados");
     // projeto de outro setor não vale mais
     setF((x) => ({ ...x, setor: v, proj: x.proj && projetosDoSetor(S, v, p?.proj).some((pj) => String(pj.id) === x.proj) ? x.proj : "" }));
     setCcur((c) => syncReqCur(c, v, docs));
@@ -777,7 +779,8 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           {navBtn("dados", <IcDados />, "Dados pessoais")}
           {navBtn("cursos", <IcLivro />, "Cursos")}
           {navBtn("embarques", <IcAncora />, "Embarques")}
-          {navBtn("vacinas", <IcVacina />, "Vacinas")}
+          {/* setores sem vacinas (Geólogos de Poço) não mostram a seção */}
+          {pedeBase(f.setor, VACDOC) ? navBtn("vacinas", <IcVacina />, "Vacinas") : null}
           {st?.toveri ? navBtn("toveri", <IcPasta />, "Docs Toveri") : null}
         </nav>
         <label className="fleitura" title="Ligada: ao anexar RG, CNH, comprovante, certificado etc., o sistema lê o documento e preenche os campos vazios. Desligada: use “Ler documento” ao lado do anexo quando quiser.">
@@ -830,7 +833,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               <Campo ctx={ctx} id="ccargo" rotulo="Cargo">
                 <input id="ccargo" type="text" autoComplete="off" {...txt("cargo")} />
               </Campo>
-              <Campo ctx={ctx} id="cemerg" rotulo="Contato de emergência (nome e telefone)">
+              <Campo ctx={ctx} id="cemerg" rotulo={"Contato de emergência (nome e telefone)" + (pedeDado(f.setor, "emerg") ? "" : " (opcional)")}>
                 <input id="cemerg" type="text" autoComplete="off" {...txt("emerg")} />
               </Campo>
               {/* endereço e comprovante de residência: ocultos nos setores que não pedem (QC e HSE) */}
@@ -1032,6 +1035,11 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
             <h3 className="fh">Embarques</h3>
             <p className="mute fintro">Escala, férias e todos os embarques do colaborador, do 1º ao mais recente.</p>
             <div id="cescala" hidden={!st?.escala}>
+              {st?.escalaOpcional ? (
+                <p className="mute" id="cescopc" style={{ margin: "0 0 12px" }}>
+                  Neste setor a escala de embarque é opcional: preencha só para quem embarca.
+                </p>
+              ) : null}
               <div className="fgrid">
                 <div className="ff w2">
                   <label htmlFor="cbarco">Barco</label>
@@ -1087,7 +1095,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               </p>
             </div>
             <p className="mute" id="cescoff" hidden={!!st?.escala}>
-              A escala de embarque é obrigatória apenas para os setores {setoresComEscala()}. O setor é escolhido em Dados pessoais.
+              Este setor não tem escala de embarque (só os setores {setoresComEscala()}). O setor é escolhido em Dados pessoais.
             </p>
             <h4 className="fh4">Férias</h4>
             <div className="fgrid">

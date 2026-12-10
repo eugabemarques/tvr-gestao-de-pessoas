@@ -46,18 +46,21 @@ describe("validação da ficha", () => {
     expect(validarColab(f)).toBeNull();
     expect(pendenciasColab(f)).toEqual(["RG", "CPF", "nome da mãe", "celular", "contato de emergência", "rua", "número do endereço", "CEP", "escala de embarque"]);
   });
-  it("QC e HSE cobram a escala e gravam o embarque como o Ambiental", () => {
-    for (const setor of ["qc", "hse"]) {
-      expect(pendenciasColab(valido({ setor }))).toEqual(["escala de embarque"]);
+  it("QC, HSE e Geólogos de Poço: escala e contato de emergência opcionais, mas o embarque é gravado quando preenchido", () => {
+    for (const setor of ["qc", "hse", "geologos"]) {
+      expect(pendenciasColab(valido({ setor }))).toEqual([]);
+      expect(pendenciasColab(valido({ setor, emerg: "" }))).toEqual([]);
       const p = salvarColab(estadoVazio(), null, valido({ setor, data: "2026-12-10", dias: "42" }), [], []);
       expect(p.embark).toBe(toDay("2026-12-10"));
       expect(p.dias).toBe(42);
     }
     expect(pendenciasColab(valido({ setor: "administrativo" }))).toEqual([]);
+    expect(pendenciasColab(valido({ setor: "ambiental" }))).toEqual(["escala de embarque"]);
+    expect(pendenciasColab(valido({ setor: "administrativo", emerg: "" }))).toEqual(["contato de emergência"]);
   });
   it("QC e HSE não pedem endereço (rua, número e CEP); os outros setores pedem", () => {
     const semEndereco = { rua: "", num: "", cep: "" };
-    for (const setor of ["qc", "hse"]) expect(pendenciasColab(valido({ setor, data: "2026-12-10", dias: "42", ...semEndereco }))).toEqual([]);
+    for (const setor of ["qc", "hse", "geologos"]) expect(pendenciasColab(valido({ setor, data: "2026-12-10", dias: "42", ...semEndereco }))).toEqual([]);
     expect(pendenciasColab(valido({ setor: "administrativo", ...semEndereco }))).toEqual(["rua", "número do endereço", "CEP"]);
     expect(pendenciasColab(valido({ setor: "", ...semEndereco }))).toEqual(["setor", "rua", "número do endereço", "CEP"]);
   });

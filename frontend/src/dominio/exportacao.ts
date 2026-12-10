@@ -1,6 +1,6 @@
 /** Conteúdo das exportações (histórico em Excel e PDF, ficha do colaborador em PDF), sem depender das bibliotecas. */
 import { fmt } from "./datas";
-import { campos, campoToveri, docFor, docsDo, docsToveriDo, nomeSetor, opcDoc, setor, VACS } from "./documentos";
+import { campos, campoToveri, docFor, docsDo, docsToveriDo, nomeSetor, opcDoc, pedeBase, setor, VACDOC, VACS } from "./documentos";
 import { etapasPeriodo, nomeBarco, type Calculo } from "./escala";
 import { unesc } from "./texto";
 import type { Estado, Pessoa } from "./tipos";
@@ -38,7 +38,8 @@ export function fichaPdf(S: Pick<Estado, "boats" | "courses" | "projects">, p: P
   const secoes: SecaoFichaPdf[] = [
     { titulo: "Dados pessoais", linhas: dados },
     { titulo: "Cursos e exames", linhas: cursos.length ? cursos : [["", "Nenhum curso cadastrado."]] },
-    { titulo: "Vacinas", linhas: vac },
+    // setores sem vacinas (Geólogos de Poço) não levam a seção
+    ...(pedeBase(p.setor, VACDOC) ? [{ titulo: "Vacinas", linhas: vac }] : []),
   ];
   if (paginasAnexos)
     secoes.push(

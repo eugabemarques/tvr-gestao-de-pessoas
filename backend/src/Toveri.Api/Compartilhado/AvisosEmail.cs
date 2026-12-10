@@ -202,7 +202,7 @@ public sealed class AvisosEmail : BackgroundService
 
     private static readonly Dictionary<string, string> NomesSetores = new()
     {
-        ["ambiental"] = "Ambiental", ["administrativo"] = "Administrativo", ["manutencao"] = "Manutenção Offshore", ["qc"] = "QC", ["hse"] = "HSE",
+        ["ambiental"] = "Ambiental", ["administrativo"] = "Administrativo", ["manutencao"] = "Manutenção Offshore", ["qc"] = "QC", ["hse"] = "HSE", ["geologos"] = "Geólogos de Poço",
     };
     public static string NomeSetor(string chave) => NomesSetores.TryGetValue(chave, out var n) ? n : chave;
 

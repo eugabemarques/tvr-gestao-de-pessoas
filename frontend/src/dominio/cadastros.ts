@@ -1,7 +1,7 @@
 /** Validações e gravações dos cadastros (colaborador, barco, curso/ASO, avisos). */
 import { diaIso, toDay } from "./datas";
 import { barco, diasIda, diasStandBy, diasVolta, erroIda, erroTranslado, etapas, idaDasDatas, novoId, pessoa, semStandByZero, TI_PADRAO, TV_PADRAO } from "./escala";
-import { curCampo, pedeBase, setor, VACS, type LinhaCurso } from "./documentos";
+import { curCampo, escalaObrigatoria, pedeBase, pedeDado, setor, VACS, type LinhaCurso } from "./documentos";
 import { projeto } from "./projetos";
 import { esc, unesc } from "./texto";
 import type { ChaveVacina, Documento, Embarque, Estado, Pessoa } from "./tipos";
@@ -149,7 +149,7 @@ function faltando(x: DadosPendencia): string[] {
     [tem(x.mae), "nome da mãe"],
     [tem(x.cel), "celular"],
     [tem(x.setor), "setor"],
-    [tem(x.emerg), "contato de emergência"],
+    [!pedeDado((x.setor || "").trim(), "emerg") || tem(x.emerg), "contato de emergência"],
     [!end || tem(x.rua), "rua"],
     [!end || tem(x.num), "número do endereço"],
     [!end || tem(x.cep), "CEP"],
@@ -160,14 +160,15 @@ function faltando(x: DadosPendencia): string[] {
 
 /** Informações que ficaram faltando na ficha (não impedem salvar; servem para avisar o RH). */
 export function pendenciasColab(f: FormColab): string[] {
-  const amb = !!setor(f.setor.trim())?.escala,
+  // a escala só vira pendência nos setores que a cobram (Ambiental); em QC, HSE e Geólogos de Poço ela é opcional
+  const amb = escalaObrigatoria(f.setor.trim()),
     n = parseInt(f.dias) || 0;
   return faltando({ ...f, escalaOk: !amb || (!!f.data && n >= 1) });
 }
 
 /** O que falta no cadastro gravado de um colaborador. */
 export function pendenciasPessoa(p: Pessoa): string[] {
-  return faltando({ ...p, escalaOk: !setor(p.setor)?.escala || p.embark != null });
+  return faltando({ ...p, escalaOk: !escalaObrigatoria(p.setor) || p.embark != null });
 }
 
 /** Colaboradores com cadastro incompleto (avisos do sino), em ordem alfabética. */

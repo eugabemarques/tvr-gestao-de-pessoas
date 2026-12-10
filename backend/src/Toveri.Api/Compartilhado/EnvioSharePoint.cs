@@ -252,7 +252,7 @@ public sealed class EnvioSharePoint : BackgroundService
         foreach (var (k, rotulo) in Campos)
         {
             var v = Texto(p[k]);
-            if (k == "setor" && v.Length > 0) v = v switch { "ambiental" => "Ambiental", "administrativo" => "Administrativo", "manutencao" => "Manutenção Offshore", "qc" => "QC", "hse" => "HSE", _ => v };
+            if (k == "setor" && v.Length > 0) v = v switch { "ambiental" => "Ambiental", "administrativo" => "Administrativo", "manutencao" => "Manutenção Offshore", "qc" => "QC", "hse" => "HSE", "geologos" => "Geólogos de Poço", _ => v };
             sb.AppendLine($"{rotulo}: {(string.IsNullOrWhiteSpace(v) ? "-" : v)}");
         }
         var docs = (p["docs"] as JsonArray ?? []).OfType<JsonObject>().ToList();
