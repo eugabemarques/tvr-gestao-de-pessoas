@@ -183,13 +183,12 @@ function CorpoDobra({ id, aoFechar }: Fechar & { id: number }) {
             (c.st === "aboard" ? " dias do embarque atual" : " dias do embarque de " + fmt(c.start) + " a " + fmt(c.e.ultimoBordo)) +
             " + " +
             n +
-            " de dobra. A folga passa a ser de " +
-            r.L2 +
-            " dias."}
+            " de dobra." +
+            (c.livre ? "" : " A folga passa a ser de " + r.L2 + " dias.")}
         </p>
         {c.st !== "aboard" ? (
           <p className="mute" style={{ marginTop: -6 }}>
-            {"Hoje " + unesc(p.name) + " está " + (c.st === "rest" ? "de folga" : "no translado de volta") + ": a dobra vale para esse último embarque e a folga é recalculada a partir do novo último dia a bordo."}
+            {"Hoje " + unesc(p.name) + " está " + (c.st === "rest" ? "de folga" : "no translado de volta") + ": a dobra vale para esse último embarque" + (c.livre ? "." : " e a folga é recalculada a partir do novo último dia a bordo.")}
           </p>
         ) : null}
         {c.st !== "aboard" && r.ultimoBordo >= T ? (
@@ -202,14 +201,18 @@ function CorpoDobra({ id, aoFechar }: Fechar & { id: number }) {
             <b>{fmt(r.ultimoBordo)}</b>
             <span>Novo último dia a bordo</span>
           </div>
-          <div>
-            <b>{fmt(r.ultimoFolga)}</b>
-            <span>Último dia de folga</span>
-          </div>
-          <div>
-            <b>{fmt(r.proximo)}</b>
-            <span>Próximo embarque</span>
-          </div>
+          {c.livre ? null : (
+            <>
+              <div>
+                <b>{fmt(r.ultimoFolga)}</b>
+                <span>Último dia de folga</span>
+              </div>
+              <div>
+                <b>{fmt(r.proximo)}</b>
+                <span>Próximo embarque</span>
+              </div>
+            </>
+          )}
         </div>
       </>
     );

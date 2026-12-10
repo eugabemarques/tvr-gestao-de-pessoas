@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAcoes } from "../acoes";
 import { Chip } from "../componentes/Comuns";
 import { DATA_MAX, diaIso, fmt, iso, toDay } from "../dominio/datas";
-import { barco, cycle, dadosHistorico, emFerias, erroIda, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
+import { barco, cycle, dadosHistorico, emFerias, erroIda, escalaLivre, fmtProximo, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
 import { planilhaHistorico } from "../dominio/exportacao";
 import { porNome, unesc } from "../dominio/texto";
 import { AGORA, loja, T, toast, useEstado } from "../loja";
@@ -20,21 +20,26 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
   const [ida, setIda] = useState<string | null>(null);
   // Stand-by: dias em terra entre o translado de ida e o embarque (trabalhados, sem folga e fora da dobra).
   const [sbTxt, setSbTxt] = useState("0");
+  // Escala livre (Geólogos de Poço): o RH informa os dias a bordo de cada embarque.
+  const [diasTxt, setDiasTxt] = useState("");
 
-  const comEscala = porNome(S.people).filter((p) => p.embark != null);
+  // escala livre entra mesmo sem nenhum embarque ainda: o primeiro pode ser registrado aqui
+  const comEscala = porNome(S.people).filter((p) => p.embark != null || escalaLivre(p));
   const pidEf = comEscala.some((p) => String(p.id) === pid) ? pid : comEscala.length ? String(comEscala[0].id) : "";
   const pp = pessoa(S, pidEf);
   const barcoEf = tocado ? (bsel === "" || barco(S, +bsel) ? bsel : "") : pp && barco(S, pp.boat) ? String(pp.boat) : "";
 
+  const livre = escalaLivre(pp);
+  const diasLivre = parseInt(diasTxt) || 0;
   const d = toDay(data || iso(AGORA)),
-    n = pp?.base || 42;
+    n = livre ? Math.max(1, diasLivre) : pp?.base || 42;
   const sb = sbTxt.trim() === "" ? 0 : Number(sbTxt);
   const sbOk = Number.isInteger(sb) && sb >= 0 && sb <= SB_MAX ? sb : 0;
   const idaEf = ida ?? diaIso(d - sbOk - TI_PADRAO);
   const ti = idaDasDatas(d, idaEf ? toDay(idaEf) : null, sb),
     tv = TV_PADRAO;
   const erroTr = erroIda(ti, sb);
-  const r = previaRegistro(d, n, erroTr ? TI_PADRAO : ti, tv, erroTr ? 0 : sb);
+  const r = previaRegistro(d, n, erroTr ? TI_PADRAO : ti, tv, erroTr ? 0 : sb, livre);
 
   const salvar = () => {
     const p = pessoa(S, pidEf);
@@ -46,10 +51,16 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
       toast(erroTr);
       return;
     }
+    if (livre && (diasLivre < 1 || diasLivre > 120)) {
+      toast("Informe os dias a bordo deste embarque (de 1 a 120).");
+      document.getElementById("tdias")?.focus();
+      return;
+    }
     loja.mutar((E) => registrarEmbarque(E, p.id, toDay(data), n, barcoEf ? +barcoEf : null, ti, tv, sb));
     setTocado(false);
     setIda(null);
     setSbTxt("0");
+    setDiasTxt("");
     toast("Registro salvo para " + unesc(p.name) + ".");
   };
 
@@ -114,10 +125,18 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
             Data de embarque
             <input type="date" max={DATA_MAX} id="data" value={data} onChange={(e) => setData(e.target.value)} />
           </label>
+          {livre ? (
+            <label>
+              Dias a bordo
+              <input type="number" min="1" max="120" id="tdias" value={diasTxt} placeholder="Ex.: 28" onChange={(e) => setDiasTxt(e.target.value)} />
+            </label>
+          ) : null}
           <p className="mute" style={{ margin: "-4px 0 10px", fontSize: 13 }}>
-            {"Padrão: translado de ida no dia anterior ao embarque e " +
-              n +
-              " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Outros ajustes: ficha do colaborador, aba Embarques."}
+            {livre
+              ? "Escala livre: informe os dias a bordo deste embarque. Não há folga calculada nem próximo embarque previsto; depois do embarque o colaborador fica em terra até o próximo registro. Translado de ida padrão no dia anterior ao embarque."
+              : "Padrão: translado de ida no dia anterior ao embarque e " +
+                n +
+                " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Outros ajustes: ficha do colaborador, aba Embarques."}
           </p>
           {erroTr ? (
             <p className="ferr" role="alert">
@@ -131,7 +150,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
         <div className="res" aria-live="polite">
           <h3 id="r-folga">{n + " dias"}</h3>
           <p>
-            {"dias de folga conquistados (1 dia de folga para cada dia a bordo) · " +
+            {(livre ? "a bordo (escala livre, sem folga calculada) · " : "dias de folga conquistados (1 dia de folga para cada dia a bordo) · ") +
               r.trabalhados +
               " dias trabalhados" +
               (r.translado || r.standBy ? ", com " + [r.translado ? r.translado + " de translado" : "", r.standBy ? r.standBy + " de stand-by" : ""].filter(Boolean).join(" e ") : "")}
@@ -155,14 +174,16 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
                 ⇠
               </div>
             ) : null}
-            <div className="t2" style={{ flex: n }}>
-              {"Folga · " + n + " dias"}
-            </div>
+            {livre ? null : (
+              <div className="t2" style={{ flex: n }}>
+                {"Folga · " + n + " dias"}
+              </div>
+            )}
           </div>
           <div className="dates" id="r-dates">
             <span>{fmt(r.ida)}</span>
-            <span>{fmt(r.inicioFolga)}</span>
-            <span>{fmt(r.ultimoFolga)}</span>
+            {livre ? <span>{fmt(r.volta)}</span> : <span>{fmt(r.inicioFolga)}</span>}
+            {livre ? null : <span>{fmt(r.ultimoFolga)}</span>}
           </div>
           <div className="facts" id="r-facts">
             <div className="tr">
@@ -328,9 +349,11 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
               ) : c.st === "aboard" ? (
                 <Chip k="sea">{"A bordo · dia " + c.day + " de " + c.L + (c.dobra ? " · dobra +" + c.dobra : "")}</Chip>
               ) : c.st === "transit" ? (
-                <Chip k="warn">{c.sentido === "ida" ? "Translado de ida · embarca em " + fmt(c.next) : "Translado de volta · folga a partir de " + fmt(c.e.folgaIni)}</Chip>
+                <Chip k="warn">{c.sentido === "ida" ? "Translado de ida · embarca em " + fmt(c.next) : c.livre ? "Translado de volta" : "Translado de volta · folga a partir de " + fmt(c.e.folgaIni)}</Chip>
               ) : c.st === "standby" ? (
                 <Chip k="warn">{"Stand-by · dia " + c.day + " · embarca em " + fmt(c.next)}</Chip>
+              ) : c.st === "rest" && c.livre ? (
+                <Chip k="ok">{"Em terra · aguardando o próximo embarque"}</Chip>
               ) : c.st === "rest" ? (
                 <Chip k="ok">{"Folga · dia " + c.day + " de " + c.L}</Chip>
               ) : (
@@ -347,8 +370,8 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                     <div className="bar">{c.st === "future" ? null : <i style={{ left: (c.pos / c.tot) * 100 + "%" }} />}</div>
                   </td>
                   <td>
-                    {fmt(c.next)}
-                    <div className="mute">{"em " + c.days + " dias"}</div>
+                    {fmtProximo(c.next)}
+                    <div className="mute">{Number.isFinite(c.days) ? "em " + c.days + " dias" : "escala livre"}</div>
                   </td>
                   <td>
                     {podeDarDobra(c) && !fe ? (

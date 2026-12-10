@@ -86,11 +86,15 @@ export const subSituacao = (z: Situacao): string =>
       : z.k === "translado"
         ? z.sentido === "ida"
           ? "embarca em " + fmt(z.embarque)
-          : "folga a partir de " + fmt(z.c.e.folgaIni)
+          : z.c.livre
+            ? "volta até " + fmt(z.c.e.volta)
+            : "folga a partir de " + fmt(z.c.e.folgaIni)
         : z.k === "standby"
           ? "embarca em " + fmt(z.embarque)
           : z.k === "folga"
-          ? "embarca em " + fmt(z.proximo)
+          ? z.c.livre
+            ? "em terra, sem embarque previsto"
+            : "embarca em " + fmt(z.proximo)
           : "";
 
 /** Chip de documentos pendentes do setor. */

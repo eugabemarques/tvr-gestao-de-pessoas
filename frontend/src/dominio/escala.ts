@@ -13,10 +13,18 @@
  * O próximo ciclo começa no dia seguinte ao fim da folga (translado de ida) e o embarque é no dia
  * seguinte. Com o padrão, o ciclo 42x42 dura 1 + 42 + 42 = 85 dias.
  * Dados antigos, sem `ti`/`tv`, usam o padrão.
+ *
+ * Escala livre (Geólogos de Poço): cada embarque é registrado quando acontece. Não há folga calculada
+ * nem embarques previstos: depois do último dia trabalhado o colaborador fica "em terra" até o
+ * próximo embarque registrado.
  */
 import { fmt } from "./datas";
 import type { Barco, Embarque, Estado, Pessoa } from "./tipos";
 import { porNome } from "./texto";
+
+/** Setores com escala livre: embarque a embarque, sem folga calculada nem previsão (ver o topo do arquivo). */
+export const SETORES_ESCALA_LIVRE = ["geologos"];
+export const escalaLivre = (p: { setor?: string | null } | null | undefined): boolean => !!p && SETORES_ESCALA_LIVRE.includes((p.setor || "").trim());
 
 /** Dias de translado de ida antes do embarque (padrão). */
 export const TI_PADRAO = 1;
@@ -74,16 +82,20 @@ export interface Etapas {
   volta: number;
   folgaIni: number;
   folgaFim: number;
-  /** Embarque seguinte pela escala padrão (translado de ida no dia seguinte ao fim da folga). */
+  /** Embarque seguinte pela escala padrão (translado de ida no dia seguinte ao fim da folga). Escala livre: Infinity (sem previsão). */
   proximo: number;
 }
 
-export function etapas(ini: number, A: number, ti: number = TI_PADRAO, tv: number = TV_PADRAO, sb: number = 0): Etapas {
+/** `livre`: escala livre, sem folga (folgaFim = último dia trabalhado) e sem próximo embarque previsto. */
+export function etapas(ini: number, A: number, ti: number = TI_PADRAO, tv: number = TV_PADRAO, sb: number = 0, livre = false): Etapas {
   const ultimoBordo = ini + A - 1,
     volta = ultimoBordo + tv,
-    folgaFim = volta + A;
-  return { ida: ini - sb - ti, standBy: ini - sb, ini, A, ultimoBordo, volta, folgaIni: volta + 1, folgaFim, proximo: folgaFim + 1 + TI_PADRAO };
+    folgaFim = livre ? volta : volta + A;
+  return { ida: ini - sb - ti, standBy: ini - sb, ini, A, ultimoBordo, volta, folgaIni: volta + 1, folgaFim, proximo: livre ? Infinity : folgaFim + 1 + TI_PADRAO };
 }
+
+/** Data do próximo embarque para as telas ("—" na escala livre, que não prevê embarques). */
+export const fmtProximo = (n: number): string => (Number.isFinite(n) ? fmt(n) : "—");
 
 export interface Ciclo {
   /** future: antes do translado de ida; transit: em translado; standby: em terra aguardando o embarque; aboard: a bordo; rest: de folga. */
@@ -108,6 +120,8 @@ export interface Ciclo {
   tot: number;
   /** Dias de translado de volta deste ciclo. */
   tv: number;
+  /** Escala livre: sem folga nem próximo embarque previsto (next/days = Infinity depois do embarque; "rest" = em terra). */
+  livre?: boolean;
   /** Datas do ciclo. */
   e: Etapas;
 }
@@ -116,9 +130,21 @@ export interface Ciclo {
 export function cycle(p: Pessoa, T: number): Ciclo {
   const dob = p.dobra || 0,
     base = p.base || 42,
-    A = (p.dias ?? 0) + dob;
-  let e = etapas(p.embark as number, A, diasIda(p), diasVolta(p), diasStandBy(p)),
+    A = (p.dias ?? 0) + dob,
+    livre = escalaLivre(p);
+  let e = etapas(p.embark as number, A, diasIda(p), diasVolta(p), diasStandBy(p), livre),
     first = true;
+  if (livre) {
+    // escala livre: só o embarque registrado mais recente; depois dele, em terra sem previsão
+    const o = { L: e.A, start: e.ini, first, dobra: dob, pos: Math.max(0, T - e.ida), tot: e.volta - e.ida + 1, tv: e.volta - e.ultimoBordo, e, livre };
+    if (T < e.ida) return { ...o, st: "future", day: 0, next: e.ini, days: e.ini - T, end: e.ultimoBordo };
+    if (T < e.standBy) return { ...o, st: "transit", sentido: "ida", day: T - e.ida + 1, next: e.ini, days: e.ini - T, end: e.ultimoBordo };
+    if (T < e.ini) return { ...o, st: "standby", day: T - e.standBy + 1, next: e.ini, days: e.ini - T, end: e.ultimoBordo };
+    const sem = { next: Infinity, days: Infinity, end: e.ultimoBordo };
+    if (T <= e.ultimoBordo) return { ...o, ...sem, st: "aboard", day: T - e.ini + 1 };
+    if (T <= e.volta) return { ...o, ...sem, st: "transit", sentido: "volta", day: T - e.ultimoBordo };
+    return { ...o, ...sem, pos: o.tot, st: "rest", day: T - e.volta };
+  }
   if (T > e.folgaFim) {
     // ciclos seguintes pela escala padrão: cada um com 2 × base + translado de ida
     const passo = 2 * base + TI_PADRAO,
@@ -155,6 +181,7 @@ export type Situacao =
   | { k: "emb"; c: Ciclo; barco: string; fim: number }
   | { k: "translado"; c: Ciclo; sentido: "ida" | "volta"; embarque: number }
   | { k: "standby"; c: Ciclo; embarque: number }
+  /** De folga; na escala livre (c.livre), em terra aguardando o próximo embarque (proximo = Infinity). */
   | { k: "folga"; c: Ciclo; proximo: number };
 
 /** Situação do colaborador hoje (férias têm prioridade sobre a escala). */
@@ -169,10 +196,10 @@ export function situacao(S: Pick<Estado, "boats">, p: Pessoa, T: number): Situac
 }
 
 /** Prévia do registro de embarque: `ti` dias de translado de ida, `tv` de volta e `sb` de stand-by. */
-export function previaRegistro(d: number, n: number, ti: number = TI_PADRAO, tv: number = TV_PADRAO, sb: number = 0) {
-  const e = etapas(d, n, ti, tv, sb);
+export function previaRegistro(d: number, n: number, ti: number = TI_PADRAO, tv: number = TV_PADRAO, sb: number = 0, livre = false) {
+  const e = etapas(d, n, ti, tv, sb, livre);
   return {
-    folga: n,
+    folga: livre ? 0 : n,
     translado: ti + tv,
     standBy: sb,
     trabalhados: n + ti + tv + sb,
@@ -191,7 +218,7 @@ export function previaRegistro(d: number, n: number, ti: number = TI_PADRAO, tv:
 /** Prévia da dobra para quem está embarcado (o translado de volta acompanha o último dia a bordo). */
 export function previaDobra(c: Ciclo, n: number) {
   const L2 = c.L + n,
-    e = etapas(c.start, L2, c.e.standBy - c.e.ida, c.tv, c.e.ini - c.e.standBy);
+    e = etapas(c.start, L2, c.e.standBy - c.e.ida, c.tv, c.e.ini - c.e.standBy, c.livre);
   return { L: c.L, L2, ultimoBordo: e.ultimoBordo, ultimoFolga: e.folgaFim, proximo: e.proximo };
 }
 
@@ -307,7 +334,8 @@ export function apagarEmbarque(S: Estado, pid: number, ini: number): boolean {
  * atual (o que está em andamento ou acabou de terminar) e empurra o fim dele e a folga. No translado
  * de ida ou antes do 1º embarque, não há embarque recente para receber dias a mais.
  */
-export const podeDarDobra = (c: Ciclo): boolean => c.st === "aboard" || c.st === "rest" || (c.st === "transit" && c.sentido === "volta");
+// na escala livre, em terra não há folga a recalcular: a dobra vale só a bordo ou no translado de volta
+export const podeDarDobra = (c: Ciclo): boolean => c.st === "aboard" || (c.st === "rest" && !c.livre) || (c.st === "transit" && c.sentido === "volta");
 
 /** Adiciona dias de dobra ao embarque atual (muda o estado recebido). */
 export function adicionarDobra(S: Estado, pid: number, n: number, T: number): Pessoa | undefined {
@@ -343,10 +371,12 @@ export interface Periodo {
   tv: number;
   /** Dias de stand-by antes do embarque (ausente = 0). */
   sb?: number;
+  /** Escala livre: sem folga calculada. */
+  livre?: boolean;
 }
 
 /** Datas de um período do histórico. */
-export const etapasPeriodo = (x: Periodo): Etapas => etapas(x.ini, x.dias + x.dobra, x.ti, x.tv, x.sb);
+export const etapasPeriodo = (x: Periodo): Etapas => etapas(x.ini, x.dias + x.dobra, x.ti, x.tv, x.sb, x.livre);
 
 /** Embarques registrados seguidos dos previstos pela escala padrão, até a data `ate`. */
 export function periodos(p: Pessoa, hist: Embarque[] | undefined, ate: number): Periodo[] {
@@ -354,15 +384,19 @@ export function periodos(p: Pessoa, hist: Embarque[] | undefined, ate: number): 
     .filter((h) => h.pid == p.id)
     .sort((a, b) => a.ini - b.ini)
     .map((h) => ({ ini: h.ini, dias: h.dias, dobra: h.dobra || 0, boat: h.boat !== undefined ? h.boat : p.boat, src: "Registrado" as const, ti: diasIda(h), tv: diasVolta(h), sb: diasStandBy(h) }));
-  const base = p.base || 42;
+  const base = p.base || 42,
+    livre = escalaLivre(p);
+  if (livre) out.forEach((x) => (x.livre = true));
   let next: number;
   if (out.length) {
     next = etapasPeriodo(out[out.length - 1]).proximo;
   } else if (p.embark != null) {
-    const x: Periodo = { ini: p.embark, dias: p.dias as number, dobra: p.dobra || 0, boat: p.boat, src: "Previsto", ti: diasIda(p), tv: diasVolta(p), sb: diasStandBy(p) };
+    const x: Periodo = { ini: p.embark, dias: p.dias as number, dobra: p.dobra || 0, boat: p.boat, src: "Previsto", ti: diasIda(p), tv: diasVolta(p), sb: diasStandBy(p), ...(livre ? { livre } : {}) };
     out.push(x);
     next = etapasPeriodo(x).proximo;
   } else return out;
+  // escala livre: nenhum embarque previsto depois do último registrado
+  if (livre) return out;
   while (next - TI_PADRAO <= ate) {
     out.push({ ini: next, dias: base, dobra: 0, boat: p.boat, src: "Previsto", ti: TI_PADRAO, tv: TV_PADRAO, sb: 0 });
     next = etapas(next, base).proximo;

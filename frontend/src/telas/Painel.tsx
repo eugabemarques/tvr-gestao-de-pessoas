@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Chip, ChipSituacao, subSituacao } from "../componentes/Comuns";
 import { nomeSetor } from "../dominio/documentos";
 import { fmt } from "../dominio/datas";
-import { nomeBarco, pessoa } from "../dominio/escala";
+import { fmtProximo, nomeBarco, pessoa } from "../dominio/escala";
 import { equipeDoProjeto, grupoDe, projetosAtivos, resumoEquipe, type GrupoEquipe } from "../dominio/projetos";
 import { iniciais, unesc } from "../dominio/texto";
 import { estadoQualquer, gruposPainel, type ChavePainel } from "../dominio/validade";
@@ -180,10 +180,10 @@ export function Painel({ oculto }: { oculto: boolean }) {
                   ) : x.c.st === "standby" ? (
                     <Chip k="warn">Stand-by</Chip>
                   ) : (
-                    <Chip k="ok">Folga</Chip>
+                    <Chip k="ok">{x.c.livre ? "Em terra" : "Folga"}</Chip>
                   )}
                 </td>
-                <td>{fmt(x.c.next)}</td>
+                <td>{fmtProximo(x.c.next)}</td>
               </tr>
             ))}
           </tbody>

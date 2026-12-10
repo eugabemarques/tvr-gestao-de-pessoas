@@ -46,6 +46,7 @@ import {
   SB_MAX,
   TI_PADRAO,
   TV_PADRAO,
+  escalaLivre,
   type CorrecaoEmbarque,
   type Periodo,
 } from "../dominio/escala";
@@ -263,6 +264,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
   // só os embarques já iniciados (a partir do translado de ida) e os registrados: sem previsão futura
   const per = periodos(p, S.hist, T).filter((x) => x.src === "Registrado" || etapasPeriodo(x).ida <= T);
   if (!per.length) return <p className="empty">Nenhum embarque iniciado. O primeiro começa em {fmt(etapas(p.embark, (p.dias || 0) + (p.dobra || 0), diasIda(p), diasVolta(p), diasStandBy(p)).ida)} (translado de ida).</p>;
+  const livre = escalaLivre(p);
   const admin = perfil.corrigeEmbarques; // lápis, lixeira e Dobra nos embarques da ficha
   const registrados = per.filter((x) => x.src === "Registrado").length;
   const cols = admin ? 7 : 6;
@@ -317,7 +319,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
           <th>Nº</th>
           <th>A bordo</th>
           <th>Dias</th>
-          <th>Folga até</th>
+          <th>{livre ? "Volta" : "Folga até"}</th>
           <th>Barco</th>
           <th>Situação</th>
           {admin ? <th aria-label="Ações" /> : null}
@@ -349,7 +351,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                   {e.A}
                   {x.dobra ? <div className="mute">{"dobra +" + x.dobra}</div> : null}
                 </td>
-                <td>{fmt(e.folgaFim)}</td>
+                <td>{fmt(livre ? e.volta : e.folgaFim)}</td>
                 <td>{unesc(nomeBarco(S, x.boat)) || <span className="mute">—</span>}</td>
                 <td>
                   {s === "Previsto" ? (
@@ -1037,7 +1039,9 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
             <div id="cescala" hidden={!st?.escala}>
               {st?.escalaOpcional ? (
                 <p className="mute" id="cescopc" style={{ margin: "0 0 12px" }}>
-                  Neste setor a escala de embarque é opcional: preencha só para quem embarca.
+                  {escalaLivre(f)
+                    ? "Escala livre: preencha o embarque atual ou o próximo (data e dias a bordo). Não há folga calculada nem próximo embarque previsto; os seguintes se registram em Embarques. Opcional: preencha só para quem embarca."
+                    : "Neste setor a escala de embarque é opcional: preencha só para quem embarca."}
                 </p>
               ) : null}
               <div className="fgrid">
@@ -1073,7 +1077,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                   </div>
                 </div>
                 <div className="ff">
-                  <label htmlFor="cdias">Dias da escala</label>
+                  <label htmlFor="cdias">{escalaLivre(f) ? "Dias a bordo" : "Dias da escala"}</label>
                   <div className="fin">
                     <input type="number" id="cdias" min="1" max="120" {...txt("dias")} />
                   </div>

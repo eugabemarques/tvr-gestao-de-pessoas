@@ -17,6 +17,17 @@ A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo A
 
 **Para mudar a regra**, o RH cria uma versão nova com a data em que ela passa a valer. Embarques que começaram antes continuam calculados pela versão antiga, então o histórico não muda.
 
+### Escala livre: Geólogos de Poço (desde 10/12/2026)
+
+Os Geólogos de Poço não seguem a 42x42: cada embarque é registrado **embarque a embarque**.
+
+- O RH informa data de embarque e **dias a bordo** de cada embarque (de 1 a 120), na ficha (aba Embarques) ou em **Registrar embarque**, que também lista quem ainda não tem nenhum embarque.
+- Translado de ida, stand-by, translado de volta e dobra funcionam como nos outros setores e contam como dias trabalhados.
+- **Não há folga calculada** nem **embarque previsto**: depois do último dia trabalhado o colaborador fica **em terra** até o próximo embarque registrado, sem prazo. Por isso não há folga não gozada nem compensação.
+- Nas telas, quem está em terra entra no grupo "De folga" (Painel e Projetos) com a indicação "em terra, sem embarque previsto"; "Próximo embarque" fica "—". O histórico e as exportações mostram 0 dia de folga.
+- Dobra: só a bordo ou no translado de volta (em terra não há folga a recalcular).
+- Implementado nas telas (`frontend/src/dominio/escala.ts`, `SETORES_ESCALA_LIVRE`); o cálculo do back end (`CalculadoraEscala`) só atende à simulação e continua com a regra versionada.
+
 ### Translado (nas telas e no back end desde 20/11/2026)
 
 Cada ciclo dos setores com escala (Ambiental, QC, HSE e Geólogos de Poço) tem quatro etapas: **translado de ida → a bordo → translado de volta → folga**.
