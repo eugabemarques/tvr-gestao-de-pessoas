@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Azure.Core;
@@ -10,9 +11,11 @@ using Microsoft.Data.Sqlite;
 namespace Toveri.Api.Compartilhado;
 
 /// <summary>
-/// Copia os cadastros para a pasta do RH no SharePoint, uma subpasta por colaborador:
-///   &lt;pasta&gt;/&lt;Nome do colaborador&gt;/Cadastro.txt            (dados da ficha)
-///   &lt;pasta&gt;/&lt;Nome do colaborador&gt;/&lt;Documento&gt;.pdf     (cada anexo, com o nome do documento)
+/// Copia os cadastros para a pasta do RH no SharePoint, uma pasta por setor e, dentro dela, uma por colaborador:
+///   &lt;pasta&gt;/&lt;Setor&gt;/&lt;Nome do colaborador&gt;/Cadastro.txt            (dados da ficha)
+///   &lt;pasta&gt;/&lt;Setor&gt;/&lt;Nome do colaborador&gt;/&lt;Documento&gt;.pdf     (cada anexo, com o nome do documento)
+/// Sem setor escolhido, a pasta do colaborador fica em "Sem setor". Quando o colaborador muda de setor (ou a pasta
+/// ainda está na raiz, como antes de 12/2026), a pasta dele é movida inteira para a do setor novo.
 /// Nunca apaga nada no SharePoint. O que falhar fica pendente e é reenviado a cada minuto.
 ///
 /// Autenticação: identidade gerenciada do App Service, com a permissão Sites.Selected do Microsoft Graph
@@ -24,26 +27,47 @@ public sealed class EnvioSharePoint : BackgroundService
     private readonly EstadoCompartilhado _estado;
     private readonly ILogger<EnvioSharePoint> _log;
     private readonly string? _drive, _pasta;
-    private readonly TokenCredential _credencial = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
+    private readonly TokenCredential _credencial;
+    private readonly HttpClient _http;
+    private const string Graph = "https://graph.microsoft.com/v1.0";
+    /// <summary>Pasta de quem ainda não tem setor.</summary>
+    public const string SemSetor = "Sem setor";
     private readonly SemaphoreSlim _acordar = new(0);
     private readonly SemaphoreSlim _trava = new(1, 1);
 
-    public EnvioSharePoint(EstadoCompartilhado estado, IConfiguration cfg, ILogger<EnvioSharePoint> log)
+    /// <param name="http">Só nos testes (Graph simulado); em produção, null.</param>
+    /// <param name="credencial">Só nos testes; em produção, a identidade gerenciada do App Service.</param>
+    public EnvioSharePoint(EstadoCompartilhado estado, IConfiguration cfg, ILogger<EnvioSharePoint> log, HttpMessageHandler? http = null, TokenCredential? credencial = null)
     {
         _estado = estado;
         _log = log;
         _drive = cfg["Toveri:SpDriveId"];
         _pasta = cfg["Toveri:SpPastaId"];
+        _http = http is null ? new HttpClient() : new HttpClient(http);
+        _http.Timeout = TimeSpan.FromMinutes(5);
+        _credencial = credencial ?? new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
         using var c = _estado.Conexao();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = """
-            CREATE TABLE IF NOT EXISTS sp_pastas(pessoa_id TEXT PRIMARY KEY, nome TEXT UNIQUE NOT NULL);
-            CREATE TABLE IF NOT EXISTS sp_envios(
-              chave TEXT PRIMARY KEY, pessoa_id TEXT NOT NULL, tipo TEXT NOT NULL, fid TEXT, nome_arquivo TEXT NOT NULL,
-              conteudo TEXT, situacao TEXT NOT NULL, tentativas INTEGER NOT NULL DEFAULT 0, erro TEXT, atualizado_em TEXT);
-            """;
-        cmd.ExecuteNonQuery();
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = """
+                CREATE TABLE IF NOT EXISTS sp_pastas(pessoa_id TEXT PRIMARY KEY, nome TEXT UNIQUE NOT NULL);
+                CREATE TABLE IF NOT EXISTS sp_envios(
+                  chave TEXT PRIMARY KEY, pessoa_id TEXT NOT NULL, tipo TEXT NOT NULL, fid TEXT, nome_arquivo TEXT NOT NULL,
+                  conteudo TEXT, situacao TEXT NOT NULL, tentativas INTEGER NOT NULL DEFAULT 0, erro TEXT, atualizado_em TEXT);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        // Pasta do setor em que a pasta do colaborador está hoje (NULL = na raiz, como antes das pastas por setor).
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('sp_pastas') WHERE name='setor'";
+            if (Convert.ToInt64(cmd.ExecuteScalar()) == 0)
+            {
+                using var alt = c.CreateCommand();
+                alt.CommandText = "ALTER TABLE sp_pastas ADD COLUMN setor TEXT";
+                alt.ExecuteNonQuery();
+            }
+        }
     }
 
     public bool Configurado => !string.IsNullOrWhiteSpace(_drive) && !string.IsNullOrWhiteSpace(_pasta);
@@ -114,6 +138,33 @@ public sealed class EnvioSharePoint : BackgroundService
         await _trava.WaitAsync(parar);
         try
         {
+            var pessoas = (_estado.Ler().Dados?["people"] as JsonArray ?? []).OfType<JsonObject>()
+                .GroupBy(p => p["id"]?.ToString() ?? "").ToDictionary(g => g.Key, g => g.Last());
+            string? token = null;
+            async Task<string> Token() => token ??= (await _credencial.GetTokenAsync(new TokenRequestContext(["https://graph.microsoft.com/.default"]), parar)).Token;
+
+            // 1) Pastas no setor errado (mudança de setor ou pasta antiga na raiz): move a pasta inteira.
+            var pastasAMover = new List<(string Pid, string Nome, string? Atual, string Destino)>();
+            using (var c = _estado.Conexao())
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT pessoa_id,nome,setor FROM sp_pastas";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    if (!pessoas.TryGetValue(r.GetString(0), out var p)) continue;
+                    var destino = PastaDoSetor(p);
+                    var atual = r.IsDBNull(2) ? null : r.GetString(2);
+                    if (atual != destino) pastasAMover.Add((r.GetString(0), r.GetString(1), atual, destino));
+                }
+            }
+            foreach (var m in pastasAMover)
+            {
+                var st = await MoverPasta(m.Nome, m.Atual, m.Destino, await Token(), parar);
+                if (st is null) DefinirSetor(m.Pid, m.Destino);
+                else if (st is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return 0; // sem permissão: tenta depois
+            }
+
             var pendentes = new List<(string Chave, string Pid, string Tipo, string? Fid, string Nome, string? Conteudo)>();
             using (var c = _estado.Conexao())
             using (var cmd = c.CreateCommand())
@@ -126,9 +177,6 @@ public sealed class EnvioSharePoint : BackgroundService
             }
             if (pendentes.Count == 0) return 0;
 
-            var pessoas = (_estado.Ler().Dados?["people"] as JsonArray ?? []).OfType<JsonObject>()
-                .ToDictionary(p => p["id"]?.ToString() ?? "", p => p);
-            var token = (await _credencial.GetTokenAsync(new TokenRequestContext(["https://graph.microsoft.com/.default"]), parar)).Token;
             var enviados = 0;
             foreach (var e in pendentes)
             {
@@ -141,11 +189,13 @@ public sealed class EnvioSharePoint : BackgroundService
                     if (a is null) { Marcar(e.Chave, "ignorado", "Arquivo não encontrado no servidor."); continue; }
                     conteudo = await File.ReadAllBytesAsync(a.Value.Caminho, parar);
                 }
-                var pasta = PastaDaPessoa(e.Pid, pessoa);
-                var caminho = Uri.EscapeDataString(pasta) + "/" + Uri.EscapeDataString(e.Nome);
-                var url = $"https://graph.microsoft.com/v1.0/drives/{_drive}/items/{_pasta}:/{caminho}:/content?@microsoft.graph.conflictBehavior=replace";
+                var (setorPasta, pasta) = PastaDaPessoa(e.Pid, pessoa);
+                // a pasta ainda não foi movida para o setor certo (o passo 1 falhou): espera a próxima rodada
+                if (setorPasta != PastaDoSetor(pessoa)) continue;
+                var caminho = Uri.EscapeDataString(setorPasta) + "/" + Uri.EscapeDataString(pasta) + "/" + Uri.EscapeDataString(e.Nome);
+                var url = $"{Graph}/drives/{_drive}/items/{_pasta}:/{caminho}:/content?@microsoft.graph.conflictBehavior=replace";
                 using var req = new HttpRequestMessage(HttpMethod.Put, url) { Content = new ByteArrayContent(conteudo) };
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await Token());
                 using var resp = await _http.SendAsync(req, parar);
                 if (resp.IsSuccessStatusCode) { Marcar(e.Chave, "enviado", null); enviados++; }
                 else
@@ -186,27 +236,88 @@ public sealed class EnvioSharePoint : BackgroundService
         return o;
     }
 
-    /// <summary>A pasta de cada pessoa é fixada no primeiro envio (renomear a pessoa não cria outra pasta).</summary>
-    private string PastaDaPessoa(string pid, JsonObject pessoa)
+    /// <summary>
+    /// Pasta do setor e pasta do colaborador. O nome da pasta é fixado no primeiro envio (renomear a pessoa não cria
+    /// outra pasta); uma pessoa nova já nasce na pasta do setor dela.
+    /// </summary>
+    private (string Setor, string Nome) PastaDaPessoa(string pid, JsonObject pessoa)
     {
         using var c = _estado.Conexao();
         using (var cmd = c.CreateCommand())
         {
-            cmd.CommandText = "SELECT nome FROM sp_pastas WHERE pessoa_id=$p";
+            cmd.CommandText = "SELECT nome, setor FROM sp_pastas WHERE pessoa_id=$p";
             cmd.Parameters.AddWithValue("$p", pid);
-            if (cmd.ExecuteScalar() is string existente) return existente;
+            using var r = cmd.ExecuteReader();
+            if (r.Read()) return (r.IsDBNull(1) ? "" : r.GetString(1), r.GetString(0));
         }
+        var setor = PastaDoSetor(pessoa);
         var baseNome = Limpa(Texto(pessoa["name"]), $"Colaborador {pid}");
         var nome = baseNome;
         for (var n = 2; ; n++)
         {
             using var cmd = c.CreateCommand();
-            cmd.CommandText = "INSERT OR IGNORE INTO sp_pastas VALUES($p,$n)";
+            cmd.CommandText = "INSERT OR IGNORE INTO sp_pastas(pessoa_id,nome,setor) VALUES($p,$n,$s)";
             cmd.Parameters.AddWithValue("$p", pid);
             cmd.Parameters.AddWithValue("$n", nome);
-            if (cmd.ExecuteNonQuery() == 1) return nome;
+            cmd.Parameters.AddWithValue("$s", setor);
+            if (cmd.ExecuteNonQuery() == 1) return (setor, nome);
             nome = $"{baseNome} ({n})";
         }
+    }
+
+    private void DefinirSetor(string pid, string setor)
+    {
+        using var c = _estado.Conexao();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE sp_pastas SET setor=$s WHERE pessoa_id=$p";
+        cmd.Parameters.AddWithValue("$s", setor);
+        cmd.Parameters.AddWithValue("$p", pid);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Nome da pasta do setor do colaborador ("Sem setor" se não tiver).</summary>
+    public static string PastaDoSetor(JsonObject pessoa)
+    {
+        var k = Texto(pessoa["setor"]).Trim();
+        return k.Length == 0 ? SemSetor : Limpa(AvisosEmail.NomeSetor(k), SemSetor);
+    }
+
+    /// <summary>
+    /// Move a pasta do colaborador (da raiz, se `atual` for null, ou da pasta do setor antigo) para a do setor
+    /// `destino`, criando-a se precisar. null = feito (ou não havia pasta a mover); senão, o erro do Graph.
+    /// Se já existir uma pasta com o mesmo nome no destino, a antiga fica onde está e os próximos envios vão para o destino.
+    /// </summary>
+    private async Task<HttpStatusCode?> MoverPasta(string nome, string? atual, string destino, string token, CancellationToken parar)
+    {
+        var origem = (atual is null ? "" : Uri.EscapeDataString(atual) + "/") + Uri.EscapeDataString(nome);
+        var (stItem, item) = await Pedir(HttpMethod.Get, $"{Graph}/drives/{_drive}/items/{_pasta}:/{origem}", null, token, parar);
+        if (stItem == HttpStatusCode.NotFound) return null; // nada enviado ainda: os envios já vão para o destino
+        if (stItem != HttpStatusCode.OK || item?["id"] is null) return stItem;
+
+        var (stNova, nova) = await Pedir(HttpMethod.Post, $"{Graph}/drives/{_drive}/items/{_pasta}/children",
+            new JsonObject { ["name"] = destino, ["folder"] = new JsonObject(), ["@microsoft.graph.conflictBehavior"] = "fail" }, token, parar);
+        if (stNova == HttpStatusCode.Conflict)
+            (stNova, nova) = await Pedir(HttpMethod.Get, $"{Graph}/drives/{_drive}/items/{_pasta}:/{Uri.EscapeDataString(destino)}", null, token, parar);
+        if (stNova is not (HttpStatusCode.OK or HttpStatusCode.Created) || nova?["id"] is null) return stNova;
+
+        var (stMov, _) = await Pedir(HttpMethod.Patch, $"{Graph}/drives/{_drive}/items/{item["id"]}",
+            new JsonObject { ["parentReference"] = new JsonObject { ["id"] = nova["id"]!.ToString() } }, token, parar);
+        if (stMov == HttpStatusCode.OK) { _log.LogInformation("SharePoint: pasta {Nome} movida para {Destino}.", nome, destino); return null; }
+        if (stMov == HttpStatusCode.Conflict) { _log.LogWarning("SharePoint: já existe {Nome} em {Destino}; a pasta antiga ficou onde estava.", nome, destino); return null; }
+        return stMov;
+    }
+
+    private async Task<(HttpStatusCode, JsonObject?)> Pedir(HttpMethod metodo, string url, JsonObject? corpo, string token, CancellationToken parar)
+    {
+        using var req = new HttpRequestMessage(metodo, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (corpo is not null) req.Content = new StringContent(corpo.ToJsonString(), Encoding.UTF8, "application/json");
+        using var resp = await _http.SendAsync(req, parar);
+        var texto = await resp.Content.ReadAsStringAsync(parar);
+        if (!resp.IsSuccessStatusCode && resp.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Conflict))
+            _log.LogWarning("SharePoint {Status} em {Metodo}: {Corpo}", (int)resp.StatusCode, metodo, texto.Length > 300 ? texto[..300] : texto);
+        try { return (resp.StatusCode, texto.Length > 0 ? JsonNode.Parse(texto) as JsonObject : null); }
+        catch (JsonException) { return (resp.StatusCode, null); }
     }
 
     // ---------------------------------------------------------------- nomes e ficha
@@ -252,7 +363,7 @@ public sealed class EnvioSharePoint : BackgroundService
         foreach (var (k, rotulo) in Campos)
         {
             var v = Texto(p[k]);
-            if (k == "setor" && v.Length > 0) v = v switch { "ambiental" => "Ambiental", "administrativo" => "Administrativo", "manutencao" => "Manutenção Offshore", "qc" => "QC", "hse" => "HSE", "geologos" => "Geólogos de Poço", _ => v };
+            if (k == "setor" && v.Length > 0) v = AvisosEmail.NomeSetor(v.Trim());
             sb.AppendLine($"{rotulo}: {(string.IsNullOrWhiteSpace(v) ? "-" : v)}");
         }
         var docs = (p["docs"] as JsonArray ?? []).OfType<JsonObject>().ToList();

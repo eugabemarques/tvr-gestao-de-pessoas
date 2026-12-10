@@ -83,7 +83,8 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Já estão no menu lateral, com a mensagem **EM CONSTRUÇÃO**; serão desenvolvidas nas próximas etapas.
 
 **SharePoint**
-- A ficha (`Cadastro.txt`) e os anexos de cada colaborador são copiados para `RH - Administrativo/API - Gestão de Pessoas/<Nome>`.
+- A ficha (`Cadastro.txt`) e os anexos de cada colaborador são copiados para `RH - Administrativo/API - Gestão de Pessoas/<Setor>/<Nome>` (ex.: `Ambiental/<Nome>`). A pasta de cada setor é criada sozinha no primeiro envio; quem ainda não tem setor fica em `Sem setor`.
+- Quando o colaborador muda de setor, a pasta dele é **movida** inteira para a do setor novo. As pastas criadas antes da separação por setor (direto na raiz) são movidas para a pasta do setor de cada um na primeira rodada depois da publicação.
 - A cópia usa a identidade gerenciada do Azure com permissão só nesse site (sem senha guardada), tenta de novo a cada minuto se falhar e nunca apaga nada no SharePoint.
 
 ## Regras de escala
