@@ -36,7 +36,8 @@ public sealed class EnvioSharePoint : BackgroundService
     private readonly SemaphoreSlim _trava = new(1, 1);
 
     /// <param name="http">Só nos testes (Graph simulado); em produção, null.</param>
-    /// <param name="credencial">Só nos testes; em produção, a identidade gerenciada do App Service.</param>
+    /// <param name="credencial">Só nos testes. Em produção: o aplicativo "Gestão de Pessoas - Envio SharePoint"
+    /// (Toveri:SpTenantId, SpClientId e SpClientSecret, como o PEAT) ou, sem eles, a identidade gerenciada do App Service.</param>
     public EnvioSharePoint(EstadoCompartilhado estado, IConfiguration cfg, ILogger<EnvioSharePoint> log, HttpMessageHandler? http = null, TokenCredential? credencial = null)
     {
         _estado = estado;
@@ -45,7 +46,7 @@ public sealed class EnvioSharePoint : BackgroundService
         _pasta = cfg["Toveri:SpPastaId"];
         _http = http is null ? new HttpClient() : new HttpClient(http);
         _http.Timeout = TimeSpan.FromMinutes(5);
-        _credencial = credencial ?? new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
+        _credencial = credencial ?? Credencial(cfg);
         using var c = _estado.Conexao();
         using (var cmd = c.CreateCommand())
         {
@@ -68,6 +69,15 @@ public sealed class EnvioSharePoint : BackgroundService
                 alt.ExecuteNonQuery();
             }
         }
+    }
+
+    /// <summary>Aplicativo com segredo (Sites.Selected liberado só no site do RH), como o PEAT; senão, a identidade gerenciada.</summary>
+    private static TokenCredential Credencial(IConfiguration cfg)
+    {
+        string? t = cfg["Toveri:SpTenantId"], c = cfg["Toveri:SpClientId"], k = cfg["Toveri:SpClientSecret"];
+        return string.IsNullOrWhiteSpace(t) || string.IsNullOrWhiteSpace(c) || string.IsNullOrWhiteSpace(k)
+            ? new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned)
+            : new ClientSecretCredential(t, c, k);
     }
 
     public bool Configurado => !string.IsNullOrWhiteSpace(_drive) && !string.IsNullOrWhiteSpace(_pasta);
