@@ -29,6 +29,9 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 
 ## O que o sistema faz
 
+**Menu lateral**
+- No rodapé, dois botões no estilo da Central de Controle do macOS: **Aparência** (alterna entre modo claro e escuro) e **Transparência** (abre um painel de vidro com o ajuste, de opaco a transparente; fecha com Esc ou clicando fora). As duas escolhas ficam guardadas no navegador; sem escolha, a aparência segue a do sistema operacional. Com o menu recolhido, aparecem só os ícones e o painel abre ao lado.
+
 **Painel**
 - Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
 - **Projetos ativos:** o cartão abre a lista dos projetos ativos à esquerda (com o número de colaboradores de cada um; o primeiro já vem aberto) e, à direita, o projeto escolhido: números a bordo, em translado ou stand-by e de folga (férias e sem escala quando houver), uma barra com a proporção e a equipe do projeto (os colaboradores ligados a ele na ficha), com barco, situação e próxima data. A lista mostra **um grupo por vez**: clicar num dos números (a bordo, translado ou stand-by, de folga, férias, sem escala) mostra só as pessoas daquele grupo; abre em "A bordo" (ou no primeiro grupo com alguém), e os números zerados ficam apagados.

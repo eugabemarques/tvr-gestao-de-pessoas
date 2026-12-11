@@ -144,3 +144,21 @@ export const IcOk = () => (
     <path d="M20 6 9 17l-5-5" />
   </Svg>
 );
+export const IcSol = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </Svg>
+);
+export const IcLua = () => (
+  <Svg>
+    <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7z" />
+  </Svg>
+);
+/** Transparência: duas janelas sobrepostas, a da frente vazada. */
+export const IcTransparencia = () => (
+  <Svg>
+    <rect x="3" y="3" width="13" height="13" rx="3" />
+    <rect x="8" y="8" width="13" height="13" rx="3" strokeDasharray="2.5 2.5" />
+  </Svg>
+);

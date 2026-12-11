@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AcoesCtx, type Acoes } from "./acoes";
 import { Toast } from "./componentes/Comuns";
-import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino } from "./componentes/Icones";
+import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcLua, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino, IcSol, IcTransparencia } from "./componentes/Icones";
 import { Avisos, BarcoDialogo, Conta, CursoDialogo, Dobra, Info, Pasta } from "./dialogos/Dialogos";
 import { Ficha } from "./dialogos/Ficha";
 import { ProjetoDialogo } from "./dialogos/ProjetoDialogo";
@@ -43,6 +43,126 @@ const lerGa = (): number => {
   }
   return 38;
 };
+
+/** Aparência escolhida no botão do menu (fica no navegador). null = segue o sistema operacional. */
+type Tema = "claro" | "escuro";
+const lerTema = (): Tema | null => {
+  try {
+    const x = localStorage.getItem("toveri-tema");
+    if (x === "claro" || x === "escuro") return x;
+  } catch {
+    /* sem armazenamento local */
+  }
+  return null;
+};
+const sistemaEscuro = (): boolean => typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+const aplicarTema = (t: Tema | null) => {
+  if (t) document.documentElement.dataset.theme = t === "escuro" ? "dark" : "light";
+  else delete document.documentElement.dataset.theme;
+};
+// antes da primeira tela, para não piscar no tema errado
+aplicarTema(lerTema());
+
+/**
+ * Controles do rodapé do menu, no estilo da Central de Controle do macOS: Aparência (claro/escuro) e
+ * Transparência (abre um painel de vidro com o ajuste). Com o menu recolhido, ficam só os ícones.
+ */
+function ControlesMenu({ ga, mudarGa }: { ga: number; mudarGa: (v: number) => void }) {
+  const [tema, setTema] = useState<Tema | null>(lerTema);
+  const [sisEscuro, setSisEscuro] = useState(sistemaEscuro);
+  const [transAb, setTransAb] = useState(false);
+  const escuro = tema ? tema === "escuro" : sisEscuro;
+
+  useEffect(() => aplicarTema(tema), [tema]);
+  // sem escolha salva, acompanha a mudança de aparência do sistema
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const m = window.matchMedia("(prefers-color-scheme: dark)");
+    const f = () => setSisEscuro(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  // o painel de transparência fecha com Esc ou clicando fora
+  useEffect(() => {
+    if (!transAb) return;
+    const fora = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.(".ctl")) setTransAb(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setTransAb(false);
+      document.getElementById("ctltrans")?.focus();
+    };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [transAb]);
+
+  const trocarTema = () => {
+    const novo: Tema = escuro ? "claro" : "escuro";
+    setTema(novo);
+    try {
+      localStorage.setItem("toveri-tema", novo);
+    } catch {
+      /* sem armazenamento local */
+    }
+  };
+
+  return (
+    <div className="ctl">
+      <button
+        type="button"
+        id="ctltema"
+        className={"ctlb" + (escuro ? " on" : "")}
+        aria-pressed={escuro}
+        title={escuro ? "Mudar para o modo claro" : "Mudar para o modo escuro"}
+        aria-label={"Modo escuro" + (escuro ? " (ligado)" : " (desligado)")}
+        onClick={trocarTema}
+      >
+        <span className="ctli">{escuro ? <IcLua /> : <IcSol />}</span>
+        <span className="lbl ctlt">
+          <b>Aparência</b>
+          <span>{escuro ? "Escura" : "Clara"}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        id="ctltrans"
+        className={"ctlb" + (transAb ? " on" : "")}
+        aria-expanded={transAb}
+        aria-controls="ctlpop"
+        title="Transparência das janelas"
+        aria-label="Transparência das janelas"
+        onClick={() => setTransAb((a) => !a)}
+      >
+        <span className="ctli">
+          <IcTransparencia />
+        </span>
+        <span className="lbl ctlt">
+          <b>Transparência</b>
+          <span>{ga + "%"}</span>
+        </span>
+      </button>
+      {transAb ? (
+        <div className="ctlpop" id="ctlpop" role="group" aria-label="Transparência das janelas">
+          <div className="ctlh">
+            <span>Transparência</span>
+            <b>{ga + "%"}</b>
+          </div>
+          <input type="range" id="ga" min="0" max="100" value={ga} aria-label="Transparência das janelas" autoFocus onChange={(e) => mudarGa(+e.target.value)} />
+          <div className="ctlr">
+            <span>Opaco</span>
+            <span>Transparente</span>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function App({ usuario }: { usuario: Usuario }) {
   const S = useEstado();
@@ -123,25 +243,17 @@ export function App({ usuario }: { usuario: Usuario }) {
           {aba("barcos", <IcBarco />, "Barcos", "projetos")}
         </nav>
         <div className="foot">
-          <label className="trans">
-            Transparência
-            <input
-              type="range"
-              id="ga"
-              min="0"
-              max="100"
-              value={ga}
-              aria-label="Transparência das janelas"
-              onChange={(e) => {
-                setGa(+e.target.value);
-                try {
-                  localStorage.setItem("toveri-ga", e.target.value);
-                } catch {
-                  /* sem armazenamento local */
-                }
-              }}
-            />
-          </label>
+          <ControlesMenu
+            ga={ga}
+            mudarGa={(v) => {
+              setGa(v);
+              try {
+                localStorage.setItem("toveri-ga", String(v));
+              } catch {
+                /* sem armazenamento local */
+              }
+            }}
+          />
         </div>
       </aside>
       <main>

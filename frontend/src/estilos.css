@@ -219,8 +219,6 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 .dlg::backdrop{background:rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .toast{border-radius:999px;background:color-mix(in srgb,var(--ink) 85%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 /* controle de transparência */
-.trans{display:block;font-size:12px;font-weight:500;color:var(--mute);margin:0 0 10px}
-.trans input{padding:0;margin-top:6px;background:none;border:0;accent-color:var(--sea)}
 .foot .ghost{width:100%}
 @media(max-width:760px){#side{inset:8px auto 8px 8px}main{margin-left:calc(var(--sw) + 16px)}main>:not(header){margin-left:0;margin-right:10px}header{margin:8px 10px 16px 0}body.col #side .tabs button{padding-left:12px}#side .tabs button{justify-content:center}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel,.card,.stat,#side,header,.dlg,.bell,.tgl{background:var(--panel)}}
@@ -384,3 +382,37 @@ button.emb-perigo{background:var(--bad);color:#fff}
 .em-construcao h2{letter-spacing:.08em;margin:12px 0 6px}
 .obra-ic{display:inline-flex;width:64px;height:64px;border-radius:50%;align-items:center;justify-content:center;background:var(--warnbg);color:var(--warn)}
 .obra-ic svg{width:34px;height:34px}
+
+/* ---------- rodapé do menu: Aparência e Transparência (Central de Controle do macOS) ---------- */
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+.foot{position:relative}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot .ctlb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:10px;border-radius:16px;
+  background:color-mix(in srgb,var(--panel) 50%,transparent);border:1px solid var(--line);color:var(--ink);font:500 12px var(--font);text-align:left;
+  box-shadow:inset 0 1px 0 var(--hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:background .2s,transform .1s}
+.foot .ctlb:hover{background:color-mix(in srgb,var(--panel) 85%,transparent);filter:none}
+.foot .ctlb:active{transform:scale(.97)}
+.ctli{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);transition:background .2s,color .2s}
+.ctli svg{width:16px;height:16px}
+.ctlb.on .ctli{background:var(--sea);color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--sea) 40%,transparent)}
+.ctlt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.ctlt b{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctlt span{color:var(--mute);font-size:11.5px}
+.ctlpop{position:absolute;left:12px;right:12px;bottom:calc(100% + 2px);z-index:30;padding:14px 14px 10px;border-radius:18px;
+  background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 var(--hi);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);animation:ctlab .16s ease-out}
+@keyframes ctlab{from{opacity:0;transform:translateY(4px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.ctlpop{animation:none}}
+.ctlh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;color:var(--ink)}
+.ctlh b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctlpop input[type=range]{margin:10px 0 4px;padding:0;background:none;border:0;accent-color:var(--sea)}
+.ctlr{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+/* menu recolhido (e telas estreitas): só os ícones, um embaixo do outro; o painel abre ao lado */
+body.col .foot{display:block;padding:10px 8px}
+body.col .ctl{grid-template-columns:1fr;justify-items:center}
+body.col .foot .ctlb{align-items:center;padding:7px;border-radius:50%}
+body.col .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}
+@media(max-width:760px){.foot{display:block;padding:10px 8px}.ctl{grid-template-columns:1fr;justify-items:center}.foot .ctlb{align-items:center;padding:7px;border-radius:50%}
+  .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}}
