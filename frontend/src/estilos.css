@@ -388,8 +388,8 @@ button.emb-perigo{background:var(--bad);color:#fff}
 :root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
 .foot{position:relative}
-.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.foot .ctlb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:10px;border-radius:16px;
+.ctl{display:flex;gap:10px;justify-content:center}
+.foot .ctlb{display:grid;place-items:center;padding:6px;border-radius:50%;
   background:color-mix(in srgb,var(--panel) 50%,transparent);border:1px solid var(--line);color:var(--ink);font:500 12px var(--font);text-align:left;
   box-shadow:inset 0 1px 0 var(--hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:background .2s,transform .1s}
 .foot .ctlb:hover{background:color-mix(in srgb,var(--panel) 85%,transparent);filter:none}
@@ -397,10 +397,7 @@ button.emb-perigo{background:var(--bad);color:#fff}
 .ctli{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);transition:background .2s,color .2s}
 .ctli svg{width:16px;height:16px}
 .ctlb.on .ctli{background:var(--sea);color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--sea) 40%,transparent)}
-.ctlt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
-.ctlt b{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctlt span{color:var(--mute);font-size:11.5px}
-.ctlpop{position:absolute;left:12px;right:12px;bottom:calc(100% + 2px);z-index:30;padding:14px 14px 10px;border-radius:18px;
+.ctlpop{position:absolute;left:12px;right:12px;bottom:calc(100% + 4px);z-index:30;padding:14px 14px 10px;border-radius:18px;
   background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 var(--hi);
   -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);animation:ctlab .16s ease-out}
 @keyframes ctlab{from{opacity:0;transform:translateY(4px) scale(.98)}}
@@ -411,8 +408,7 @@ button.emb-perigo{background:var(--bad);color:#fff}
 .ctlr{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
 /* menu recolhido (e telas estreitas): só os ícones, um embaixo do outro; o painel abre ao lado */
 body.col .foot{display:block;padding:10px 8px}
-body.col .ctl{grid-template-columns:1fr;justify-items:center}
-body.col .foot .ctlb{align-items:center;padding:7px;border-radius:50%}
+body.col .ctl{flex-direction:column;align-items:center}
 body.col .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}
-@media(max-width:760px){.foot{display:block;padding:10px 8px}.ctl{grid-template-columns:1fr;justify-items:center}.foot .ctlb{align-items:center;padding:7px;border-radius:50%}
+@media(max-width:760px){.foot{display:block;padding:10px 8px}.ctl{flex-direction:column;align-items:center}
   .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}}

@@ -30,7 +30,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 ## O que o sistema faz
 
 **Menu lateral**
-- No rodapé, dois botões no estilo da Central de Controle do macOS: **Aparência** (alterna entre modo claro e escuro) e **Transparência** (abre um painel de vidro com o ajuste, de opaco a transparente; fecha com Esc ou clicando fora). As duas escolhas ficam guardadas no navegador; sem escolha, a aparência segue a do sistema operacional. Com o menu recolhido, aparecem só os ícones e o painel abre ao lado.
+- No rodapé, dois botões só com ícone, no estilo da Central de Controle do macOS: **Aparência** (alterna entre modo claro e escuro) e **Transparência** (abre um painel de vidro com o ajuste, de opaco a transparente; fecha com Esc ou clicando fora). As duas escolhas ficam guardadas no navegador; sem escolha, a aparência segue a do sistema operacional. Com o menu recolhido, os botões ficam um embaixo do outro e o painel abre ao lado.
 
 **Painel**
 - Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).

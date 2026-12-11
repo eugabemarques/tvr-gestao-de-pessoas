@@ -64,8 +64,8 @@ const aplicarTema = (t: Tema | null) => {
 aplicarTema(lerTema());
 
 /**
- * Controles do rodapé do menu, no estilo da Central de Controle do macOS: Aparência (claro/escuro) e
- * Transparência (abre um painel de vidro com o ajuste). Com o menu recolhido, ficam só os ícones.
+ * Controles do rodapé do menu, no estilo da Central de Controle do macOS: dois botões só com ícone, Aparência
+ * (claro/escuro) e Transparência (abre um painel de vidro com o ajuste). O nome de cada um fica na dica e no leitor de tela.
  */
 function ControlesMenu({ ga, mudarGa }: { ga: number; mudarGa: (v: number) => void }) {
   const [tema, setTema] = useState<Tema | null>(lerTema);
@@ -124,10 +124,6 @@ function ControlesMenu({ ga, mudarGa }: { ga: number; mudarGa: (v: number) => vo
         onClick={trocarTema}
       >
         <span className="ctli">{escuro ? <IcLua /> : <IcSol />}</span>
-        <span className="lbl ctlt">
-          <b>Aparência</b>
-          <span>{escuro ? "Escura" : "Clara"}</span>
-        </span>
       </button>
       <button
         type="button"
@@ -141,10 +137,6 @@ function ControlesMenu({ ga, mudarGa }: { ga: number; mudarGa: (v: number) => vo
       >
         <span className="ctli">
           <IcTransparencia />
-        </span>
-        <span className="lbl ctlt">
-          <b>Transparência</b>
-          <span>{ga + "%"}</span>
         </span>
       </button>
       {transAb ? (
