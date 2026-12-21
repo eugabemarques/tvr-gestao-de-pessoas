@@ -18,8 +18,6 @@ const COR: Record<ChaveFaixaBloco, string> = {
   ok: "var(--ok)",
 };
 
-const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
-
 function LinhaCurso({ c }: { c: Curso }) {
   const S = useEstado();
   const { abrirPasta, abrirCurso } = useAcoes();
@@ -60,17 +58,19 @@ function LinhaCurso({ c }: { c: Curso }) {
 
 /** Gráfico circular das faixas; o centro mostra a faixa em foco (passando o mouse ou escolhida) ou o total. */
 function Rosca({ b, foco, setFoco, sel, setSel }: { b: BlocoCurso; foco: ChaveFaixaBloco | null; setFoco: (k: ChaveFaixaBloco | null) => void; sel: ChaveFaixaBloco | null; setSel: (k: ChaveFaixaBloco | null) => void }) {
+  // Pontas arredondadas: cada fatia encolhe a espessura do traço (as pontas redondas avançam meia espessura de cada lado) mais o vão entre fatias.
   const R = 62,
     C = 2 * Math.PI * R,
+    ESP = 16,
     partes = b.faixas.filter((f) => f.itens.length),
-    vao = partes.length > 1 ? 3 : 0;
+    varias = partes.length > 1,
+    vao = varias ? 5 : 0;
   let acc = 0;
   const destaque = foco ?? sel;
   const f = destaque ? b.faixas.find((x) => x.k === destaque) : undefined;
   return (
     <div className="rosca">
       <svg viewBox="0 0 160 160" aria-hidden="true">
-        <circle cx="80" cy="80" r={R} className="rosca-fundo" />
         {partes.map((p) => {
           const len = (p.itens.length / b.total) * C;
           const ini = acc;
@@ -85,8 +85,9 @@ function Rosca({ b, foco, setFoco, sel, setSel }: { b: BlocoCurso; foco: ChaveFa
                 r={R}
                 className="rosca-seg"
                 style={{ stroke: COR[p.k], opacity: ativo ? 1 : 0.35 }}
-                strokeDasharray={Math.max(len - vao, 0.5) + " " + C}
-                strokeDashoffset={-ini - vao / 2}
+                strokeLinecap={varias ? "round" : "butt"}
+                strokeDasharray={(varias ? Math.max(len - ESP - vao, 0.01) : len) + " " + C}
+                strokeDashoffset={varias ? -ini - (ESP + vao) / 2 : 0}
               />
             </g>
           );
@@ -95,7 +96,7 @@ function Rosca({ b, foco, setFoco, sel, setSel }: { b: BlocoCurso; foco: ChaveFa
       <div className="rosca-centro">
         {f ? (
           <>
-            <b>{pct(f.itens.length, b.total)}%</b>
+            <b>{f.itens.length}</b>
             <span>{f.rotulo}</span>
           </>
         ) : (
