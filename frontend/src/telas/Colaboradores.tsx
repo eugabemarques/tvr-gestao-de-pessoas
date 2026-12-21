@@ -1,6 +1,7 @@
 /** Colaboradores: busca e lista com situação, documentos pendentes e cursos. */
 import { useState } from "react";
 import { useAcoes } from "../acoes";
+import { alternarInativo } from "../dominio/cadastros";
 import { Chip, ChipPendencias, ChipSituacao, subSituacao } from "../componentes/Comuns";
 import { nomeSetor, setor, SETORES } from "../dominio/documentos";
 import { nomeBarco, situacao } from "../dominio/escala";
@@ -8,7 +9,7 @@ import { botoesPagina, paginar } from "../dominio/paginacao";
 import { projeto } from "../dominio/projetos";
 import { porNome, unesc } from "../dominio/texto";
 import { courseState } from "../dominio/validade";
-import { T, useEstado } from "../loja";
+import { loja, T, toast, useEstado } from "../loja";
 
 const POR_PAGINA = 10;
 
@@ -95,7 +96,7 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
                     <td>
                       <b>{unesc(p.name)}</b>
                       <div className="mute">{[nomeSetor(p.setor), unesc(projeto(S, p.proj)?.name || ""), unesc(p.role)].filter(Boolean).join(" · ")}</div>
-                      <ChipPendencias p={p} />
+                      {p.inativo ? <Chip k="off">Inativo</Chip> : <ChipPendencias p={p} />}
                     </td>
                     <td>
                       <ChipSituacao z={z} />
@@ -118,6 +119,16 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
                       </button>{" "}
                       <button className="ghost" onClick={() => abrirColab(p.id)}>
                         Editar
+                      </button>{" "}
+                      <button
+                        className="ghost"
+                        title={p.inativo ? "Reativar: os cursos voltam a ser cobrados no Painel" : "Inativar: fora dos projetos embarcados; os cursos deixam de ser cobrados no Painel"}
+                        onClick={() => {
+                          const r = loja.mutar((E) => alternarInativo(E, p.id));
+                          if (r) toast(unesc(p.name) + (r.inativo ? " inativado. Os cursos continuam em Cursos, sem cobrança no Painel." : " reativado."));
+                        }}
+                      >
+                        {p.inativo ? "Reativar" : "Inativar"}
                       </button>
                     </td>
                   </tr>

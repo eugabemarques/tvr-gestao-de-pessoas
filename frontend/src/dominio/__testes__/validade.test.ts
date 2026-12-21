@@ -156,3 +156,18 @@ describe("painel e gráficos", () => {
     expect([a.bad.length, a.w60.length, a.w90.length, a.ok.length]).toEqual([1, 2, 0, 1]);
   });
 });
+
+describe("Painel sem cobrar cursos de inativos", () => {
+  it("cursos, ASO e Norueguês de inativos ficam fora dos cartões, mas continuam no estado", async () => {
+    const { gruposPainel } = await import("../validade");
+    const { estadoVazio } = await import("../tipos");
+    const hoje = 20000;
+    const S = estadoVazio();
+    S.people.push({ id: 1, name: "Ativo Fictício", role: "" }, { id: 2, name: "Inativo Fictício", role: "", inativo: true });
+    for (const pid of [1, 2]) S.courses.push({ pid, name: "NR 35", valid: hoje - 5 }, { pid, name: "ASO", valid: hoje - 3 });
+    const { cursos } = gruposPainel(S, hoje);
+    expect(cursos.cv[1].map((c) => c.pid)).toEqual([1]);
+    expect(cursos.av[1].map((c) => c.pid)).toEqual([1]);
+    expect(S.courses.length).toBe(4);
+  });
+});

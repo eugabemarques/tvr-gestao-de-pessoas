@@ -28,6 +28,11 @@ export interface Pessoa {
   setor?: string;
   /** Projeto em que o colaborador está (id de `projects`; ausente = sem projeto). */
   proj?: number;
+  /**
+   * Inativo: do quadro de funcionários, mas fora dos projetos embarcados. Os cursos dele continuam na tela
+   * Cursos, mas não são cobrados nos cartões do Painel. Ausente = ativo.
+   */
+  inativo?: boolean;
   boat?: number | null;
   embark?: number | null;
   dias?: number | null;

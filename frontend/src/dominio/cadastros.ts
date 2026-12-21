@@ -280,6 +280,15 @@ export function salvarColab(S: Estado, cedit: number | null, f: FormColab, docs:
   return p;
 }
 
+/** Inativa ou reativa o colaborador (muda o estado). Devolve a pessoa ou undefined se não existir. */
+export function alternarInativo(S: Estado, id: number): Pessoa | undefined {
+  const p = pessoa(S, id);
+  if (!p) return undefined;
+  if (p.inativo) delete p.inativo;
+  else p.inativo = true;
+  return p;
+}
+
 export function removerColab(S: Estado, id: number): void {
   S.people = S.people.filter((p) => p.id != id);
   S.courses = S.courses.filter((c) => c.pid != id);

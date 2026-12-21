@@ -228,3 +228,16 @@ describe("cursos e avisos", () => {
     expect(S.resolved).toEqual([]);
   });
 });
+
+describe("colaborador inativo", () => {
+  it("inativa e reativa sem perder os dados, e editar a ficha mantém a marcação", async () => {
+    const { alternarInativo } = await import("../cadastros");
+    const S: Estado = estadoVazio();
+    const p = salvarColab(S, null, valido(), [], [], T);
+    expect(alternarInativo(S, p.id)?.inativo).toBe(true);
+    salvarColab(S, p.id, valido({ cargo: "Técnico" }), [], [], T);
+    expect(S.people[0].inativo).toBe(true);
+    expect(alternarInativo(S, p.id)?.inativo).toBeUndefined();
+    expect(alternarInativo(S, 999)).toBeUndefined();
+  });
+});

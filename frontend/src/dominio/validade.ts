@@ -122,9 +122,12 @@ export function gruposPainel(S: Estado, T: number) {
     // translado e stand-by são dias trabalhados: não contam como folga
     rs = cy.filter((x) => (x.c.st === "rest" || x.c.st === "future") && !emFerias(x.p, T));
   const dd = (c: Curso) => c.valid - T;
-  const C = S.courses.filter((c) => !isExame(c)),
-    A = S.courses.filter(isAso),
-    N = S.courses.filter(isNoruegues);
+  // colaboradores inativos: os cursos continuam na tela Cursos, mas não são cobrados no Painel
+  const inativos = new Set(S.people.filter((p) => p.inativo).map((p) => String(p.id)));
+  const cobrados = S.courses.filter((c) => !inativos.has(String(c.pid)));
+  const C = cobrados.filter((c) => !isExame(c)),
+    A = cobrados.filter(isAso),
+    N = cobrados.filter(isNoruegues);
   const pessoas: Record<"emb" | "tr" | "folga", [string, ItemPessoa[]]> = {
     emb: ["Embarcados hoje", ab],
     tr: ["Em translado ou stand-by hoje", tr],

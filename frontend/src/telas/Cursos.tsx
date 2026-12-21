@@ -19,9 +19,17 @@ function LinhaCurso({ c }: { c: Curso }) {
       <td>{c.name}</td>
       <td>
         {p ? (
-          <button type="button" className="linkb" onClick={() => abrirPasta(p.id)}>
-            {unesc(p.name)}
-          </button>
+          <>
+            <button type="button" className="linkb" onClick={() => abrirPasta(p.id)}>
+              {unesc(p.name)}
+            </button>
+            {p.inativo ? (
+              <>
+                {" "}
+                <Chip k="off">Inativo</Chip>
+              </>
+            ) : null}
+          </>
         ) : (
           <span className="mute">—</span>
         )}

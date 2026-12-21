@@ -412,3 +412,6 @@ body.col .ctl{flex-direction:column;align-items:center}
 body.col .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}
 @media(max-width:760px){.foot{display:block;padding:10px 8px}.ctl{flex-direction:column;align-items:center}
   .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}}
+
+/* colaborador inativo (fora dos projetos embarcados) */
+.c-off{background:color-mix(in srgb,var(--mute) 16%,transparent);color:var(--mute)}
