@@ -1,13 +1,24 @@
-/** Cursos, ASO e Norueguês por validade: gráficos de colunas e tabela da coluna escolhida. */
+/** Cursos, ASO e Norueguês por validade: um bloco por curso, com legenda, gráfico circular e a lista da faixa escolhida. */
 import { useState } from "react";
 import { useAcoes } from "../acoes";
 import { Chip } from "../componentes/Comuns";
 import { fmt } from "../dominio/datas";
 import { pessoa } from "../dominio/escala";
 import { unesc } from "../dominio/texto";
-import { alturaBarra, ANOS_NORUEGUES, estadoQualquer, gruposAso, gruposCursos, gruposNoruegues, isAso, isNoruegues, NORUEGUES } from "../dominio/validade";
+import { ANOS_NORUEGUES, blocosCursos, estadoQualquer, isAso, isNoruegues, NORUEGUES, type BlocoCurso, type ChaveFaixaBloco } from "../dominio/validade";
 import type { Curso } from "../dominio/tipos";
 import { T, useEstado } from "../loja";
+
+/** Cores de situação do sistema; "61 a 90 dias" é o amarelo mais claro, para separar de "até 60 dias". */
+const COR: Record<ChaveFaixaBloco, string> = {
+  bad: "var(--bad)",
+  w60: "var(--warn)",
+  warn: "var(--warn)",
+  w90: "color-mix(in srgb, var(--warn) 50%, var(--panel))",
+  ok: "var(--ok)",
+};
+
+const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 function LinhaCurso({ c }: { c: Curso }) {
   const S = useEstado();
@@ -16,7 +27,6 @@ function LinhaCurso({ c }: { c: Curso }) {
     p = pessoa(S, c.pid);
   return (
     <tr>
-      <td>{c.name}</td>
       <td>
         {p ? (
           <>
@@ -33,6 +43,7 @@ function LinhaCurso({ c }: { c: Curso }) {
         ) : (
           <span className="mute">—</span>
         )}
+        {isAso(c) && c.name !== "ASO" ? <div className="mute">{c.name}</div> : null}
       </td>
       <td>{fmt(c.valid)}</td>
       <td>
@@ -47,179 +58,157 @@ function LinhaCurso({ c }: { c: Curso }) {
   );
 }
 
-function Grafico<K extends string>(props: {
-  id: string;
-  g4?: boolean;
-  rotulo: string;
-  chaves: K[];
-  grupos: Record<K, Curso[]>;
-  meta: Record<K, string>;
-  cor: (k: K) => string;
-  sel: K | null;
-  setSel: (k: K | null) => void;
-}) {
-  const { id, g4, rotulo, chaves, grupos, meta, cor, sel, setSel } = props;
-  const max = Math.max(1, ...chaves.map((k) => grupos[k].length));
+/** Gráfico circular das faixas; o centro mostra a faixa em foco (passando o mouse ou escolhida) ou o total. */
+function Rosca({ b, foco, setFoco, sel, setSel }: { b: BlocoCurso; foco: ChaveFaixaBloco | null; setFoco: (k: ChaveFaixaBloco | null) => void; sel: ChaveFaixaBloco | null; setSel: (k: ChaveFaixaBloco | null) => void }) {
+  const R = 62,
+    C = 2 * Math.PI * R,
+    partes = b.faixas.filter((f) => f.itens.length),
+    vao = partes.length > 1 ? 3 : 0;
+  let acc = 0;
+  const destaque = foco ?? sel;
+  const f = destaque ? b.faixas.find((x) => x.k === destaque) : undefined;
   return (
-    <div className={"gcols" + (g4 ? " g4" : "")} id={id} role="group" aria-label={rotulo}>
-      {chaves.map((k) => (
-        <button key={k} type="button" className={"gcol g-" + cor(k) + (sel === k ? " on" : "")} aria-expanded={sel === k} onClick={() => setSel(sel === k ? null : k)}>
-          <b>{grupos[k].length}</b>
-          <span className="gfill" style={{ height: alturaBarra(grupos[k].length, max) + "px" }} />
-          <span>{meta[k]}</span>
-        </button>
-      ))}
+    <div className="rosca">
+      <svg viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r={R} className="rosca-fundo" />
+        {partes.map((p) => {
+          const len = (p.itens.length / b.total) * C;
+          const ini = acc;
+          acc += len;
+          const ativo = !destaque || destaque === p.k;
+          return (
+            <g key={p.k} onMouseEnter={() => setFoco(p.k)} onMouseLeave={() => setFoco(null)} onClick={() => setSel(sel === p.k ? null : p.k)}>
+              <circle cx="80" cy="80" r={R} className="rosca-alvo" strokeDasharray={len + " " + C} strokeDashoffset={-ini} />
+              <circle
+                cx="80"
+                cy="80"
+                r={R}
+                className="rosca-seg"
+                style={{ stroke: COR[p.k], opacity: ativo ? 1 : 0.35 }}
+                strokeDasharray={Math.max(len - vao, 0.5) + " " + C}
+                strokeDashoffset={-ini - vao / 2}
+              />
+            </g>
+          );
+        })}
+      </svg>
+      <div className="rosca-centro">
+        {f ? (
+          <>
+            <b>{pct(f.itens.length, b.total)}%</b>
+            <span>{f.rotulo}</span>
+          </>
+        ) : (
+          <>
+            <b>{b.total}</b>
+            <span>{b.total === 1 ? "colaborador" : "colaboradores"}</span>
+          </>
+        )}
+      </div>
     </div>
+  );
+}
+
+function Bloco({ b }: { b: BlocoCurso }) {
+  const [sel, setSel] = useState<ChaveFaixaBloco | null>(null);
+  const [foco, setFoco] = useState<ChaveFaixaBloco | null>(null);
+  const fsel = sel ? b.faixas.find((f) => f.k === sel) : undefined;
+  const id = "cb-" + b.nome.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  return (
+    <section className={"cbloco" + (fsel ? " aberto" : "")} aria-labelledby={id}>
+      <div className="cbtopo">
+        <h3 id={id}>{b.nome}</h3>
+        {b.tipo === "n" ? <span className="mute">{"Exame médico offshore, válido por " + ANOS_NORUEGUES + " anos"}</span> : null}
+      </div>
+      <div className="cbcorpo">
+        <div className="cbleg" role="group" aria-label={"Situação de " + b.nome}>
+          <div className="cbcab" aria-hidden="true">
+            <span />
+            <span>Situação</span>
+            <span>Colab.</span>
+          </div>
+          {b.faixas.map((f, i) => (
+            <button
+              key={f.k}
+              type="button"
+              className={"cbitem" + (sel === f.k ? " on" : "") + (foco === f.k ? " foco" : "")}
+              disabled={!f.itens.length}
+              aria-expanded={sel === f.k}
+              onMouseEnter={() => setFoco(f.k)}
+              onMouseLeave={() => setFoco(null)}
+              onClick={() => setSel(sel === f.k ? null : f.k)}
+            >
+              <span className="cbmarca" style={{ background: COR[f.k] }} aria-hidden="true" />
+              <span className="cbnum">{i + 1}</span>
+              <span className="cbrot">{f.rotulo}</span>
+              <b>{f.itens.length}</b>
+            </button>
+          ))}
+        </div>
+        <Rosca b={b} foco={foco} setFoco={setFoco} sel={sel} setSel={setSel} />
+      </div>
+      {fsel ? (
+        <div className="scroll cblista">
+          <table>
+            <thead>
+              <tr>
+                <th>{fsel.rotulo}</th>
+                <th>Validade</th>
+                <th>Situação</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {fsel.itens.map((c) => (
+                <LinhaCurso key={c.pid + "|" + c.name} c={c} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
 export function Cursos({ oculto }: { oculto: boolean }) {
   const S = useEstado();
   const { abrirCurso } = useAcoes();
-  const [csel, setCsel] = useState<"bad" | "warn" | "ok" | null>(null);
-  const gc = gruposCursos(S.courses, T);
-  const ordenar = (l: Curso[]) => [...l].sort((a, b) => a.valid - b.valid);
+  const [busca, setBusca] = useState("");
+  const todos = blocosCursos(S.courses, T);
+  const q = busca.trim().toLowerCase();
+  const blocos = q ? todos.filter((b) => b.nome.toLowerCase().includes(q) || (b.tipo === "n" && "noruegues norueguês".includes(q))) : todos;
 
   return (
     <>
       <section className="panel" aria-labelledby="t-cu" hidden={oculto}>
-        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", marginBottom: 14 }}>
+        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
           <h2 id="t-cu" style={{ margin: 0 }}>
             Cursos por validade
           </h2>
-          <button type="button" id="novocur" onClick={() => abrirCurso(null, "c")}>
-            Novo curso
-          </button>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button type="button" id="novocur" onClick={() => abrirCurso(null, "c")}>
+              Novo curso
+            </button>
+            <button type="button" className="ghost" id="novoas" onClick={() => abrirCurso(null, "a")}>
+              Novo ASO
+            </button>
+            <button type="button" className="ghost" id="novono" title={NORUEGUES} onClick={() => abrirCurso(null, "n")}>
+              Novo Norueguês
+            </button>
+          </div>
         </div>
-        <Grafico
-          id="cgraf"
-          rotulo="Cursos por situação"
-          chaves={["bad", "warn", "ok"]}
-          grupos={gc}
-          meta={{ bad: "Vencidos", warn: "Vencem em até 90 dias", ok: "Em dia" }}
-          cor={(k) => k}
-          sel={csel}
-          setSel={setCsel}
-        />
-        <p className="mute" id="cdica" hidden={!!csel}>
-          Clique em uma coluna para ver os cursos.
+        <input className="cbbusca" id="cbusca" type="search" aria-label="Buscar curso" placeholder="Buscar curso" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <p className="mute" style={{ margin: 0 }}>
+          Clique numa situação (ou no gráfico) para ver os colaboradores.
         </p>
-        <div className="scroll" id="cdet" hidden={!csel}>
-          <table>
-            <thead>
-              <tr>
-                <th>Curso</th>
-                <th>Colaborador</th>
-                <th>Validade</th>
-                <th>Situação</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="cursos">
-              {csel ? (
-                gc[csel].length ? (
-                  ordenar(gc[csel]).map((c) => <LinhaCurso key={c.pid + "|" + c.name} c={c} />)
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="empty">
-                      Nenhum curso nesta situação.
-                    </td>
-                  </tr>
-                )
-              ) : null}
-            </tbody>
-          </table>
-        </div>
       </section>
-      <SecaoExame oculto={oculto} id="as" titulo="ASO" novo="Novo ASO" tipo="a" grupos={gruposAso(S.courses, T)} />
-      <SecaoExame
-        oculto={oculto}
-        id="no"
-        titulo="Norueguês"
-        nomeCompleto={NORUEGUES}
-        novo="Novo Norueguês"
-        tipo="n"
-        grupos={gruposNoruegues(S.courses, T)}
-        dica={"Exame médico offshore com validade de " + ANOS_NORUEGUES + " anos a partir da data do exame."}
-      />
+      <div className="cblocos" id="cblocos" hidden={oculto}>
+        {blocos.length ? (
+          blocos.map((b) => <Bloco key={b.nome} b={b} />)
+        ) : (
+          <p className="panel empty">{todos.length ? "Nenhum curso encontrado." : "Nenhum curso cadastrado."}</p>
+        )}
+      </div>
     </>
-  );
-}
-
-type GrupoExame = "bad" | "w60" | "w90" | "ok";
-
-/** Quadro de um exame (ASO ou Norueguês): faixas de 60 e 90 dias e a lista com os dias para vencer. */
-function SecaoExame(props: {
-  oculto: boolean;
-  id: string;
-  titulo: string;
-  nomeCompleto?: string;
-  novo: string;
-  tipo: "a" | "n";
-  grupos: Record<GrupoExame, Curso[]>;
-  dica?: string;
-}) {
-  const { oculto, id, titulo, nomeCompleto, novo, tipo, grupos, dica } = props;
-  const { abrirCurso } = useAcoes();
-  const [sel, setSel] = useState<GrupoExame | null>(null);
-  return (
-    <section className="panel" aria-labelledby={"t-" + id} hidden={oculto}>
-      <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", marginBottom: 14 }}>
-        <div>
-          <h2 id={"t-" + id} style={{ margin: 0 }}>
-            {titulo + " por validade"}
-          </h2>
-          {nomeCompleto ? <div className="mute">{nomeCompleto}</div> : null}
-        </div>
-        <button type="button" id={"novo" + id} onClick={() => abrirCurso(null, tipo)}>
-          {novo}
-        </button>
-      </div>
-      {dica ? (
-        <p className="mute" style={{ marginTop: -6 }}>
-          {dica}
-        </p>
-      ) : null}
-      <Grafico
-        id={id + "graf"}
-        g4
-        rotulo={titulo + " por situação"}
-        chaves={["bad", "w60", "w90", "ok"]}
-        grupos={grupos}
-        meta={{ bad: "Vencidos", w60: "Vencem em até 60 dias", w90: "Vencem entre 61 e 90 dias", ok: "Em dia" }}
-        cor={(k) => (k === "bad" ? "bad" : k === "ok" ? "ok" : "warn")}
-        sel={sel}
-        setSel={setSel}
-      />
-      <p className="mute" hidden={!!sel}>
-        {"Clique em uma coluna para ver os exames."}
-      </p>
-      <div className="scroll" hidden={!sel}>
-        <table>
-          <thead>
-            <tr>
-              <th>{titulo}</th>
-              <th>Colaborador</th>
-              <th>Validade</th>
-              <th>Situação</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {sel ? (
-              grupos[sel].length ? (
-                [...grupos[sel]].sort((a, b) => a.valid - b.valid).map((c) => <LinhaCurso key={c.pid + "|" + c.name} c={c} />)
-              ) : (
-                <tr>
-                  <td colSpan={5} className="empty">
-                    {"Nenhum " + titulo + " nesta situação."}
-                  </td>
-                </tr>
-              )
-            ) : null}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }

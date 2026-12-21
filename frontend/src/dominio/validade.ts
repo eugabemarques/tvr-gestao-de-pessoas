@@ -58,6 +58,61 @@ function gruposExame(courses: Curso[], T: number, filtro: (c: Curso) => boolean)
 export const gruposAso = (courses: Curso[], T: number) => gruposExame(courses, T, isAso);
 export const gruposNoruegues = (courses: Curso[], T: number) => gruposExame(courses, T, isNoruegues);
 
+export type ChaveFaixaBloco = "bad" | "w60" | "w90" | "warn" | "ok";
+export interface FaixaBloco {
+  k: ChaveFaixaBloco;
+  rotulo: string;
+  itens: Curso[];
+}
+/** Um bloco da tela Cursos: um curso (ou o ASO, ou o Norueguês) com quem está em cada faixa de validade. */
+export interface BlocoCurso {
+  nome: string;
+  tipo: "c" | "a" | "n";
+  total: number;
+  faixas: FaixaBloco[];
+}
+
+/**
+ * Blocos da tela Cursos: um por curso, com as faixas de validade (cursos: vencido, até 90 dias, em dia;
+ * ASO e Norueguês: vencido, até 60, 61 a 90, em dia). Ordem: ASO, Norueguês e os cursos em ordem alfabética.
+ * Cada faixa vem da validade mais próxima para a mais distante.
+ */
+export function blocosCursos(courses: Curso[], T: number): BlocoCurso[] {
+  const porCurso = new Map<string, Curso[]>();
+  for (const c of courses) {
+    const nome = isAso(c) ? "ASO" : isNoruegues(c) ? NORUEGUES : c.name;
+    const l = porCurso.get(nome);
+    if (l) l.push(c);
+    else porCurso.set(nome, [c]);
+  }
+  const ordem = (n: string) => (n === "ASO" ? 0 : n === NORUEGUES ? 1 : 2);
+  const porValidade = (l: Curso[]) => l.sort((a, b) => a.valid - b.valid);
+  return [...porCurso]
+    .sort(([a], [b]) => ordem(a) - ordem(b) || a.localeCompare(b, "pt-BR"))
+    .map(([nome, l]) => {
+      const tipo = nome === "ASO" ? "a" : nome === NORUEGUES ? "n" : "c";
+      let faixas: FaixaBloco[];
+      if (tipo === "c") {
+        const g = gruposCursos(l, T);
+        faixas = [
+          { k: "bad", rotulo: "Vencidos", itens: g.bad },
+          { k: "warn", rotulo: "Vencem em até 90 dias", itens: g.warn },
+          { k: "ok", rotulo: "Em dia", itens: g.ok },
+        ];
+      } else {
+        const g = gruposExame(l, T, () => true);
+        faixas = [
+          { k: "bad", rotulo: "Vencidos", itens: g.bad },
+          { k: "w60", rotulo: "Vencem em até 60 dias", itens: g.w60 },
+          { k: "w90", rotulo: "Vencem entre 61 e 90 dias", itens: g.w90 },
+          { k: "ok", rotulo: "Em dia", itens: g.ok },
+        ];
+      }
+      faixas.forEach((f) => porValidade(f.itens));
+      return { nome, tipo, total: l.length, faixas };
+    });
+}
+
 /** Mesmo dia, `anos` depois (29/02 vira 28/02, sem passar do prazo). */
 export function somaAnos(dia0: number, anos: number): number {
   const d = new Date(dia0 * 864e5),

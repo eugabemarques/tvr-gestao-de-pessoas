@@ -171,3 +171,28 @@ describe("Painel sem cobrar cursos de inativos", () => {
     expect(S.courses.length).toBe(4);
   });
 });
+
+describe("blocos da tela Cursos", () => {
+  it("um bloco por curso, ASO e Norueguês primeiro, faixas pela validade", async () => {
+    const { blocosCursos, NORUEGUES } = await import("../validade");
+    const hoje = 20000;
+    const l = [
+      { pid: 1, name: "NR 35", valid: hoje + 200 },
+      { pid: 2, name: "NR 35", valid: hoje - 10 },
+      { pid: 3, name: "NR 35", valid: hoje - 40 },
+      { pid: 1, name: "CBSP", valid: hoje + 30 },
+      { pid: 1, name: "ASO", valid: hoje + 70 },
+      { pid: 2, name: "ASO periódico", valid: hoje + 10 },
+      { pid: 1, name: NORUEGUES, valid: hoje + 500 },
+    ];
+    const b = blocosCursos(l, hoje);
+    expect(b.map((x) => x.nome)).toEqual(["ASO", NORUEGUES, "CBSP", "NR 35"]);
+    expect(b.map((x) => x.tipo)).toEqual(["a", "n", "c", "c"]);
+    const aso = b[0];
+    expect(aso.total).toBe(2);
+    expect(aso.faixas.map((f) => [f.k, f.itens.length])).toEqual([["bad", 0], ["w60", 1], ["w90", 1], ["ok", 0]]);
+    const nr = b[3];
+    expect(nr.faixas.map((f) => [f.k, f.itens.length])).toEqual([["bad", 2], ["warn", 0], ["ok", 1]]);
+    expect(nr.faixas[0].itens.map((c) => c.pid)).toEqual([3, 2]);
+  });
+});
