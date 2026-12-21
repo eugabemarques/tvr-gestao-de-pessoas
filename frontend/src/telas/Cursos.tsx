@@ -123,11 +123,6 @@ function Bloco({ b }: { b: BlocoCurso }) {
       </div>
       <div className="cbcorpo">
         <div className="cbleg" role="group" aria-label={"Situação de " + b.nome}>
-          <div className="cbcab" aria-hidden="true">
-            <span />
-            <span>Situação</span>
-            <span>Colab.</span>
-          </div>
           {b.faixas.map((f, i) => (
             <button
               key={f.k}
