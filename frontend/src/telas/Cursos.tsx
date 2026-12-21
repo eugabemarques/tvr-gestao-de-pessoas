@@ -169,40 +169,28 @@ function Bloco({ b }: { b: BlocoCurso }) {
 export function Cursos({ oculto }: { oculto: boolean }) {
   const S = useEstado();
   const { abrirCurso } = useAcoes();
-  const [busca, setBusca] = useState("");
-  const todos = blocosCursos(S.courses, T);
-  const q = busca.trim().toLowerCase();
-  const blocos = q ? todos.filter((b) => b.nome.toLowerCase().includes(q) || (b.tipo === "n" && "noruegues norueguês".includes(q))) : todos;
+  const blocos = blocosCursos(S.courses, T);
 
   return (
     <>
-      <section className="panel" aria-labelledby="t-cu" hidden={oculto}>
-        <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <h2 id="t-cu" style={{ margin: 0 }}>
-            Cursos por validade
-          </h2>
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <button type="button" id="novocur" onClick={() => abrirCurso(null, "c")}>
-              Novo curso
-            </button>
-            <button type="button" className="ghost" id="novoas" onClick={() => abrirCurso(null, "a")}>
-              Novo ASO
-            </button>
-            <button type="button" className="ghost" id="novono" title={NORUEGUES} onClick={() => abrirCurso(null, "n")}>
-              Novo Norueguês
-            </button>
-          </div>
+      <section className="panel cbtopo-pag" aria-label="Incluir curso ou exame" hidden={oculto}>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button type="button" id="novocur" onClick={() => abrirCurso(null, "c")}>
+            Novo curso
+          </button>
+          <button type="button" className="ghost" id="novoas" onClick={() => abrirCurso(null, "a")}>
+            Novo ASO
+          </button>
+          <button type="button" className="ghost" id="novono" title={NORUEGUES} onClick={() => abrirCurso(null, "n")}>
+            Novo Norueguês
+          </button>
         </div>
-        <input className="cbbusca" id="cbusca" type="search" aria-label="Buscar curso" placeholder="Buscar curso" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <p className="mute" style={{ margin: 0 }}>
-          Clique numa situação (ou no gráfico) para ver os colaboradores.
-        </p>
       </section>
       <div className="cblocos" id="cblocos" hidden={oculto}>
         {blocos.length ? (
           blocos.map((b) => <Bloco key={b.nome} b={b} />)
         ) : (
-          <p className="panel empty">{todos.length ? "Nenhum curso encontrado." : "Nenhum curso cadastrado."}</p>
+          <p className="panel empty">Nenhum curso cadastrado.</p>
         )}
       </div>
     </>
