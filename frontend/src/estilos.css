@@ -266,7 +266,7 @@ header h1,.vt,.panel>h2,.panel h2[id],.boat h3{color:var(--brand)}
 .fnav button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);filter:none}
 .fnav button[aria-current="true"]{background:var(--sea);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--sea) 35%,transparent)}
 .fnav svg{width:18px;height:18px;flex:none}
-#cremover{margin-top:auto}
+.facoes{margin-top:auto;display:flex;justify-content:center;gap:6px;width:100%}.facoes button{padding:7px 10px;font-size:12px;white-space:nowrap}.facoes[hidden]{display:none}
 .fmain{display:flex;flex-direction:column;min-height:0;min-width:0}
 .fbody{flex:1;overflow:auto;padding:28px 30px 12px}
 .fh{font-size:22px;margin:0 0 4px;color:var(--brand)}
@@ -314,7 +314,7 @@ header h1,.vt,.panel>h2,.panel h2[id],.boat h3{color:var(--brand)}
 .fbtn svg{width:20px;height:20px}
 .fx{background:#ff3b30;box-shadow:0 4px 12px rgba(255,59,48,.3)}
 .fok{background:var(--sea);box-shadow:0 4px 12px color-mix(in srgb,var(--sea) 35%,transparent)}
-@media(max-width:760px){.ficha{width:calc(100% - 16px);height:calc(100% - 16px)}.fwrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.fside{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;padding:12px;border-right:0;border-bottom:1px solid var(--line);gap:10px;text-align:left}.favatar{width:44px;height:44px;font-size:17px;margin:0}.favatar svg{width:22px;height:22px}.fsub{display:none}.fnav{flex-direction:row;overflow-x:auto}.fnav button{width:auto;white-space:nowrap;padding:8px 10px}#cremover{margin:0}.fgrid{grid-template-columns:1fr}.fbody{padding:18px 16px}.ffoot{padding:12px 16px}}
+@media(max-width:760px){.ficha{width:calc(100% - 16px);height:calc(100% - 16px)}.fwrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.fside{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;padding:12px;border-right:0;border-bottom:1px solid var(--line);gap:10px;text-align:left}.favatar{width:44px;height:44px;font-size:17px;margin:0}.favatar svg{width:22px;height:22px}.fsub{display:none}.fnav{flex-direction:row;overflow-x:auto}.fnav button{width:auto;white-space:nowrap;padding:8px 10px}.facoes{margin:0}.fgrid{grid-template-columns:1fr}.fbody{padding:18px 16px}.ffoot{padding:12px 16px}}
 /* cursos na ficha */
 .fcacts{flex-wrap:wrap;margin-bottom:6px}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) 170px 150px 128px;gap:4px 14px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}

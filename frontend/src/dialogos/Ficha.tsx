@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Chip, Dialogo } from "../componentes/Comuns";
 import { IcAncora, IcClipe, IcDados, IcFechar, IcLapis, IcLivro, IcLixeira, IcOk, IcPasta, IcPessoa, IcVacina } from "../componentes/Icones";
-import { cursosPreenchidos, formDe, pendenciasColab, removerColab, salvarColab, validarColab, validarCursosFicha, type FormColab } from "../dominio/cadastros";
+import { alternarInativo, cursosPreenchidos, formDe, pendenciasColab, removerColab, salvarColab, validarColab, validarCursosFicha, type FormColab } from "../dominio/cadastros";
 import { DATA_MAX, diaIso, diaOuNulo, fmt, toDay } from "../dominio/datas";
 import { projetosDoSetor } from "../dominio/projetos";
 import { extrairDoDocumento, faltamPrincipais, juntarLeituras, leituraDaIA, ROTULO_LIDO, tipoLeitura, type CampoLido, type Leitura } from "../dominio/leitura";
@@ -748,6 +748,13 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     aoFechar();
     toast("Colaborador removido.");
   };
+  // Inativo: do quadro, mas fora de projeto embarcado; os cursos saem do Painel e continuam em Cursos.
+  const inativo = !!(cedit && S.people.find((p) => p.id === cedit)?.inativo);
+  const alternar = () => {
+    if (!cedit) return;
+    const r = loja.mutar((E) => alternarInativo(E, cedit));
+    if (r) toast(unesc(r.name) + (r.inativo ? " inativado. Os cursos continuam em Cursos, sem cobrança no Painel." : " reativado."));
+  };
 
   const ini = iniciais(f.nome);
   const nb = (k: SecaoFicha) => {
@@ -777,6 +784,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
         <p className="mute fsub" id="cavsub">
           {[st?.nome, f.cargo.trim()].filter(Boolean).join(" · ") || (cedit ? "" : "Novo cadastro")}
         </p>
+        {inativo ? <Chip k="off">Inativo</Chip> : null}
         <nav className="fnav" aria-label="Seções da ficha">
           {navBtn("dados", <IcDados />, "Dados pessoais")}
           {navBtn("cursos", <IcLivro />, "Cursos")}
@@ -789,9 +797,20 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           <input type="checkbox" checked={leituraAuto} onChange={(e) => mudarLeituraAuto(e.target.checked)} />
           <span>Leitura automática de documentos</span>
         </label>
-        <button className="ghost" id="cremover" type="button" hidden={!cedit || !perfil.admin} onClick={remover}>
-          {confirmar ? "Confirmar remoção" : "Remover colaborador"}
-        </button>
+        <div className="facoes" hidden={!cedit}>
+          <button
+            className="ghost"
+            id="cinativo"
+            type="button"
+            title={inativo ? "Reativar: os cursos voltam a ser cobrados no Painel" : "Inativar: fora dos projetos embarcados; os cursos deixam de ser cobrados no Painel e continuam em Cursos"}
+            onClick={alternar}
+          >
+            {inativo ? "Reativar" : "Inativar"}
+          </button>
+          <button className="ghost" id="cremover" type="button" hidden={!perfil.admin} onClick={remover}>
+            {confirmar ? "Confirmar remoção" : "Remover colaborador"}
+          </button>
+        </div>
       </aside>
       <div className="fmain">
         <div className="fbody" id="fbody" ref={corpo}>
