@@ -9,13 +9,13 @@ import { ANOS_NORUEGUES, blocosCursos, estadoQualquer, isAso, isNoruegues, NORUE
 import type { Curso } from "../dominio/tipos";
 import { T, useEstado } from "../loja";
 
-/** Cores de situação do sistema; "61 a 90 dias" é o amarelo mais claro, para separar de "até 60 dias". */
+/** Cores vivas do gráfico, iguais nos modos claro e escuro; "61 a 90 dias" é o amarelo mais claro, para separar de "até 60 dias". */
 const COR: Record<ChaveFaixaBloco, string> = {
-  bad: "var(--bad)",
-  w60: "var(--warn)",
-  warn: "var(--warn)",
-  w90: "color-mix(in srgb, var(--warn) 50%, var(--panel))",
-  ok: "var(--ok)",
+  bad: "var(--g-bad)",
+  w60: "var(--g-warn)",
+  warn: "var(--g-warn)",
+  w90: "color-mix(in srgb, var(--g-warn) 50%, var(--panel))",
+  ok: "var(--g-ok)",
 };
 
 function LinhaCurso({ c }: { c: Curso }) {

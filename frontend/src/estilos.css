@@ -155,6 +155,7 @@ body.col #side .tabs button.sub{padding-left:18px}
 .gcols.g4{grid-template-columns:repeat(4,1fr)}
 /* Tela Cursos: um bloco por curso, legenda à esquerda e gráfico circular à direita */
 .cbtopo-pag{padding:14px 18px}
+:root{--g-bad:#f07b7b;--g-warn:#f0b955;--g-ok:#5fcf93}
 .cblocos{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px;margin-bottom:16px;align-items:start}
 .cblocos[hidden]{display:none}
 .cbloco{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;min-width:0}
