@@ -155,10 +155,10 @@ body.col #side .tabs button.sub{padding-left:18px}
 .gcols.g4{grid-template-columns:repeat(4,1fr)}
 /* Tela Cursos: um bloco por curso, legenda à esquerda e gráfico circular à direita */
 .cbtopo-pag{padding:14px 18px}
-:root{--g-bad:#f07b7b;--g-warn:#f0b955;--g-ok:#5fcf93}
+:root{--g-bad:#ff3b30;--g-warn:#ff9f0a;--g-amarelo:#ffd60a;--g-ok:#30d158}
 .cblocos{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px;margin-bottom:16px;align-items:start}
 .cblocos[hidden]{display:none}
-.cbloco{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;min-width:0}
+.cbloco{border-radius:20px;padding:20px 22px;min-width:0}
 .cbtopo{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .cbtopo h3{margin:0;font-size:17px}
 .cbcorpo{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:20px;align-items:center}

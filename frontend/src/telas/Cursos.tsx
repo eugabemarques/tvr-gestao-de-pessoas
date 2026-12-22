@@ -9,12 +9,12 @@ import { ANOS_NORUEGUES, blocosCursos, estadoQualquer, isAso, isNoruegues, NORUE
 import type { Curso } from "../dominio/tipos";
 import { T, useEstado } from "../loja";
 
-/** Cores vivas do gráfico, iguais nos modos claro e escuro; "61 a 90 dias" é o amarelo mais claro, para separar de "até 60 dias". */
+/** Cores vivas do gráfico (cores de sistema do macOS), iguais nos modos claro e escuro; "61 a 90 dias" é amarelo, para separar do laranja de "até 60 dias". */
 const COR: Record<ChaveFaixaBloco, string> = {
   bad: "var(--g-bad)",
   w60: "var(--g-warn)",
   warn: "var(--g-warn)",
-  w90: "color-mix(in srgb, var(--g-warn) 50%, var(--panel))",
+  w90: "var(--g-amarelo)",
   ok: "var(--g-ok)",
 };
 
@@ -116,7 +116,7 @@ function Bloco({ b }: { b: BlocoCurso }) {
   const fsel = sel ? b.faixas.find((f) => f.k === sel) : undefined;
   const id = "cb-" + b.nome.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   return (
-    <section className={"cbloco" + (fsel ? " aberto" : "")} aria-labelledby={id}>
+    <section className={"glass cbloco" + (fsel ? " aberto" : "")} aria-labelledby={id}>
       <div className="cbtopo">
         <h3 id={id}>{b.nome}</h3>
         {b.tipo === "n" ? <span className="mute">{"Exame médico offshore, válido por " + ANOS_NORUEGUES + " anos"}</span> : null}
