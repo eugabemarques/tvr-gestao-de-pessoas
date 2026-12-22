@@ -447,18 +447,19 @@ body.col .ctlpop{left:calc(100% + 10px);right:auto;bottom:8px;width:240px}
 /* ===================== Liquid Glass (macOS 27) =====================
    Material de vidro único para todo o sistema: só o vidro, como no macOS 27 — tom translúcido
    (segue o ajuste de Transparência, --ga) e desfoque com saturação do que está atrás.
-   Sem sombra e sem borda: só um fio de luz por dentro da borda (--rim) e um reflexo
-   diagonal leve (--sheen), para dar profundidade. */
+   Sem sombra e sem borda: só um fio de luz por dentro da borda, em cima e embaixo (--rim),
+   e um reflexo diagonal leve nos cantos superior e inferior (--sheen), para dar profundidade
+   e mostrar até onde vai cada bloco. */
 :root{--tint:color-mix(in srgb,var(--panel) calc(var(--ga)*100%),transparent);
   --vidro:blur(30px) saturate(190%);
-  --rim:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.18);
-  --sheen:linear-gradient(140deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.08) 24%,rgba(255,255,255,0) 50%,rgba(255,255,255,.06) 100%)}
+  --rim:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18);
+  --sheen:linear-gradient(140deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.08) 24%,rgba(255,255,255,0) 50%,rgba(255,255,255,.06) 76%,rgba(255,255,255,.24) 100%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --rim:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.04);
-  --sheen:linear-gradient(140deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.03) 100%)}}
+  --rim:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.04);
+  --sheen:linear-gradient(140deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.02) 78%,rgba(255,255,255,.07) 100%)}}
 :root[data-theme="dark"]{
-  --rim:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.04);
-  --sheen:linear-gradient(140deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.03) 100%)}
+  --rim:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(255,255,255,.04);
+  --sheen:linear-gradient(140deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 50%,rgba(255,255,255,.02) 78%,rgba(255,255,255,.07) 100%)}
 
 /* superfícies: painéis, cartões, blocos, menu lateral, cabeçalho, janelas, menus suspensos */
 .glass,.panel,.card,.stat,#side,header,.dlg,.bell,.tgl,.clipmenu,.ctlpop,.foot .ctlb{
