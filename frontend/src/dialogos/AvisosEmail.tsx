@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Dialogo } from "../componentes/Comuns";
 import { SETORES } from "../dominio/documentos";
 import { toast } from "../loja";
-import { obterAvisosEmail, salvarAvisosEmail, testarAvisosEmail, type ConfigAvisosEmail, type DestinatariosAvisos } from "../servidor/api";
+import { obterAvisosEmail, salvarAvisosEmail, testarAvisosEmail, type ConfigAvisosEmail, type DestinatariosAvisos, type PreviaAvisos } from "../servidor/api";
 
 const TODOS = "_todos";
 
@@ -18,6 +18,44 @@ function paraTexto(d: DestinatariosAvisos): Record<string, string> {
   const t: Record<string, string> = { [TODOS]: d.todos.join("\n") };
   for (const k of Object.keys(SETORES)) t[k] = (d.setores[k] || []).join("\n");
   return t;
+}
+
+const contarItens = (p: PreviaAvisos) => new Set(p.flatMap((m) => m.itens.map((i) => i.colaborador + "|" + i.curso + "|" + i.validade))).size;
+
+/** Tabela de prévia: para quem vai e os itens de cada e-mail. */
+function TabelaPrevia({ id, previa }: { id: string; previa: PreviaAvisos }) {
+  const n = contarItens(previa);
+  return (
+    <>
+      <p className="mute" id={id + "-resumo"}>
+        {previa.length + (previa.length === 1 ? " e-mail, " : " e-mails, ") + n + (n === 1 ? " item." : " itens.")}
+      </p>
+      <div className="scroll">
+        <table id={id}>
+          <thead>
+            <tr>
+              <th>Para</th>
+              <th>Itens</th>
+            </tr>
+          </thead>
+          <tbody>
+            {previa.map((m) => (
+              <tr key={m.para}>
+                <td>{m.para}</td>
+                <td>
+                  {m.itens.map((i, j) => (
+                    <div key={j}>
+                      <b>{i.colaborador}</b> · {i.curso} · <span className={i.situacao === "Vence hoje" ? "c-bad" : "mute"}>{i.situacao}</span>
+                    </div>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 }
 
 export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
@@ -83,14 +121,12 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
     </label>
   );
 
-  const nItens = cfg ? new Set(cfg.previa.flatMap((m) => m.itens.map((i) => i.colaborador + "|" + i.curso))).size : 0;
-
   return (
     <Dialogo aberto={aberto} aoFechar={aoFechar} rotulo="t-aem" className="panel dlg dlg-avisos">
       <h2 id="t-aem">Avisos por e-mail</h2>
       <p className="mute" style={{ marginTop: 0 }}>
-        Todo dia, a partir das {cfg?.hora ?? 10}h, cada pessoa abaixo recebe um e-mail com os cursos, ASO e Norueguês dos setores que acompanha que vencem em 90, 60,
-        30, 15 ou 7 dias, vencem no dia ou já venceram (depois de vencido, um aviso por semana até ser renovado). Sem nada nesses marcos, não sai e-mail.
+        Toda <b>segunda-feira</b>, às {cfg?.hora ?? 10}h, cada pessoa abaixo recebe o resumo semanal com os cursos, ASO e Norueguês dos setores que acompanha que já
+        venceram ou vencem nos próximos 90 dias. Nos outros dias, só sai e-mail quando algo <b>vence no dia</b>: um alerta &ldquo;Vence hoje&rdquo;, em destaque.
       </p>
       {cfg && !cfg.remetente ? (
         <p className="ferr" id="aem-desligado">
@@ -119,7 +155,7 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             <button type="button" id="aem-salvar" disabled={ocupado} onClick={() => void salvar()}>
               Salvar destinatários
             </button>
-            <button type="button" className="ghost" id="aem-teste" disabled={ocupado || !cfg.remetente} onClick={() => void teste()} title="Envia para você a lista de hoje completa">
+            <button type="button" className="ghost" id="aem-teste" disabled={ocupado || !cfg.remetente} onClick={() => void teste()} title="Envia para você o resumo semanal com os dados de hoje, de todos os setores">
               Enviar teste para mim
             </button>
             <button type="button" className="ghost" onClick={aoFechar}>
@@ -127,39 +163,25 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             </button>
           </div>
 
-          <h3 style={{ marginTop: 22 }}>Prévia de hoje ({cfg.hoje})</h3>
-          {cfg.previa.length ? (
+          <h3 style={{ marginTop: 22 }}>Hoje ({cfg.hoje})</h3>
+          {cfg.hojeSegunda ? (
+            <p className="mute">Hoje é segunda-feira: sai o resumo semanal abaixo.</p>
+          ) : cfg.previa.length ? (
             <>
-              <p className="mute" id="aem-previa-resumo">
-                {cfg.previa.length + (cfg.previa.length === 1 ? " e-mail, " : " e-mails, ") + nItens + (nItens === 1 ? " item." : " itens.")}
-              </p>
-              <div className="scroll">
-                <table id="aem-previa">
-                  <thead>
-                    <tr>
-                      <th>Para</th>
-                      <th>Itens</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cfg.previa.map((m) => (
-                      <tr key={m.para}>
-                        <td>{m.para}</td>
-                        <td>
-                          {m.itens.map((i, j) => (
-                            <div key={j}>
-                              <b>{i.colaborador}</b> · {i.curso} · <span className="mute">{i.situacao}</span>
-                            </div>
-                          ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <p className="mute">Alerta &ldquo;Vence hoje&rdquo;:</p>
+              <TabelaPrevia id="aem-previa" previa={cfg.previa} />
             </>
           ) : (
-            <p className="mute">Nenhum e-mail hoje: nada nos marcos de aviso (ou ninguém cadastrado para os setores com vencimento).</p>
+            <p className="mute" id="aem-hoje-nada">
+              Nenhum e-mail hoje: nada vence hoje.
+            </p>
+          )}
+
+          <h3 style={{ marginTop: 22 }}>Resumo semanal de segunda, {cfg.semanal}</h3>
+          {cfg.previaSemanal.length ? (
+            <TabelaPrevia id="aem-semanal" previa={cfg.previaSemanal} />
+          ) : (
+            <p className="mute">Nenhum item vencido ou vencendo em 90 dias (ou ninguém cadastrado para os setores com vencimento).</p>
           )}
 
           {cfg.envios.length ? (

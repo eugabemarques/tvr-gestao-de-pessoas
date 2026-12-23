@@ -7,24 +7,28 @@ namespace Toveri.Testes;
 
 public class AvisosEmailTests
 {
-    private const int Hoje = 20000;
+    private const int Hoje = 20000; // sexta-feira, 04/10/2024
+    private const int Segunda = Hoje + 3;
+
+    [Fact]
+    public void Resumo_semanal_na_segunda_feira()
+    {
+        Assert.False(AvisosEmail.Segunda(Hoje));
+        Assert.True(AvisosEmail.Segunda(Segunda));
+        Assert.Equal(DayOfWeek.Monday, new DateOnly(1970, 1, 1).AddDays(Segunda).DayOfWeek);
+        Assert.Equal(Segunda, AvisosEmail.ProximaSegunda(Hoje));
+        Assert.Equal(Segunda, AvisosEmail.ProximaSegunda(Segunda)); // hoje é segunda: é hoje
+    }
 
     [Theory]
+    [InlineData(91, false)]
     [InlineData(90, true)]
-    [InlineData(89, false)]
-    [InlineData(60, true)]
-    [InlineData(30, true)]
-    [InlineData(15, true)]
-    [InlineData(7, true)]
-    [InlineData(1, false)]
+    [InlineData(45, true)]
     [InlineData(0, true)]
     [InlineData(-1, true)]
-    [InlineData(-2, false)]
-    [InlineData(-8, true)]
-    [InlineData(-15, true)]
-    [InlineData(91, false)]
-    public void Marcos_90_60_30_15_7_no_dia_e_toda_semana_depois_de_vencido(int dias, bool avisa) =>
-        Assert.Equal(avisa, AvisosEmail.EmMarco(dias));
+    [InlineData(-400, true)]
+    public void Resumo_traz_vencidos_e_o_que_vence_em_ate_90_dias(int dias, bool entra) =>
+        Assert.Equal(entra, AvisosEmail.NoResumo(dias));
 
     private static JsonObject Estado() => JsonNode.Parse($$"""
         {"people":[
@@ -40,24 +44,34 @@ public class AvisosEmailTests
         """)!.AsObject();
 
     [Fact]
-    public void Itens_do_dia_so_nos_marcos_e_de_quem_ainda_esta_cadastrado()
+    public void Fora_da_segunda_so_sai_o_que_vence_hoje()
     {
         var itens = AvisosEmail.ItensDoDia(Estado(), Hoje);
-        Assert.Equal(["Bruno Fictício", "Caio Fictício", "Ana Fictícia"], itens.Select(i => i.Colaborador));
-        Assert.Equal([-1, 0, 30], itens.Select(i => i.Dias));
+        Assert.Equal(["Caio Fictício"], itens.Select(i => i.Colaborador)); // HUET vence hoje; o removido não entra
+        Assert.Equal([0], itens.Select(i => i.Dias));
+        Assert.Empty(AvisosEmail.ItensDoDia(Estado(), Hoje + 1)); // sábado sem nada vencendo: nenhum e-mail
+    }
+
+    [Fact]
+    public void Na_segunda_sai_o_resumo_com_vencidos_e_proximos_90_dias()
+    {
+        var itens = AvisosEmail.ItensDoDia(Estado(), Segunda);
+        Assert.Equal(["Bruno Fictício", "Caio Fictício", "Ana Fictícia", "Ana Fictícia"], itens.Select(i => i.Colaborador));
+        Assert.Equal([-4, -3, 26, 27], itens.Select(i => i.Dias));
         Assert.Equal("qc", itens[0].Setor);
         Assert.Equal("", itens[1].Setor);
+        Assert.Equal(itens, AvisosEmail.ItensSemana(Estado(), Segunda));
     }
 
     [Fact]
     public void Cada_destinatario_recebe_um_email_com_os_setores_que_acompanha()
     {
-        var itens = AvisosEmail.ItensDoDia(Estado(), Hoje);
+        var itens = AvisosEmail.ItensSemana(Estado(), Hoje);
         var d = new DestinatariosAvisos(["rh@x.com"], new() { ["ambiental"] = ["amb@x.com"], ["qc"] = ["qc@x.com", "amb@x.com"], ["hse"] = ["hse@x.com"] });
         var m = AvisosEmail.Montar(itens, d).ToDictionary(x => x.Para, x => x.Itens.Select(i => i.Colaborador).ToList());
         Assert.Equal(["amb@x.com", "qc@x.com", "rh@x.com"], m.Keys.Order());
-        Assert.Equal(3, m["rh@x.com"].Count); // todos os setores, inclusive quem não tem setor
-        Assert.Equal(["Bruno Fictício", "Ana Fictícia"], m["amb@x.com"]); // ambiental + qc, sem repetir
+        Assert.Equal(4, m["rh@x.com"].Count); // todos os setores, inclusive quem não tem setor
+        Assert.Equal(["Bruno Fictício", "Ana Fictícia", "Ana Fictícia"], m["amb@x.com"]); // ambiental + qc
         Assert.Equal(["Bruno Fictício"], m["qc@x.com"]);
         Assert.False(m.ContainsKey("hse@x.com")); // nada no setor hoje: não recebe e-mail
     }
@@ -71,17 +85,43 @@ public class AvisosEmailTests
     }
 
     [Fact]
-    public void Assunto_e_corpo_do_email()
+    public void Assunto_e_corpo_do_resumo_semanal()
     {
         var m = new MensagemAviso("rh@x.com", [new ItemAviso("Ana <b>", "ambiental", "CBSP", Hoje - 1, -1), new ItemAviso("Bia", "qc", "ASO", Hoje + 7, 7)]);
-        Assert.Contains("(2 itens, 1 vencido)", AvisosEmail.Assunto(m, Hoje));
-        var html = AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, "https://exemplo");
+        Assert.Equal("Resumo semanal de vencimentos - 04/10/2024 (2 itens, 1 vencido)", AvisosEmail.Assunto(m, Hoje, false));
+        var html = AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, "https://exemplo", false);
         Assert.Contains("Ana &lt;b&gt;", html); // texto escapado
         Assert.Contains("Venceu ontem", html);
-        Assert.StartsWith("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\"><p style=\"margin:0 0 8px\">Olá, segue a lista", html);
+        Assert.StartsWith("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\"><p style=\"margin:0 0 8px\">Olá, segue o resumo semanal", html);
         Assert.DoesNotContain("<h2", html); // sem título: a abertura vai direto para as tabelas
+        Assert.DoesNotContain("HOJE", html); // nada vence hoje: sem faixa vermelha
         Assert.Contains("Vence em 7 dias", html);
         Assert.Contains(">QC<", html);
+    }
+
+    [Fact]
+    public void Resumo_destaca_o_que_vence_na_propria_segunda()
+    {
+        var m = new MensagemAviso("rh@x.com", [new ItemAviso("Ana", "ambiental", "CBSP", Segunda, 0), new ItemAviso("Bia", "qc", "ASO", Segunda + 7, 7)]);
+        Assert.Equal("⚠️ Resumo semanal de vencimentos - 07/10/2024 (2 itens, 1 VENCE HOJE)", AvisosEmail.Assunto(m, Segunda, false));
+        var html = AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, null, false);
+        Assert.Contains("⚠️ 1 ITEM VENCE HOJE", html); // faixa vermelha no topo
+        Assert.Contains("⚠️ VENCE HOJE</td>", html); // e a linha destacada
+        Assert.Contains("background:#fdecea\"><td><b>Ana", html);
+    }
+
+    [Fact]
+    public void Alerta_vence_hoje_chama_atencao_no_assunto_e_no_topo()
+    {
+        var um = new MensagemAviso("rh@x.com", [new ItemAviso("Ana", "ambiental", "CBSP", Hoje, 0)]);
+        Assert.Equal("⚠️ VENCE HOJE: CBSP de Ana - 04/10/2024", AvisosEmail.Assunto(um, Hoje, true));
+        var html = AvisosEmail.Corpo(um, AvisosEmail.NomeSetor, null, true);
+        Assert.Contains("⚠️ VENCE HOJE</div>", html);
+        Assert.Contains("O item abaixo vence hoje, 04/10/2024. Providencie a renovação.", html);
+        Assert.DoesNotContain("resumo semanal", html);
+        var dois = new MensagemAviso("rh@x.com", [.. um.Itens, new ItemAviso("Bia", "qc", "ASO", Hoje, 0)]);
+        Assert.Equal("⚠️ VENCEM HOJE: 2 cursos e exames - 04/10/2024", AvisosEmail.Assunto(dois, Hoje, true));
+        Assert.Contains("Os itens abaixo vencem hoje", AvisosEmail.Corpo(dois, AvisosEmail.NomeSetor, null, true));
     }
 
     [Fact]

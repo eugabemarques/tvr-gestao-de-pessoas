@@ -189,13 +189,16 @@ public static class RotasCompartilhadas
             return Results.Json(new { configurada = LeituraIA.Configurada(cfg), gasto = LeituraIA.Gasto(c, DateTime.UtcNow) });
         });
 
-        // Avisos de vencimento por e-mail (ver AvisosEmail.cs): destinatários por setor, prévia de hoje e últimos envios.
+        // Avisos de vencimento por e-mail (ver AvisosEmail.cs): destinatários por setor, prévia do que sai hoje,
+        // prévia do próximo resumo semanal (segunda-feira) e últimos envios.
         // Só Acesso total.
         var semPermissao = Results.Json(new { erro = "Só quem tem Acesso total configura os avisos por e-mail." }, statusCode: StatusCodes.Status403Forbidden);
         api.MapGet("/avisos-email", (HttpContext ctx, AvisosEmail a) =>
         {
             if (!ctx.Usuario().Admin) return semPermissao;
             var hoje = AvisosEmail.Hoje(DateTimeOffset.UtcNow);
+            var segunda = AvisosEmail.ProximaSegunda(hoje);
+            static object Previa(List<MensagemAviso> l) => l.Select(m => new { para = m.Para, itens = m.Itens.Select(i => new { colaborador = i.Colaborador, setor = i.Setor, curso = i.Curso, validade = AvisosEmail.Data(i.Validade), situacao = AvisosEmail.Situacao(i.Dias) }) });
             return Results.Json(new
             {
                 remetente = a.Remetente,
@@ -203,7 +206,10 @@ public static class RotasCompartilhadas
                 dominio = a.Dominio,
                 destinatarios = a.LerDestinatarios(),
                 hoje = AvisosEmail.Data(hoje),
-                previa = a.PreviaDeHoje().Select(m => new { para = m.Para, itens = m.Itens.Select(i => new { colaborador = i.Colaborador, setor = i.Setor, curso = i.Curso, validade = AvisosEmail.Data(i.Validade), situacao = AvisosEmail.Situacao(i.Dias) }) }),
+                hojeSegunda = AvisosEmail.Segunda(hoje),
+                previa = Previa(a.PreviaDeHoje()),
+                semanal = AvisosEmail.Data(segunda),
+                previaSemanal = Previa(a.PreviaSemanal(segunda)),
                 envios = a.UltimosEnvios(),
             });
         });
@@ -217,17 +223,17 @@ public static class RotasCompartilhadas
             a.GravarDestinatarios(limpo, ctx.Usuario().Login);
             return Results.Json(new { destinatarios = limpo });
         });
-        // Manda para quem está usando a prévia de hoje com TODOS os itens (confere o envio sem incomodar ninguém).
+        // Manda para quem está usando o resumo semanal com os dados de hoje e TODOS os itens (confere o envio sem incomodar ninguém).
         api.MapPost("/avisos-email/teste", async (HttpContext ctx, AvisosEmail a) =>
         {
             if (!ctx.Usuario().Admin) return semPermissao;
             if (a.Remetente is null) return Results.BadRequest(new { erro = "O remetente dos avisos ainda não foi configurado no servidor." });
             var hoje = AvisosEmail.Hoje(DateTimeOffset.UtcNow);
-            var itens = a.PreviaDeHoje().SelectMany(m => m.Itens).Distinct().ToList();
+            var itens = a.ItensSemanaAgora(hoje);
             var m = new MensagemAviso(ctx.Usuario().Login, itens);
             try
             {
-                await a.Enviar(m.Para, "[Teste] " + AvisosEmail.Assunto(m, hoje), AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, a.EnderecoSistema), ctx.RequestAborted);
+                await a.Enviar(m.Para, "[Teste] " + AvisosEmail.Assunto(m, hoje, false), AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, a.EnderecoSistema, false), ctx.RequestAborted);
                 return Results.Json(new { enviado = m.Para, itens = itens.Count });
             }
             catch (Exception e) when (e is HttpRequestException or Azure.Identity.AuthenticationFailedException or Azure.Identity.CredentialUnavailableException)

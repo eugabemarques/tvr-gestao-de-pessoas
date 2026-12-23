@@ -23,10 +23,14 @@ public sealed record ItemAviso(string Colaborador, string Setor, string Curso, i
 public sealed record MensagemAviso(string Para, List<ItemAviso> Itens);
 
 /// <summary>
-/// Avisos de vencimento por e-mail (cursos/certificados, ASO e Norueguês).
-/// Todo dia, a partir da hora configurada (padrão 10h, horário de Brasília), cada destinatário recebe UM e-mail com
-/// os itens dos setores que acompanha que estão num marco: 90, 60, 30, 15 e 7 dias antes, no dia do vencimento,
-/// no dia seguinte ao vencimento e, enquanto não for renovado, uma vez por semana. Fora dos marcos, nada sai.
+/// Avisos de vencimento por e-mail (cursos/certificados, ASO e Norueguês), a partir da hora configurada
+/// (padrão 10h, horário de Brasília), um e-mail por destinatário com os itens dos setores que acompanha:
+/// <list type="bullet">
+/// <item>Toda <b>segunda-feira</b>: o resumo semanal, com tudo o que já venceu (até ser renovado) e o que vence
+/// nos próximos 90 dias. O que vence na própria segunda vem destacado como "Vence hoje".</item>
+/// <item>Nos <b>outros dias</b>: só um alerta "Vence hoje" quando algum item vence naquele dia (inclusive sábado e
+/// domingo). Sem nada vencendo no dia, nada sai.</item>
+/// </list>
 ///
 /// Envio pelo Microsoft Graph (identidade gerenciada do App Service, sem senha), a partir da caixa
 /// <c>Toveri:AvisosEmailRemetente</c>, liberada só para ela no Exchange (infra/entra/liberar-avisos-email.ps1).
@@ -35,8 +39,8 @@ public sealed record MensagemAviso(string Para, List<ItemAviso> Itens);
 /// </summary>
 public sealed class AvisosEmail : BackgroundService
 {
-    /// <summary>Dias antes do vencimento que geram aviso (0 = vence hoje).</summary>
-    public static readonly int[] Marcos = [90, 60, 30, 15, 7, 0];
+    /// <summary>O resumo semanal traz o que vence em até tantos dias (além dos vencidos).</summary>
+    public const int JanelaSemanal = 90;
 
     private static readonly TimeZoneInfo Brasilia = FusoBrasilia();
     private readonly EstadoCompartilhado _estado;
@@ -107,11 +111,31 @@ public sealed class AvisosEmail : BackgroundService
 
     /* ---------------- regra dos avisos ---------------- */
 
-    /// <summary>O item está num marco hoje? <paramref name="dias"/> = validade − hoje (negativo = vencido).</summary>
-    public static bool EmMarco(int dias) => Marcos.Contains(dias) || (dias < 0 && (-dias - 1) % 7 == 0);
+    /// <summary>O dia (dias desde 01/01/1970) é segunda-feira, dia do resumo semanal?</summary>
+    public static bool Segunda(int dia) => new DateOnly(1970, 1, 1).AddDays(dia).DayOfWeek == DayOfWeek.Monday;
 
-    /// <summary>Itens em marco hoje, de todos os colaboradores (mais urgentes primeiro).</summary>
-    public static List<ItemAviso> ItensDoDia(JsonObject? estado, int hoje)
+    /// <summary>A segunda-feira do próximo resumo (hoje, se hoje for segunda).</summary>
+    public static int ProximaSegunda(int hoje)
+    {
+        var d = hoje;
+        while (!Segunda(d)) d++;
+        return d;
+    }
+
+    /// <summary>Entra no resumo semanal? <paramref name="dias"/> = validade − hoje (negativo = vencido).</summary>
+    public static bool NoResumo(int dias) => dias <= JanelaSemanal;
+
+    /// <summary>Resumo semanal: vencidos e o que vence em até 90 dias.</summary>
+    public static List<ItemAviso> ItensSemana(JsonObject? estado, int hoje) => Itens(estado, hoje, NoResumo);
+
+    /// <summary>Alerta do dia: só o que vence hoje.</summary>
+    public static List<ItemAviso> ItensVenceHoje(JsonObject? estado, int hoje) => Itens(estado, hoje, d => d == 0);
+
+    /// <summary>O que sai hoje: na segunda, o resumo semanal; nos outros dias, só o que vence hoje.</summary>
+    public static List<ItemAviso> ItensDoDia(JsonObject? estado, int hoje) => Segunda(hoje) ? ItensSemana(estado, hoje) : ItensVenceHoje(estado, hoje);
+
+    /// <summary>Itens de todos os colaboradores que passam no filtro (mais urgentes primeiro).</summary>
+    private static List<ItemAviso> Itens(JsonObject? estado, int hoje, Func<int, bool> entra)
     {
         var pessoas = (estado?["people"] as JsonArray ?? []).OfType<JsonObject>()
             .GroupBy(p => Texto(p["id"])).ToDictionary(g => g.Key, g => g.First());
@@ -121,7 +145,7 @@ public sealed class AvisosEmail : BackgroundService
             if (!pessoas.TryGetValue(Texto(c["pid"]), out var p)) continue; // curso de colaborador removido
             if (c["valid"] is not JsonValue vv || !vv.TryGetValue(out double valid) || double.IsNaN(valid)) continue;
             var dias = (int)Math.Round(valid) - hoje;
-            if (!EmMarco(dias)) continue;
+            if (!entra(dias)) continue;
             itens.Add(new ItemAviso(Html.Desfazer(Texto(p["name"])), Texto(p["setor"]) is "null" ? "" : Texto(p["setor"]),
                 Html.Desfazer(Texto(c["name"])), (int)Math.Round(valid), dias));
         }
@@ -149,8 +173,16 @@ public sealed class AvisosEmail : BackgroundService
     public static int Hoje(DateTimeOffset agora) =>
         (int)(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(agora, Brasilia).DateTime).DayNumber - new DateOnly(1970, 1, 1).DayNumber);
 
+    /// <summary>O que sai hoje (resumo, se for segunda; senão, alerta "Vence hoje").</summary>
     public List<MensagemAviso> PreviaDeHoje() =>
         Montar(ItensDoDia(_estado.Ler().Dados as JsonObject, Hoje(DateTimeOffset.UtcNow)), LerDestinatarios());
+
+    /// <summary>Itens do resumo semanal com os dados de agora (envio de teste).</summary>
+    public List<ItemAviso> ItensSemanaAgora(int hoje) => ItensSemana(_estado.Ler().Dados as JsonObject, hoje);
+
+    /// <summary>O resumo da próxima segunda-feira, com os dados de agora.</summary>
+    public List<MensagemAviso> PreviaSemanal(int segunda) =>
+        Montar(ItensSemana(_estado.Ler().Dados as JsonObject, segunda), LerDestinatarios());
 
     /* ---------------- e-mail ---------------- */
 
@@ -165,20 +197,49 @@ public sealed class AvisosEmail : BackgroundService
         _ => "Vencido há " + -dias + " dias",
     };
 
-    public static string Assunto(MensagemAviso m, int hoje)
+    /// <summary>
+    /// Assunto. <paramref name="alerta"/> = e-mail "Vence hoje" de um dia que não é segunda; senão, o resumo semanal.
+    /// O que vence hoje vai com ⚠️ e em maiúsculas, para chamar atenção na caixa de entrada.
+    /// </summary>
+    public static string Assunto(MensagemAviso m, int hoje, bool alerta)
     {
+        if (alerta)
+            return m.Itens.Count == 1
+                ? "⚠️ VENCE HOJE: " + m.Itens[0].Curso + " de " + m.Itens[0].Colaborador + " - " + Data(hoje)
+                : "⚠️ VENCEM HOJE: " + m.Itens.Count + " cursos e exames - " + Data(hoje);
         var venc = m.Itens.Count(i => i.Dias < 0);
-        return "Vencimentos de cursos e exames - " + Data(hoje) + " (" + m.Itens.Count + (m.Itens.Count == 1 ? " item" : " itens")
-            + (venc > 0 ? ", " + venc + (venc == 1 ? " vencido" : " vencidos") : "") + ")";
+        var hj = m.Itens.Count(i => i.Dias == 0);
+        return (hj > 0 ? "⚠️ " : "") + "Resumo semanal de vencimentos - " + Data(hoje) + " (" + m.Itens.Count + (m.Itens.Count == 1 ? " item" : " itens")
+            + (venc > 0 ? ", " + venc + (venc == 1 ? " vencido" : " vencidos") : "")
+            + (hj > 0 ? ", " + hj + (hj == 1 ? " VENCE HOJE" : " VENCEM HOJE") : "") + ")";
     }
 
-    public static string Corpo(MensagemAviso m, Func<string, string> nomeSetor, string? endereco)
+    private const string Vermelho = "#b42318";
+    private const string FundoVermelho = "#fdecea";
+
+    /// <summary>Faixa vermelha no topo do e-mail para o que vence hoje.</summary>
+    private static string Faixa(string titulo, string texto) =>
+        "<div style=\"background:" + FundoVermelho + ";border-left:6px solid #d92d20;border-radius:6px;padding:12px 16px;margin:0 0 14px\">"
+        + "<div style=\"font-size:20px;font-weight:800;color:" + Vermelho + ";letter-spacing:.5px\">⚠️ " + titulo + "</div>"
+        + "<div style=\"margin-top:4px\">" + texto + "</div></div>";
+
+    public static string Corpo(MensagemAviso m, Func<string, string> nomeSetor, string? endereco, bool alerta)
     {
         static string E(string s) => WebUtility.HtmlEncode(s);
         var sb = new StringBuilder();
         sb.Append("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e2228\">");
-        // Só a abertura e as tabelas (a data e o total já vão no assunto).
-        sb.Append("<p style=\"margin:0 0 8px\">Olá, segue a lista de cursos e exames próximos do vencimento ou já vencidos.</p>");
+        var hoje = m.Itens.Where(i => i.Dias == 0).ToList();
+        if (alerta)
+            sb.Append(Faixa(hoje.Count == 1 ? "VENCE HOJE" : "VENCEM HOJE",
+                (hoje.Count == 1 ? "O item abaixo vence" : "Os itens abaixo vencem") + " hoje, " + (hoje.Count > 0 ? Data(hoje[0].Validade) : "") + ". Providencie a renovação."));
+        else
+        {
+            if (hoje.Count > 0)
+                sb.Append(Faixa((hoje.Count == 1 ? "1 ITEM VENCE" : hoje.Count + " ITENS VENCEM") + " HOJE", "Destacado" + (hoje.Count == 1 ? "" : "s") + " em vermelho na lista abaixo."));
+            // Só a abertura e as tabelas (a data e o total já vão no assunto).
+            sb.Append("<p style=\"margin:0 0 8px\">Olá, segue o resumo semanal dos cursos e exames já vencidos ou que vencem nos próximos ")
+              .Append(JanelaSemanal).Append(" dias.</p>");
+        }
         foreach (var g in m.Itens.GroupBy(i => i.Setor).OrderBy(g => nomeSetor(g.Key)))
         {
             sb.Append("<h3 style=\"color:#104a8c;margin:18px 0 6px\">").Append(E(nomeSetor(g.Key) is { Length: > 0 } n ? n : "Sem setor")).Append("</h3>");
@@ -186,10 +247,11 @@ public sealed class AvisosEmail : BackgroundService
             sb.Append("<tr style=\"background:#104a8c;color:#fff;text-align:left\"><th>Colaborador</th><th>Curso / exame</th><th>Validade</th><th>Situação</th></tr>");
             foreach (var i in g)
             {
-                var cor = i.Dias < 0 ? "#b42318" : i.Dias <= 30 ? "#b06800" : "#1e2228";
-                sb.Append("<tr style=\"border-bottom:1px solid #e1e4e9\"><td><b>").Append(E(i.Colaborador)).Append("</b></td><td>").Append(E(i.Curso))
-                  .Append("</td><td>").Append(Data(i.Validade)).Append("</td><td style=\"color:").Append(cor).Append(";font-weight:600\">")
-                  .Append(Situacao(i.Dias)).Append("</td></tr>");
+                var cor = i.Dias <= 0 ? Vermelho : i.Dias <= 30 ? "#b06800" : "#1e2228";
+                var vh = i.Dias == 0; // vence hoje: linha com fundo vermelho e situação em maiúsculas
+                sb.Append("<tr style=\"border-bottom:1px solid #e1e4e9").Append(vh ? ";background:" + FundoVermelho : "").Append("\"><td><b>").Append(E(i.Colaborador))
+                  .Append("</b></td><td>").Append(E(i.Curso)).Append("</td><td>").Append(Data(i.Validade)).Append("</td><td style=\"color:").Append(cor)
+                  .Append(vh ? ";font-weight:800\">⚠️ VENCE HOJE" : ";font-weight:600\">" + Situacao(i.Dias)).Append("</td></tr>");
             }
             sb.Append("</table>");
         }
@@ -244,7 +306,8 @@ public sealed class AvisosEmail : BackgroundService
         }
     }
 
-    /// <summary>A partir da hora configurada, envia os e-mails do dia que ainda não saíram (até 5 tentativas cada).</summary>
+    /// <summary>A partir da hora configurada, envia os e-mails do dia que ainda não saíram (até 5 tentativas cada):
+    /// na segunda, o resumo semanal; nos outros dias, o alerta "Vence hoje" (só se algo vencer no dia).</summary>
     public async Task<int> EnviarDoDia(DateTimeOffset agora, CancellationToken parar)
     {
         if (Remetente is null || TimeZoneInfo.ConvertTime(agora, Brasilia).Hour < Hora) return 0;
@@ -260,7 +323,8 @@ public sealed class AvisosEmail : BackgroundService
                 if (situacao == "enviado" || tentativas >= 5) continue;
                 try
                 {
-                    await Enviar(m.Para, Assunto(m, hoje), Corpo(m, NomeSetor, EnderecoSistema), parar);
+                    var alerta = !Segunda(hoje);
+                    await Enviar(m.Para, Assunto(m, hoje, alerta), Corpo(m, NomeSetor, EnderecoSistema, alerta), parar);
                     Registrar(dia, m.Para, m.Itens.Count, "enviado", null);
                     enviados++;
                 }

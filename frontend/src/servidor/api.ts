@@ -134,6 +134,7 @@ export interface DestinatariosAvisos {
   todos: string[];
   setores: Record<string, string[]>;
 }
+export type PreviaAvisos = { para: string; itens: { colaborador: string; setor: string; curso: string; validade: string; situacao: string }[] }[];
 export interface ConfigAvisosEmail {
   /** Caixa que envia; null = envio desligado no servidor (só prévia). */
   remetente: string | null;
@@ -141,7 +142,13 @@ export interface ConfigAvisosEmail {
   dominio: string;
   destinatarios: DestinatariosAvisos;
   hoje: string;
-  previa: { para: string; itens: { colaborador: string; setor: string; curso: string; validade: string; situacao: string }[] }[];
+  /** Hoje é segunda-feira (dia do resumo semanal)? */
+  hojeSegunda: boolean;
+  /** O que sai hoje: o resumo (segunda) ou o alerta "Vence hoje" (outros dias). */
+  previa: PreviaAvisos;
+  /** Data da próxima segunda-feira (hoje, se for segunda) e o resumo dela com os dados de agora. */
+  semanal: string;
+  previaSemanal: PreviaAvisos;
   envios: { dia: string; para: string; itens: number; situacao: string; erro: string | null }[];
 }
 export const obterAvisosEmail = () => api<ConfigAvisosEmail>("/api/avisos-email");
