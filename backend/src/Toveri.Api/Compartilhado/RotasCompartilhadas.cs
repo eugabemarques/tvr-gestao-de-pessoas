@@ -242,6 +242,17 @@ public static class RotasCompartilhadas
             }
         });
 
+        // Reserva do envio automático: manda agora o resumo semanal (dados de hoje) para todos os destinatários.
+        api.MapPost("/avisos-email/enviar-agora", async (HttpContext ctx, AvisosEmail a) =>
+        {
+            if (!ctx.Usuario().Admin) return semPermissao;
+            if (a.Remetente is null) return Results.BadRequest(new { erro = "O remetente dos avisos ainda não foi configurado no servidor." });
+            if (a.PreviaSemanal(AvisosEmail.Hoje(DateTimeOffset.UtcNow)).Count == 0)
+                return Results.BadRequest(new { erro = "Nada para enviar: nenhum curso vencido ou vencendo em 90 dias (ou ninguém cadastrado para os setores com vencimento)." });
+            var (enviados, falhas, itens) = await a.EnviarResumoAgora(ctx.Usuario().Login, DateTimeOffset.UtcNow, ctx.RequestAborted);
+            return Results.Json(new { enviados, itens, falhas = falhas.Select(f => new { para = f.Para, erro = f.Erro }) });
+        });
+
         api.MapGet("/arquivos/{fid}", (string fid, HttpContext ctx, EstadoCompartilhado e) =>
         {
             var a = e.Arquivo(fid);

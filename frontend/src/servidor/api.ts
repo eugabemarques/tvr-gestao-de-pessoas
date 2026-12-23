@@ -154,3 +154,6 @@ export interface ConfigAvisosEmail {
 export const obterAvisosEmail = () => api<ConfigAvisosEmail>("/api/avisos-email");
 export const salvarAvisosEmail = (d: DestinatariosAvisos) => api<{ destinatarios: DestinatariosAvisos }>("/api/avisos-email", { method: "PUT", body: d });
 export const testarAvisosEmail = () => api<{ enviado: string; itens: number }>("/api/avisos-email/teste", { method: "POST" });
+/** Reserva do envio automático: manda agora o resumo semanal para todos os destinatários. */
+export const enviarAvisosAgora = () =>
+  api<{ enviados: number; itens: number; falhas: { para: string; erro: string }[] }>("/api/avisos-email/enviar-agora", { method: "POST" });

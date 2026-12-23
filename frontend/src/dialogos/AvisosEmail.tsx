@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Dialogo } from "../componentes/Comuns";
 import { SETORES } from "../dominio/documentos";
 import { toast } from "../loja";
-import { obterAvisosEmail, salvarAvisosEmail, testarAvisosEmail, type ConfigAvisosEmail, type DestinatariosAvisos, type PreviaAvisos } from "../servidor/api";
+import { enviarAvisosAgora, obterAvisosEmail, salvarAvisosEmail, testarAvisosEmail, type ConfigAvisosEmail, type DestinatariosAvisos, type PreviaAvisos } from "../servidor/api";
 
 const TODOS = "_todos";
 
@@ -63,6 +63,7 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
   const [texto, setTexto] = useState<Record<string, string>>({});
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [confirmarEnvio, setConfirmarEnvio] = useState(false);
 
   const carregar = async () => {
     try {
@@ -76,6 +77,7 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
   };
   useEffect(() => {
     if (aberto) void carregar();
+    setConfirmarEnvio(false);
   }, [aberto]);
 
   const salvar = async () => {
@@ -101,6 +103,27 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
       await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível enviar o teste.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // Reserva do envio automático: 1º clique pede confirmação; o 2º manda o resumo para todos os destinatários.
+  const enviarAgora = async () => {
+    if (!confirmarEnvio) {
+      setConfirmarEnvio(true);
+      return;
+    }
+    setConfirmarEnvio(false);
+    setOcupado(true);
+    try {
+      const r = await enviarAvisosAgora();
+      if (r.falhas.length) setErro("Não enviado para: " + r.falhas.map((f) => f.para + " (" + f.erro + ")").join("; "));
+      else setErro("");
+      toast("Resumo enviado para " + r.enviados + (r.enviados === 1 ? " pessoa" : " pessoas") + " (" + r.itens + (r.itens === 1 ? " item)." : " itens)."));
+      await carregar();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível enviar.");
     } finally {
       setOcupado(false);
     }
@@ -159,10 +182,26 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             <button type="button" className="ghost" id="aem-teste" disabled={ocupado || !cfg.remetente} onClick={() => void teste()} title="Envia para você o resumo semanal com os dados de hoje, de todos os setores">
               Enviar teste para mim
             </button>
+            <button
+              type="button"
+              className={confirmarEnvio ? undefined : "ghost"}
+              id="aem-agora"
+              disabled={ocupado || !cfg.remetente}
+              onClick={() => void enviarAgora()}
+              title="Se o envio automático falhar: manda agora o resumo semanal, com os dados de hoje, para todos os destinatários"
+            >
+              {confirmarEnvio ? "Confirmar envio para todos" : "Enviar resumo agora para todos"}
+            </button>
             <button type="button" className="ghost" onClick={aoFechar}>
               Fechar
             </button>
           </div>
+          {confirmarEnvio ? (
+            <p className="mute" id="aem-agora-aviso">
+              Vai mandar agora o resumo semanal (vencidos e o que vence em 90 dias) para todos os destinatários cadastrados. Quem receber não recebe de novo o
+              automático de hoje. Clique de novo para confirmar.
+            </p>
+          ) : null}
 
           <h3 style={{ marginTop: 22 }}>Hoje ({cfg.hoje})</h3>
           {cfg.hojeSegunda ? (
@@ -204,7 +243,7 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
                         <td>{e.dia}</td>
                         <td>{e.para}</td>
                         <td>{e.itens}</td>
-                        <td>{e.situacao === "enviado" ? "Enviado" : "Erro" + (e.erro ? ": " + e.erro : "")}</td>
+                        <td>{e.situacao === "enviado" ? "Enviado" : e.situacao === "manual" ? "Enviado pelo botão" : "Erro" + (e.erro ? ": " + e.erro : "")}</td>
                       </tr>
                     ))}
                   </tbody>

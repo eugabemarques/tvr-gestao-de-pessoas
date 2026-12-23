@@ -160,6 +160,7 @@ Os prazos de 60 e 90 dias são configuráveis.
   - Antes eram marcos (90, 60, 30, 15 e 7 dias, no dia, no dia seguinte e semanal depois de vencido), enviados em qualquer dia.
 - No máximo um e-mail por destinatário por dia, com os itens dos setores que ele acompanha; quem está em "Todos os setores" recebe tudo, inclusive colaboradores sem setor. Um setor sem ninguém cadastrado (nem em "Todos os setores") não gera e-mail.
 - Os inativos continuam nos e-mails (no Painel, não).
+- **"Enviar resumo agora para todos"** (Acesso total, pede um segundo clique para confirmar): reserva para quando o envio automático falhar. Manda na hora o resumo semanal, com os dados de hoje, para todos os destinatários (cada um com os setores que acompanha). Fica registrado como "Enviado pelo botão" e na auditoria; quem recebeu não recebe de novo o automático do mesmo dia (o resumo já traz tudo o que o alerta traria).
 - "Enviar teste para mim" manda o resumo semanal com os dados de hoje e os itens de todos os setores, mesmo os sem destinatário. A tela mostra a prévia de hoje e a do próximo resumo de segunda.
 - Destinatários só do domínio da empresa; quem altera a lista fica na auditoria. Cada envio fica registrado (até 5 tentativas no dia se o Microsoft 365 recusar).
 

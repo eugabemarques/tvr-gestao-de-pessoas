@@ -357,7 +357,7 @@ public sealed class AvisosEmail : BackgroundService
             foreach (var m in Montar(ItensDoDia(_estado.Ler().Dados as JsonObject, hoje), LerDestinatarios()))
             {
                 var (situacao, tentativas) = Registro(dia, m.Para);
-                if (situacao == "enviado" || tentativas >= 5) continue;
+                if (situacao is "enviado" or "manual" || tentativas >= 5) continue; // "manual": já recebeu o resumo pelo botão hoje
                 try
                 {
                     var alerta = !Segunda(hoje);
@@ -372,6 +372,46 @@ public sealed class AvisosEmail : BackgroundService
                 }
             }
             return enviados;
+        }
+        finally { _trava.Release(); }
+    }
+
+    /// <summary>
+    /// Botão "Enviar resumo agora para todos" (reserva, se o envio automático falhar): manda na hora o resumo semanal,
+    /// com os dados de agora, para todos os destinatários, cada um com os setores que acompanha. Fica registrado como
+    /// "manual" (e na auditoria); quem recebeu não recebe de novo o automático do mesmo dia, porque o resumo já
+    /// traz tudo o que o alerta traria.
+    /// </summary>
+    public async Task<(int Enviados, List<(string Para, string Erro)> Falhas, int Itens)> EnviarResumoAgora(string usuario, DateTimeOffset agora, CancellationToken parar)
+    {
+        if (Remetente is null) throw new InvalidOperationException("O remetente dos avisos ainda não foi configurado no servidor.");
+        await _trava.WaitAsync(parar);
+        try
+        {
+            var hoje = Hoje(agora);
+            var dia = Data(hoje);
+            var itens = ItensSemana(_estado.Ler().Dados as JsonObject, hoje);
+            var msgs = Montar(itens, LerDestinatarios());
+            var enviados = 0;
+            var falhas = new List<(string, string)>();
+            foreach (var m in msgs)
+            {
+                try
+                {
+                    await Enviar(m.Para, Assunto(m, hoje, false), Corpo(m, NomeSetor, EnderecoSistema, false), parar);
+                    Registrar(dia, m.Para, m.Itens.Count, "manual", null);
+                    enviados++;
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    falhas.Add((m.Para, Encurtar(e.Message)));
+                }
+            }
+            _estado.Auditar(usuario, "enviou o resumo de vencimentos manualmente", new JsonObject
+            {
+                ["enviados"] = enviados, ["falhas"] = falhas.Count, ["itens"] = msgs.SelectMany(m => m.Itens).Distinct().Count(),
+            });
+            return (enviados, falhas, msgs.SelectMany(m => m.Itens).Distinct().Count());
         }
         finally { _trava.Release(); }
     }
