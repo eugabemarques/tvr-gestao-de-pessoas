@@ -20,6 +20,10 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<EnvioSharePoint>()
 // Avisos de vencimento por e-mail, uma vez por dia (ver Compartilhado/AvisosEmail.cs).
 builder.Services.AddSingleton<AvisosEmail>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AvisosEmail>());
+// Comunicados do Portal TOVERI (tela Comunicados + rotas /api/portal), ver Compartilhado/RotasComunicados.cs.
+builder.Services.AddSingleton<Comunicados>();
+builder.Services.AddSingleton<IdentidadePortal>();
+builder.AddPortalCors();
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 25 * 1024 * 1024);
 
 // Login igual ao do Portal de Projetos: "Entrar com Microsoft" + lista de e-mails liberados.
@@ -36,6 +40,7 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseHttpsRedirection();
+app.UseCors();
 app.UseAuthentication();
 app.UseProtecaoDaApi();
 app.MapLoginMicrosoft();
@@ -50,6 +55,7 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.MapGet("/api/saude", () => Results.Ok(new { status = "ok" }));
 app.MapRotasCompartilhadas();
+app.MapRotasComunicados();
 
 // Mesmo cálculo da tela "Registrar embarque" do protótipo.
 app.MapPost("/api/escala/simular", (SimulacaoEmbarque s) =>

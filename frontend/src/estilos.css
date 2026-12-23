@@ -496,3 +496,19 @@ select:focus-visible,input:focus-visible,textarea:focus-visible{background:color
 /* sem suporte a desfoque: superfícies opacas, sem reflexo */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .glass,.panel,.card,.stat,#side,header,.dlg,.bell,.tgl,.clipmenu,.ctlpop,.foot .ctlb,.toast{background:var(--panel)}}
+
+/* Comunicados (avisos do Portal TOVERI) */
+.com-lista{display:grid;gap:12px}
+.com-item{margin:0}.com-item.enc{opacity:.7}
+.com-item h3{margin:6px 0 2px}
+.com-tags{display:flex;gap:6px;flex-wrap:wrap}
+.com-acoes{flex-wrap:wrap;justify-content:flex-end}
+.com-texto{white-space:pre-wrap;margin:12px 0}
+.com-pe{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.com-confirma{background:var(--bad);border-color:var(--bad)}
+.com-fix{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-weight:400;align-self:center}
+.com-fix input{width:auto;margin:0;flex:none}
+#com-texto{display:block;width:100%;min-height:96px;margin-top:6px;font:inherit;resize:vertical}
+.com-dica{display:block;font-weight:400;font-size:12px;margin-top:4px}
+.com-filtro{margin:0 0 8px}
+.com-op{font-weight:400;font-size:12px}

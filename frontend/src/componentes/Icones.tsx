@@ -80,6 +80,15 @@ export const IcChat = () => (
     <path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z" />
   </Svg>
 );
+/** Megafone: Comunicados (avisos do Portal TOVERI). */
+export const IcMegafone = () => (
+  <Svg className="ic">
+    <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" />
+    <path d="M15 9a3 3 0 0 1 0 6" />
+    <path d="M18 6a7 7 0 0 1 0 12" />
+  </Svg>
+);
+
 export const IcSino = () => (
   <Svg>
     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

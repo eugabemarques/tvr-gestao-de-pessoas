@@ -79,6 +79,12 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - Destinatários por setor (Ambiental, Administrativo, Manutenção Offshore, QC, HSE, Geólogos de Poço) e um grupo **Todos os setores**; só e-mails @toveri.com.br. A tela mostra a prévia do dia, envia um teste para quem está usando e lista os últimos envios.
 - Envio pelo Microsoft 365, da caixa configurada (`Toveri__AvisosEmailRemetente`), com permissão só nela (sem senha guardada). Sem remetente configurado, nada é enviado.
 
+**Comunicados** (menu lateral; só Acesso total)
+- Cadastro dos **avisos** e **aniversários** que aparecem na área de Avisos do **Portal TOVERI**. Aviso: título, texto, categoria, fixar no topo, data e hora de publicação (em branco = agora) e data em que sai do ar (em branco = fica até ser excluído). Aniversário: nome, setor, data e se repete todo ano; título e mensagem são opcionais (há um texto padrão de parabéns).
+- Cada cartão mostra a situação (No ar, Agendado, Expirado; nos aniversários Hoje, Agendado, Já passou), quem cadastrou e quem editou por último. Os que já saíram do ar ficam escondidos, com a opção de mostrá-los.
+- **Quem deu ciência:** cada pessoa confirma a leitura no portal, com o próprio login Microsoft; a tela lista nome, e-mail, data e hora de cada confirmação, com **Imprimir / PDF**. Só dá para confirmar um aviso que está no ar, uma vez por pessoa. Aniversários não pedem ciência.
+- O portal lê pela rota `/api/portal/comunicados`, que aceita o token Microsoft do portal (o servidor confere a pessoa no Microsoft Graph e só aceita contas da TOVERI, sem convidados) e só responde aos endereços em `Toveri__PortalOrigens`. Cadastros, edições, exclusões e ciências ficam na auditoria.
+
 **Projetos**
 - Cadastro de projetos: nome, setor, situação (ativo ou encerrado) e observações. Só o Acesso total remove um projeto, e remover não altera os cadastros dos colaboradores (quem estava nele só passa a aparecer sem projeto); encerrar tira o projeto do Painel sem apagá-lo.
 - Cada colaborador é ligado ao seu projeto na ficha (**Dados pessoais > Projeto**, logo abaixo do Setor). A lista só mostra os projetos ativos do setor do colaborador; trocar o setor tira o projeto. Setores novos já aparecem na lista de setores do projeto.
@@ -137,6 +143,7 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Regras do RH nas telas:** usar as regras do back end (compensação, Aguardando, ASO após admissão) e permitir que o RH as ajuste, com data de início de vigência. O translado já está no calculador do back end, com o mesmo resultado das telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
+- **Comunicados:** ao publicar, criar `Toveri__PortalOrigens` com o endereço do Portal TOVERI, para o portal poder ler os avisos e registrar as ciências.
 - **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 

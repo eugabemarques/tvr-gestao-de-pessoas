@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AcoesCtx, type Acoes } from "./acoes";
 import { Toast } from "./componentes/Comuns";
-import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcLua, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino, IcSol, IcTransparencia } from "./componentes/Icones";
+import { IcBarco, IcCalendario, IcChat, IcColab, IcCursos, IcEmbarques, IcLista, IcLua, IcMegafone, IcPainel, IcProjetos, IcRelogio, IcSeta, IcSino, IcSol, IcTransparencia } from "./componentes/Icones";
 import { Avisos, BarcoDialogo, Conta, CursoDialogo, Dobra, Info, Pasta } from "./dialogos/Dialogos";
 import { Ficha } from "./dialogos/Ficha";
 import { ProjetoDialogo } from "./dialogos/ProjetoDialogo";
@@ -19,9 +19,10 @@ import { Cursos } from "./telas/Cursos";
 import { EquipeHoje, Historico, RegistrarEmbarque } from "./telas/Embarques";
 import { Painel } from "./telas/Painel";
 import { Projetos } from "./telas/Projetos";
+import { Comunicados } from "./telas/Comunicados";
 import { EmConstrucao } from "./telas/EmConstrucao";
 
-type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "projetos" | "equipe" | "barcos";
+type Tela = "painel" | "escala" | "colab" | "cursos" | "ponto" | "timesheet" | "projetos" | "equipe" | "barcos" | "comunicados";
 const TITULOS: Record<Tela, string> = {
   painel: "Painel",
   escala: "Embarques",
@@ -32,6 +33,7 @@ const TITULOS: Record<Tela, string> = {
   projetos: "Projetos",
   equipe: "Equipe hoje",
   barcos: "Barcos",
+  comunicados: "Comunicados",
 };
 
 const lerGa = (): number => {
@@ -233,6 +235,7 @@ export function App({ usuario }: { usuario: Usuario }) {
           {aba("timesheet", <IcCalendario />, "Timesheet")}
           {aba("projetos", <IcProjetos />, "Projetos")}
           {aba("barcos", <IcBarco />, "Barcos", "projetos")}
+          {usuario.admin ? aba("comunicados", <IcMegafone />, "Comunicados") : null}
         </nav>
         <div className="foot">
           <ControlesMenu
@@ -295,6 +298,7 @@ export function App({ usuario }: { usuario: Usuario }) {
         <Historico oculto={tela !== "escala"} />
         <Cursos oculto={tela !== "cursos"} />
         <Colaboradores oculto={tela !== "colab"} />
+        {usuario.admin ? <Comunicados oculto={tela !== "comunicados"} /> : null}
 
         <Dobra id={dobra} aoFechar={() => setDobra(null)} />
         <Info aberto={!!info} titulo={info?.t || ""} texto={info?.x || ""} aoFechar={() => setInfo(null)} />

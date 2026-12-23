@@ -43,11 +43,12 @@ public static class RotasCompartilhadas
     public static UsuarioToveri Usuario(this HttpContext ctx) => (UsuarioToveri)ctx.Items[ChaveUsuario]!;
 
     private static bool Publico(PathString p) =>
-        p.StartsWithSegments("/api/saude") || p.StartsWithSegments("/entrar") || p.StartsWithSegments("/auth")
+        p.StartsWithSegments("/api/saude") || p.StartsWithSegments("/api/portal") || p.StartsWithSegments("/entrar") || p.StartsWithSegments("/auth")
         || p.StartsWithSegments("/login") || p == "/logo-cor.png" || p == "/logo-branca.png";
 
     /// <summary>
-    /// Tudo exige login e acesso liberado, menos a tela de entrada e /api/saude.
+    /// Tudo exige login e acesso liberado, menos a tela de entrada, /api/saude e /api/portal (o Portal TOVERI,
+    /// que confere o token Microsoft de quem chama em cada rota: ver RotasComunicados e IdentidadePortal).
     /// Na API: 401 sem login, 403 sem acesso, e o cabeçalho X-Toveri nas escritas (proteção contra CSRF).
     /// </summary>
     public static IApplicationBuilder UseProtecaoDaApi(this IApplicationBuilder app) => app.Use(async (ctx, next) =>

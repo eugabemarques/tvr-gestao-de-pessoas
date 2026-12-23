@@ -157,3 +157,54 @@ export const testarAvisosEmail = () => api<{ enviado: string; itens: number }>("
 /** Reserva do envio automático: manda agora o resumo semanal para todos os destinatários. */
 export const enviarAvisosAgora = () =>
   api<{ enviados: number; itens: number; falhas: { para: string; erro: string }[] }>("/api/avisos-email/enviar-agora", { method: "POST" });
+
+/** Comunicados do Portal TOVERI (tela Comunicados, só Acesso total). Mesmo formato que o portal usa nos avisos. */
+export interface Comunicado {
+  id: string;
+  tipo: "aviso" | "aniversario";
+  titulo: string;
+  texto: string;
+  categoria: string;
+  fixado: boolean;
+  /** Aviso: data e hora ISO (UTC). Aniversário: só a data (aaaa-mm-dd). */
+  publicar: string;
+  /** Só a data (aaaa-mm-dd) em que o aviso sai do ar, ou "". */
+  expira: string;
+  nome: string;
+  setor: string;
+  anual: boolean;
+  autor: string;
+}
+export interface ComunicadoAdmin {
+  comunicado: Comunicado;
+  /** Aviso: "agendado", "no ar" ou "expirado". Aniversário: "hoje", "agendado" ou "passou". */
+  situacao: string;
+  ciencias: number;
+  criadoPor: string;
+  criadoEm: string;
+  atualizadoPor: string | null;
+  atualizadoEm: string | null;
+}
+export interface EntradaComunicado {
+  tipo: "aviso" | "aniversario";
+  titulo: string;
+  texto: string;
+  categoria: string;
+  fixado: boolean;
+  /** Aviso: ISO (vazio = agora). Aniversário: aaaa-mm-dd. */
+  publicar: string;
+  expira: string;
+  nome: string;
+  setor: string;
+  anual: boolean;
+}
+export interface CienciaComunicado {
+  nome: string;
+  email: string;
+  quando: string;
+}
+export const listarComunicados = () => api<{ comunicados: ComunicadoAdmin[] }>("/api/comunicados");
+export const criarComunicado = (e: EntradaComunicado) => api<{ comunicado: Comunicado }>("/api/comunicados", { method: "POST", body: e });
+export const editarComunicado = (id: string, e: EntradaComunicado) => api<{ comunicado: Comunicado }>("/api/comunicados/" + encodeURIComponent(id), { method: "PUT", body: e });
+export const excluirComunicado = (id: string) => api<{ ok: boolean }>("/api/comunicados/" + encodeURIComponent(id), { method: "DELETE" });
+export const cienciasComunicado = (id: string) => api<{ comunicado: Comunicado; ciencias: CienciaComunicado[] }>("/api/comunicados/" + encodeURIComponent(id) + "/ciencias");

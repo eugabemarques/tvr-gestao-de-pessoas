@@ -164,6 +164,14 @@ Os prazos de 60 e 90 dias são configuráveis.
 - "Enviar teste para mim" manda o resumo semanal com os dados de hoje e os itens de todos os setores, mesmo os sem destinatário. A tela mostra a prévia de hoje e a do próximo resumo de segunda.
 - Destinatários só do domínio da empresa; quem altera a lista fica na auditoria. Cada envio fica registrado (até 5 tentativas no dia se o Microsoft 365 recusar).
 
+## Comunicados do Portal TOVERI (desde 23/12/2026)
+
+- Só o **Acesso total** cadastra, edita, exclui e vê quem deu ciência (menu Comunicados).
+- **Aviso:** aparece no portal a partir da data e hora de publicação (em branco = na hora) até o fim do dia escolhido em "Sai do ar depois de" (horário de Brasília); sem essa data, fica até ser excluído. Situações: Agendado, No ar, Expirado.
+- **Aniversário:** aparece no portal só no dia (horário de Brasília); com "Repetir todo ano", em todo ano nesse dia e mês (29/02 vira 28/02 nos anos sem 29). Sem título ou mensagem, usa "Feliz aniversário, {primeiro nome}!" e um texto padrão. Situações: Hoje, Agendado, Já passou.
+- **Ciência:** cada pessoa confirma no portal, com o próprio login Microsoft da TOVERI (convidados não). Vale **uma vez por pessoa** e só enquanto o aviso está no ar; aniversários não pedem ciência. A tela mostra só quem confirmou (nome, e-mail, data e hora), não quem falta.
+- Excluir tira do portal e da lista, mas o registro e as ciências continuam no banco e na auditoria. Editar mantém as ciências já dadas.
+
 ## Avisos de embarque
 
 Aparecem para quem está embarcado, ou tem embarque começando em até 30 dias (configurável). Entram os cursos e ASO que vencem até o último dia a bordo desse embarque:
