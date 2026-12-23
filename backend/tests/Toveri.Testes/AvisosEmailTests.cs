@@ -44,12 +44,51 @@ public class AvisosEmailTests
         """)!.AsObject();
 
     [Fact]
-    public void Fora_da_segunda_so_sai_o_que_vence_hoje()
+    public void Fora_da_segunda_so_sai_o_que_vence()
     {
         var itens = AvisosEmail.ItensDoDia(Estado(), Hoje);
         Assert.Equal(["Caio Fictício"], itens.Select(i => i.Colaborador)); // HUET vence hoje; o removido não entra
         Assert.Equal([0], itens.Select(i => i.Dias));
-        Assert.Empty(AvisosEmail.ItensDoDia(Estado(), Hoje + 1)); // sábado sem nada vencendo: nenhum e-mail
+    }
+
+    private static JsonObject EstadoSemana() => JsonNode.Parse($$"""
+        {"people":[{"id":1,"name":"Ana","setor":"qc"}],
+         "courses":[
+            {"pid":1,"name":"Quinta","valid":{{Hoje - 1}}},
+            {"pid":1,"name":"Sexta","valid":{{Hoje}}},
+            {"pid":1,"name":"Sábado","valid":{{Hoje + 1}}},
+            {"pid":1,"name":"Domingo","valid":{{Hoje + 2}}},
+            {"pid":1,"name":"Segunda","valid":{{Hoje + 3}}},
+            {"pid":1,"name":"Terça","valid":{{Hoje + 4}}}]}
+        """)!.AsObject();
+
+    [Fact]
+    public void Sexta_junta_o_fim_de_semana_e_sabado_e_domingo_nao_enviam()
+    {
+        string[] Cursos(int dia) => [.. AvisosEmail.ItensDoDia(EstadoSemana(), dia).Select(i => i.Curso)];
+        Assert.Equal(["Quinta"], Cursos(Hoje - 1)); // quinta: só o que vence no dia
+        Assert.Equal(["Sexta", "Sábado", "Domingo"], Cursos(Hoje)); // sexta: hoje + sábado + domingo
+        Assert.Empty(Cursos(Hoje + 1)); // sábado: nada
+        Assert.Empty(Cursos(Hoje + 2)); // domingo: nada
+        Assert.Contains("Segunda", Cursos(Hoje + 3)); // segunda: resumo semanal
+        Assert.Equal(["Terça"], Cursos(Hoje + 4));
+    }
+
+    [Fact]
+    public void Alerta_de_sexta_com_o_fim_de_semana()
+    {
+        var sab = new ItemAviso("Ana", "qc", "CBSP", Hoje + 1, 1);
+        Assert.Equal("⚠️ VENCE NO SÁBADO: CBSP de Ana - 05/10/2024", AvisosEmail.Assunto(new("rh@x.com", [sab]), Hoje, true));
+        var m = new MensagemAviso("rh@x.com", [new ItemAviso("Bia", "qc", "ASO", Hoje, 0), sab, new ItemAviso("Caio", "qc", "HUET", Hoje + 2, 2)]);
+        Assert.Equal("⚠️ VENCEM HOJE E NO FIM DE SEMANA: 3 cursos e exames - 04/10/2024 a 06/10/2024", AvisosEmail.Assunto(m, Hoje, true));
+        var html = AvisosEmail.Corpo(m, AvisosEmail.NomeSetor, null, true);
+        Assert.Contains("⚠️ VENCEM HOJE E NO FIM DE SEMANA</div>", html);
+        Assert.Contains("Os itens abaixo vencem hoje ou no fim de semana (até 06/10/2024). Providencie a renovação.", html);
+        Assert.Contains("⚠️ VENCE HOJE</td>", html);
+        Assert.Contains("⚠️ VENCE NO SÁBADO</td>", html);
+        Assert.Contains("⚠️ VENCE NO DOMINGO</td>", html);
+        var fds = new MensagemAviso("rh@x.com", [sab, new ItemAviso("Caio", "qc", "HUET", Hoje + 2, 2)]);
+        Assert.StartsWith("⚠️ VENCEM NO FIM DE SEMANA: 2 cursos", AvisosEmail.Assunto(fds, Hoje, true));
     }
 
     [Fact]

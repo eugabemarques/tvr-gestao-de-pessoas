@@ -126,7 +126,8 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
       <h2 id="t-aem">Avisos por e-mail</h2>
       <p className="mute" style={{ marginTop: 0 }}>
         Toda <b>segunda-feira</b>, às {cfg?.hora ?? 10}h, cada pessoa abaixo recebe o resumo semanal com os cursos, ASO e Norueguês dos setores que acompanha que já
-        venceram ou vencem nos próximos 90 dias. Nos outros dias, só sai e-mail quando algo <b>vence no dia</b>: um alerta &ldquo;Vence hoje&rdquo;, em destaque.
+        venceram ou vencem nos próximos 90 dias. De terça a sexta, só sai e-mail quando algo <b>vence no dia</b>: um alerta &ldquo;Vence hoje&rdquo;, em destaque. Na sexta, o
+        alerta já inclui o que vence no sábado e no domingo; no fim de semana não sai e-mail.
       </p>
       {cfg && !cfg.remetente ? (
         <p className="ferr" id="aem-desligado">
@@ -168,12 +169,12 @@ export function AvisosEmail({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             <p className="mute">Hoje é segunda-feira: sai o resumo semanal abaixo.</p>
           ) : cfg.previa.length ? (
             <>
-              <p className="mute">Alerta &ldquo;Vence hoje&rdquo;:</p>
+              <p className="mute">Alerta de vencimento:</p>
               <TabelaPrevia id="aem-previa" previa={cfg.previa} />
             </>
           ) : (
             <p className="mute" id="aem-hoje-nada">
-              Nenhum e-mail hoje: nada vence hoje.
+              Nenhum e-mail hoje: nada vencendo (sábado e domingo não há envio).
             </p>
           )}
 

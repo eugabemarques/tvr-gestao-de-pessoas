@@ -154,7 +154,8 @@ Os prazos de 60 e 90 dias são configuráveis.
 - Itens: cursos/certificados, ASO e Norueguês / OEUK / ENG1 (os que têm validade no sistema). CNH e passaporte ainda não têm validade cadastrada.
 - **Desde 23/12/2026 (pedido do RH):**
   - **Resumo semanal, toda segunda-feira a partir das 10h** (horário de Brasília): tudo o que já venceu (até ser renovado) e o que vence nos próximos **90 dias**, a mesma janela dos cartões do Painel. Assunto "Resumo semanal de vencimentos - dd/mm/aaaa (N itens, X vencidos)".
-  - **Alerta "Vence hoje"** nos outros dias, inclusive sábado e domingo: só sai se algum item vence naquele dia, com "⚠️ VENCE HOJE: <curso> de <colaborador>" no assunto (ou "⚠️ VENCEM HOJE: N cursos e exames") e faixa vermelha no topo. Sem nada vencendo no dia, nada sai.
+  - **Alerta "Vence hoje"** de terça a sexta: só sai se algum item vence naquele dia, com "⚠️ VENCE HOJE: <curso> de <colaborador>" no assunto (ou "⚠️ VENCEM HOJE: N cursos e exames") e faixa vermelha no topo. Sem nada vencendo no dia, nada sai.
+  - **Sexta junta o fim de semana:** o alerta de sexta traz também o que vence no sábado e no domingo ("⚠️ VENCE NO SÁBADO: …", "⚠️ VENCEM HOJE E NO FIM DE SEMANA: N cursos e exames - dd/mm a dd/mm"), cada linha com o dia em destaque. **Sábado e domingo não enviam e-mail.**
   - O que vence numa segunda entra no próprio resumo, com faixa vermelha no topo, a linha em vermelho e "⚠️" no assunto.
   - Antes eram marcos (90, 60, 30, 15 e 7 dias, no dia, no dia seguinte e semanal depois de vencido), enviados em qualquer dia.
 - No máximo um e-mail por destinatário por dia, com os itens dos setores que ele acompanha; quem está em "Todos os setores" recebe tudo, inclusive colaboradores sem setor. Um setor sem ninguém cadastrado (nem em "Todos os setores") não gera e-mail.
