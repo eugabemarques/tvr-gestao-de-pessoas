@@ -14,7 +14,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 | Dados | Compartilhados entre todos os usuários (SQLite no App Service), com auditoria de alterações e de arquivos abertos |
 | Documentos | Anexos de até 20 MB (PDF ou imagem), com cópia automática para a pasta do RH no SharePoint |
 | Regras de escala | Escala 42x42 com translado de ida e de volta, stand-by, Aguardando embarque e folga não gozada com compensação nas telas; vigência da regra só no back end, ainda não ligada às telas (ver abaixo) |
-| Testes | Back end (xUnit) e telas (Vitest); os do back end rodam no GitHub a cada envio |
+| Testes | Back end (xUnit) e telas (Vitest); os dois rodam no GitHub a cada envio (workflows Back end e Telas, que também compila as telas) |
 
 ## Estrutura do repositório
 
