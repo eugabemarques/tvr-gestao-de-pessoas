@@ -147,7 +147,6 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Banco de dados:** trocar o SQLite atual pelo Azure SQL Database (o modelo com Entity Framework já está no back end).
 - **Regras do RH nas telas:** regra da escala com data de início de vigência, para o RH ajustar sem alterar o histórico. Translado, stand-by, Aguardando embarque, folga não gozada e admissão/ASO já estão nas telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
-- **Avisos por e-mail:** em produção desde 29/12/2026; falta incluir a validade de CNH e passaporte.
 - **Comunicados:** ao publicar, criar `Toveri__PortalOrigens` com o endereço do Portal TOVERI, para o portal poder ler os avisos e registrar as ciências.
 - **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.

@@ -176,7 +176,7 @@ Os prazos de 60 e 90 dias são configuráveis.
 
 ## Avisos de vencimento por e-mail
 
-- Itens: cursos/certificados, ASO e Norueguês / OEUK / ENG1 (os que têm validade no sistema). CNH e passaporte ainda não têm validade cadastrada.
+- Itens: cursos/certificados, ASO e Norueguês / OEUK / ENG1 (os que têm validade no sistema). CNH e passaporte não têm validade no sistema e ficam fora dos avisos (decisão do RH em 29/12/2026).
 - **Desde 23/12/2026 (pedido do RH):**
   - **Resumo semanal, toda segunda-feira a partir das 10h** (horário de Brasília): tudo o que já venceu (até ser renovado) e o que vence nos próximos **90 dias**, a mesma janela dos cartões do Painel. Assunto "Resumo semanal de vencimentos - dd/mm/aaaa (N itens, X vencidos)".
   - **Alerta "Vence hoje"** de terça a sexta: só sai se algum item vence naquele dia, com "⚠️ VENCE HOJE: <curso> de <colaborador>" no assunto (ou "⚠️ VENCEM HOJE: N cursos e exames") e faixa vermelha no topo. Sem nada vencendo no dia, nada sai.
