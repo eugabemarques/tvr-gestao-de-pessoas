@@ -32,7 +32,7 @@ describe("correção de embarques registrados (Admin RH)", () => {
     expect(S.people[0].dobra).toBe(3);
     const per = periodos(S.people[0], S.hist, D("2026-12-31"));
     expect(per[1].ini).toBe(D("2026-05-04"));
-    expect(per[2].src).toBe("Previsto");
+    expect(per).toHaveLength(2); // nenhum embarque previsto depois do mais recente
   });
   it("não aceita período que se sobrepõe a outro embarque nem valores inválidos", () => {
     const S = estado();
@@ -76,14 +76,8 @@ describe("embarques pela escala da ficha (sem registro) — dobra e edição", (
     expect(registrarPeriodo(S, 2, { ...x, dobra: 7 })).toBe(false);
     expect(S.hist.length).toBe(1);
   });
-  it("um ciclo da escala que já passou também pode ser editado (vira registrado)", () => {
+  it("depois da folga nenhum ciclo novo aparece: o próximo embarque é sempre registrado pelo RH", () => {
     const S = soFicha();
-    const ciclos = periodos(S.people[0], S.hist, D("2027-01-10")).filter((x) => etapasPeriodo(x).ida <= D("2027-01-10"));
-    expect(ciclos.length).toBe(2);
-    registrarPeriodo(S, 2, ciclos[0]);
-    registrarPeriodo(S, 2, ciclos[1]);
-    corrigirEmbarque(S, 2, ciclos[1].ini, c("2026-12-24", 42, 2));
-    expect(S.hist.map((h) => h.ini)).toEqual([D("2026-09-29"), D("2026-12-24")]);
-    expect(S.people[0]).toMatchObject({ embark: D("2026-12-24"), dobra: 2 });
+    expect(periodos(S.people[0], S.hist, D("2027-06-30")).map((x) => x.ini)).toEqual([D("2026-09-29")]);
   });
 });

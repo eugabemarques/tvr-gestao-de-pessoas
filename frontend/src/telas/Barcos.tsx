@@ -30,8 +30,8 @@ export function Barcos({ oculto }: { oculto: boolean }) {
     const z = lst.map((p) => ({ p, s: situacao(S, p, T) }));
     type Com<K extends Situacao["k"]> = { p: Pessoa; s: Extract<Situacao, { k: K }> };
     const on = z.filter((x): x is Com<"emb"> => x.s.k === "emb").sort((a, b) => a.s.c.end - b.s.c.end),
-      // de folga ou em translado (de ida: embarca em seguida) com embarque nos próximos 30 dias
-      nx = z.filter((x): x is Com<"folga" | "translado" | "standby"> => (x.s.k === "folga" || x.s.k === "translado" || x.s.k === "standby") && x.s.c.next - T <= 30).sort((a, b) => a.s.c.next - b.s.c.next),
+      // de folga, aguardando ou em translado (de ida: embarca em seguida) com embarque registrado nos próximos 30 dias
+      nx = z.filter((x): x is Com<"folga" | "aguardando" | "translado" | "standby"> => (x.s.k === "folga" || x.s.k === "aguardando" || x.s.k === "translado" || x.s.k === "standby") && x.s.c.next - T <= 30).sort((a, b) => a.s.c.next - b.s.c.next),
       fe = z.filter((x) => x.s.k === "ferias");
     return (
       <article className="panel boat" key={b ? b.id : "sem"}>

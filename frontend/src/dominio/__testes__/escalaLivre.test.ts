@@ -24,15 +24,15 @@ describe("escala livre (Geólogos de Poço): embarque a embarque", () => {
     expect(cycle(G(), D("2026-11-25"))).toMatchObject({ st: "future", next: D("2026-12-01"), days: 6 });
     expect(cycle(G(), D("2026-11-30"))).toMatchObject({ st: "transit", sentido: "ida" });
   });
-  it("depois do embarque: em terra, sem folga calculada nem embarque previsto (mesmo meses depois)", () => {
+  it("depois do embarque: aguardando embarque, sem folga calculada (mesmo meses depois)", () => {
     for (const d of ["2026-12-29", "2027-03-15", "2028-01-01"]) {
       const c = cycle(G(), D(d));
-      expect(c.st).toBe("rest");
+      expect(c.st).toBe("wait");
       expect(c.livre).toBe(true);
       expect(c.next).toBe(Infinity);
       expect(podeDarDobra(c)).toBe(false);
       const z = situacao({ boats: [] }, G(), D(d));
-      expect(z.k).toBe("folga");
+      expect(z.k).toBe("aguardando");
     }
   });
   it("dobra só a bordo ou no translado de volta", () => {
@@ -69,12 +69,13 @@ describe("escala livre (Geólogos de Poço): embarque a embarque", () => {
     const r = previaRegistro(D("2026-12-01"), 28, 1, 0, 0, true);
     expect(r.folga).toBe(0);
     expect(r.trabalhados).toBe(29);
-    expect(r.proximo).toBe(Infinity);
+    expect(r.aguardaDesde).toBe(D("2026-12-29"));
   });
-  it("os outros setores seguem prevendo os ciclos", () => {
+  it("os outros setores têm folga, mas também não preveem embarques", () => {
     const amb = G({ setor: "ambiental" });
     expect(cycle(amb, D("2026-12-29")).st).toBe("rest");
-    expect(cycle(amb, D("2026-12-29")).next).toBeLessThan(Infinity);
-    expect(periodos(amb, [], D("2027-12-31")).length).toBeGreaterThan(1);
+    expect(cycle(amb, D("2026-12-29")).next).toBe(Infinity);
+    expect(cycle(amb, D("2027-06-01")).st).toBe("wait");
+    expect(periodos(amb, [], D("2027-12-31")).length).toBe(1);
   });
 });

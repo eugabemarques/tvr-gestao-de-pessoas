@@ -1,10 +1,19 @@
 # Regras de negócio
 
-Regras implementadas em `backend/src/Toveri.Dominio` e conferidas pelos testes em `backend/tests/Toveri.Testes`.
+Regras de negócio do sistema. A escala de embarque que vale nas telas está em `frontend/src/dominio/escala.ts` (testes em `frontend/src/dominio/__testes__`); as demais regras do servidor estão em `backend/src/Toveri.Dominio` (testes em `backend/tests/Toveri.Testes`).
 
 ## Escala de embarque
 
-A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo Ambiental, QC, HSE e Geólogos de Poço). Cada escala tem **versões com data de início de vigência**:
+| Setor | Escala |
+|---|---|
+| Ambiental | 42x42, obrigatória no cadastro |
+| QC e HSE | 42x42, opcional (preenchida só para quem embarca) |
+| Geólogos de Poço | **Escala livre** (embarque a embarque, sem folga calculada; ver abaixo) |
+| Manutenção Offshore e Administrativo | Sem escala de embarque |
+
+**Como vale hoje nas telas:** os dias a bordo vêm do cadastro de cada colaborador (padrão 42) e a folga é sempre **1 dia para cada dia a bordo** (inclusive dobra). Mudar a proporção ou o padrão é uma mudança no sistema e vale também para o passado.
+
+**Regra versionada (só no servidor, ainda não usada pelas telas):** o back end tem a escala como cadastro com **versões com data de início de vigência**, para no futuro mudar a regra sem alterar o histórico. Hoje ela só atende à simulação (`/api/escala/simular`, que ainda projeta ciclos pela escala padrão):
 
 | Campo | 42x42 hoje | Para que serve |
 |---|---|---|
@@ -15,7 +24,17 @@ A escala de cada setor é um cadastro (hoje só existe a **42x42**, usada pelo A
 | Dias de translado de ida | 1 | Padrão de dias de viagem antes do embarque (trabalhados, sem folga) |
 | Dias de translado de volta | 0 | Padrão de dias de viagem depois do último dia a bordo (0 = volta no último dia a bordo) |
 
-**Para mudar a regra**, o RH cria uma versão nova com a data em que ela passa a valer. Embarques que começaram antes continuam calculados pela versão antiga, então o histórico não muda.
+Quando as telas passarem a usar essa regra, o RH criará uma versão nova com a data em que ela passa a valer, e os embarques que começaram antes continuarão calculados pela versão antiga.
+
+### Sem embarques automáticos (desde 29/12/2026)
+
+- O sistema **não prevê nem cria embarques sozinho**. Todo embarque é registrado por quem tem acesso de edição (Registrar embarque, na tela Embarques, ou a escala na ficha).
+- Depois da folga (na escala livre, depois do último dia trabalhado), o colaborador fica **Aguardando embarque** até o RH registrar o próximo, sem prazo.
+- Se o próximo embarque já estiver registrado, o colaborador aparece de **folga** até o fim da folga do anterior e depois **Aguardando embarque · embarca em dd/mm**, até o translado de ida.
+- O Painel tem o cartão **Aguardando embarque** (só aparece quando há alguém), com quem ainda não fez o 1º embarque e quem terminou a folga. "Próximo embarque" mostra "—" enquanto não houver embarque registrado.
+- Aguardando embarque não recebe dobra (não há embarque em andamento) e não gera aviso de embarque.
+- O histórico e as exportações param no fim da folga do último embarque registrado: os dias aguardando não contam como trabalhados nem como folga.
+- Antes, o sistema previa os ciclos seguintes pela escala padrão (translado no dia seguinte ao fim da folga, embarque no outro dia) e eles apareciam no Painel, na Equipe hoje e nos avisos.
 
 ### Escala livre: Geólogos de Poço (desde 10/12/2026)
 
@@ -23,8 +42,8 @@ Os Geólogos de Poço não seguem a 42x42: cada embarque é registrado **embarqu
 
 - O RH informa data de embarque e **dias a bordo** de cada embarque (de 1 a 120), na ficha (aba Embarques) ou em **Registrar embarque**, que também lista quem ainda não tem nenhum embarque.
 - Translado de ida, stand-by, translado de volta e dobra funcionam como nos outros setores e contam como dias trabalhados.
-- **Não há folga calculada** nem **embarque previsto**: depois do último dia trabalhado o colaborador fica **em terra** até o próximo embarque registrado, sem prazo. Por isso não há folga não gozada nem compensação.
-- Nas telas, quem está em terra entra no grupo "De folga" (Painel e Projetos) com a indicação "em terra, sem embarque previsto"; "Próximo embarque" fica "—". O histórico e as exportações mostram 0 dia de folga.
+- **Não há folga calculada**: depois do último dia trabalhado o colaborador fica **Aguardando embarque** até o próximo embarque registrado, sem prazo. Por isso não há folga não gozada nem compensação.
+- O histórico e as exportações mostram 0 dia de folga.
 - Dobra: só a bordo ou no translado de volta (em terra não há folga a recalcular).
 - Implementado nas telas (`frontend/src/dominio/escala.ts`, `SETORES_ESCALA_LIVRE`); o cálculo do back end (`CalculadoraEscala`) só atende à simulação e continua com a regra versionada.
 
@@ -40,15 +59,15 @@ Cada ciclo dos setores com escala (Ambiental, QC, HSE e Geólogos de Poço) tem 
 | Translado de volta | no próprio último dia a bordo (sem dia extra); se for no dia seguinte, o RH informa a data | dia trabalhado | não |
 | Folga | começa no dia seguinte ao translado de volta | folga | — |
 
-- Próximo ciclo previsto: translado de ida no dia seguinte ao fim da folga, embarque no outro dia. Com o padrão, o ciclo 42x42 dura **85 dias** (1 + 42 + 42).
-- Exemplo: translado 16/11, embarque 17/11, último dia a bordo 28/12 (volta no mesmo dia), folga de 29/12 a 08/02, próximo translado 09/02 e embarque 10/02.
+- Com o padrão, um ciclo 42x42 dura **85 dias** (1 + 42 + 42). O próximo embarque não é previsto: depois da folga o colaborador fica Aguardando embarque até o RH registrar o próximo.
+- Exemplo: translado 16/11, embarque 17/11, último dia a bordo 28/12 (volta no mesmo dia), folga de 29/12 a 08/02, aguardando embarque a partir de 09/02.
 - Dias trabalhados = dias a bordo + dias de translado + dias de stand-by. O histórico e as exportações mostram as três contagens.
 - Embarques já registrados antes da mudança foram recalculados com o padrão (translado de ida no dia anterior, volta no último dia a bordo).
 - Ficam gravados como dias: translado de ida (antes do embarque) e de volta (depois do último dia a bordo); assim a dobra não desloca as datas por engano. Nas telas, `ti`/`tv`; no back end, `Embarque.DiasTransladoIda`/`DiasTransladoVolta`.
 - **O padrão faz parte da versão da regra** (`DiasTransladoIda` = 1, `DiasTransladoVolta` = 0, de 0 a 10 dias). Embarque sem translado informado usa o padrão da versão vigente; mudar o padrão com uma versão nova não altera o histórico.
 - Convocação antecipada: o translado de ida do ciclo seguinte também é dia trabalhado, então entra nos dias de folga **não gozados**. Ex.: folga até 25/03, translado em 15/03 e embarque em 16/03 → 11 dias não gozados.
 - O translado de ida de um embarque registrado não pode cair sobre os dias trabalhados do anterior (a bordo ou translado de volta): o cálculo é recusado.
-- Compensação de folga começa no dia em que o próximo ciclo começaria, ou seja, no **translado de ida** previsto (ou num dia "Aguardando"), e não pode cobrir o translado nem o embarque de um ciclo registrado.
+- Compensação de folga começa num dia em que o colaborador está **Aguardando embarque** (depois da folga) e não pode cobrir o translado nem o embarque de um ciclo registrado.
 
 ### Stand-by (desde 03/12/2026)
 
@@ -60,15 +79,14 @@ Quando o colaborador já fez o translado de ida, mas por algum motivo precisa fi
 - Os dias de stand-by precisam caber entre o translado de ida e o embarque; se não couberem, o registro é recusado.
 - Exemplo: translado 01/12, stand-by de 02/12 a 04/12 (3 dias), embarque 05/12 com 42 dias a bordo → último dia a bordo 15/01, folga de 16/01 a 26/02 (42 dias), 46 dias trabalhados (42 + 1 + 3).
 - Durante o stand-by o colaborador aparece como **Stand-by** (Equipe hoje, Painel, ficha) e entra no cartão "Em translado ou stand-by hoje" do Painel (o cartão só aparece quando há alguém em translado ou stand-by). Não recebe dobra pela Equipe hoje nesse período.
-- Gravado em dias: `sb` nas telas (ausente = 0); no back end, `Embarque.DiasStandBy`. Os ciclos previstos pela escala não têm stand-by.
+- Gravado em dias: `sb` nas telas (ausente = 0); no back end, `Embarque.DiasStandBy`.
 - Histórico, Excel e PDF trazem a coluna/quadro de stand-by e somam esses dias nos trabalhados.
 
 ### Cálculo
 
 - O dia do embarque conta como o dia 1 a bordo.
 - Folga = dias embarcados × (dias de folga ÷ dias embarcado) + dias de dobra × folga por dia de dobra, arredondada para o dia mais próximo. Na 42x42, um dia de folga para cada dia a bordo, inclusive na dobra.
-- Próximo embarque = dia seguinte ao último dia de folga.
-- Depois do último embarque registrado, os ciclos **previstos** seguem a escala padrão, sem dobra.
+- Depois do último dia de folga: **Aguardando embarque** até o próximo embarque registrado (nenhum é previsto).
 
 ### Casos especiais
 
@@ -76,14 +94,14 @@ Quando o colaborador já fez o translado de ida, mas por algum motivo precisa fi
 |---|---|
 | Embarque registrado começa **durante a folga** do anterior (convocação antecipada) | A folga que sobrou vira **folga não gozada** e entra no saldo a compensar |
 | Embarque registrado começa **antes do fim** do embarque anterior | Recusado: os dados estão inconsistentes |
-| Embarque registrado começa **depois** do previsto | Os dias entre o fim da folga e o novo embarque aparecem como **Aguardando** |
+| Embarque registrado começa **depois** do fim da folga | Os dias entre o fim da folga e o novo embarque aparecem como **Aguardando embarque** |
 
 ### Folga não gozada e compensação
 
 A folga não gozada é compensada mais à frente, conforme o cronograma do projeto e a disponibilidade. O RH registra a compensação com a data de início e a quantidade de dias:
 
 - **Saldo** = folga não gozada acumulada − dias já compensados. Não é possível compensar mais do que o saldo.
-- A compensação **começa no dia em que o colaborador embarcaria** (embarque previsto ou período "Aguardando") e **adia o próximo embarque** pelo número de dias compensados.
+- A compensação **começa depois da folga** (período "Aguardando embarque") e **adia o próximo embarque** pelo número de dias compensados.
 - Não pode começar no meio de um embarque ou de uma folga, nem cobrir um embarque já registrado.
 - Durante a compensação, o colaborador aparece como **Folga compensatória**.
 
@@ -92,33 +110,32 @@ A folga não gozada é compensada mais à frente, conforme o cronograma do proje
 | Situação | Quando |
 |---|---|
 | Sem escala | Nenhum embarque registrado |
-| Aguardando primeiro embarque | O primeiro ciclo (translado de ida) ainda não começou |
+| Aguardando embarque | Ainda não fez o 1º embarque registrado, ou a folga acabou e o próximo embarque ainda não foi registrado (ou começa mais à frente) |
 | Translado de ida | Viajando para o embarque (dia trabalhado, sem folga) |
 | Stand-by | Em terra depois do translado, aguardando para subir a bordo (dia trabalhado, sem folga e fora da dobra) |
 | Embarcado | A bordo, incluindo dias de dobra |
 | Translado de volta | Voltando do embarque depois do último dia a bordo (dia trabalhado, sem folga) |
 | Folga | Folga do embarque |
 | Folga compensatória | Compensando folga não gozada |
-| Aguardando | Folga terminou e o próximo embarque registrado começa depois do previsto |
 
 ### Correção de embarques já registrados
 
 - Só quem está na lista de **correção de embarques** (`Toveri__CorrecaoEmbarques`, hoje só o Admin RH) corrige (data de embarque, dias a bordo, dobra, translados, stand-by e barco) ou apaga um embarque já registrado. Os demais continuam registrando embarques novos e ajustando o embarque atual (dobra pela tela Equipe hoje, translado).
 - A correção não pode sobrepor outro embarque registrado do mesmo colaborador (do translado de ida ao de volta) e segue os mesmos limites do registro (translado de até 10 dias).
 - O colaborador mantém ao menos um embarque registrado (corrige-se em vez de apagar).
-- Se o embarque corrigido ou apagado for o mais recente, a escala do colaborador passa a seguir o registrado mais recente e os embarques previstos são recalculados.
+- Se o embarque corrigido ou apagado for o mais recente, a escala do colaborador passa a seguir o registrado mais recente.
 - O servidor descarta a correção vinda de quem não está nessa lista e registra na auditoria cada correção (quem, quando, antes e depois) e cada tentativa bloqueada.
 
 ### Dobra pela tela Equipe hoje
 
-- O botão **Dobra** aparece para quem está **a bordo, no translado de volta ou de folga** (não para quem está no translado de ida, antes do 1º embarque ou de férias). Fica liberado para todo o RH.
-- A dobra vai para o embarque do ciclo atual (o que está em andamento ou acabou de terminar): o último dia a bordo avança e a folga é recalculada (1 dia de folga por dia de dobra). Se esse embarque era só previsto pela escala, passa a ser registrado com a dobra.
+- O botão **Dobra** aparece para quem está **a bordo, no translado de volta ou de folga** desse embarque (não para quem está no translado de ida, aguardando embarque ou de férias). Fica liberado para todo o RH.
+- A dobra vai para o embarque atual (o que está em andamento ou acabou de terminar): o último dia a bordo avança e a folga é recalculada (1 dia de folga por dia de dobra).
 - Se a dobra fizer o último dia a bordo passar de hoje para alguém que está de folga, a tela avisa (o colaborador voltaria a aparecer como embarcado).
 
 ### Embarques na ficha do colaborador
 
-- A lista mostra só os embarques **já iniciados** (a partir do translado de ida) e os registrados; a previsão dos próximos embarques não aparece na ficha (continua sendo usada no Painel, na Equipe hoje e nos avisos).
-- Cada embarque tem **Dobra** (abre a edição com o cursor na dobra) e o **lápis** (editar). Os embarques que vieram só dos campos da escala ("Pela escala") também podem ser editados: ao salvar, passam a ser registrados com os mesmos dados.
+- A lista mostra os embarques registrados; um embarque registrado que ainda não começou aparece como **Agendado**. O sistema não prevê embarques.
+- Cada embarque tem **Dobra** (abre a edição com o cursor na dobra) e o **lápis** (editar). Um embarque que veio só dos campos da escala (dados antigos, "Pela escala") também pode ser editado: ao salvar, passa a ser registrado com os mesmos dados.
 - Ao mudar dias a bordo ou dobra, o translado de volta acompanha o novo último dia a bordo (mesma distância).
 - **Mudar a data nos campos da escala da ficha:** se a nova data cair dentro do embarque atual (até o translado de volta), é uma correção dele e o registro é atualizado; se for depois do fim do embarque atual, é um novo embarque (o anterior fica no histórico). Ao salvar a ficha, o embarque atual sempre fica registrado.
 
@@ -174,7 +191,7 @@ Os prazos de 60 e 90 dias são configuráveis.
 
 ## Avisos de embarque
 
-Aparecem para quem está embarcado, ou tem embarque começando em até 30 dias (configurável). Entram os cursos e ASO que vencem até o último dia a bordo desse embarque:
+Aparecem para quem está embarcado, ou tem embarque **registrado** começando em até 30 dias (configurável). Entram os cursos e ASO que vencem até o último dia a bordo desse embarque:
 
 - **Crítico:** já vencido, ou vence antes de o colaborador embarcar.
 - **Atenção:** vence durante o embarque.
@@ -195,15 +212,15 @@ Qualquer documento ou curso pode ser marcado como "somente após admissão" no c
 
 Um documento substituído por um arquivo novo continua guardado no histórico.
 
-## Standby
+## Pré-admissão
 
-O colaborador sem data de admissão está em **standby**: cadastrado, mas ainda não contratado. Ao registrar a data de admissão, os requisitos "somente após admissão" (como o ASO) passam a ser cobrados.
+O colaborador sem data de admissão está em **pré-admissão**: cadastrado, mas ainda não contratado (até 29/12/2026 chamado de "standby"; não confundir com o **stand-by** da escala, os dias em terra antes de subir a bordo). Ao registrar a data de admissão, os requisitos "somente após admissão" (como o ASO) passam a ser cobrados.
 
 ## Cadastro de colaboradores
 
 - O **e-mail é opcional** (desde 09/12/2026): em branco não entra em "Cadastros incompletos"; se preenchido, precisa ter formato válido.
 - A ficha pode ser salva incompleta: só o **nome** é obrigatório. Os campos em branco não impedem salvar; ao salvar, o sistema avisa o que ficou faltando (RG, CPF, nome da mãe, celular, contato de emergência (menos QC, HSE e Geólogos de Poço), endereço (menos QC, HSE e Geólogos de Poço), setor e, no setor Ambiental, a escala). Enquanto faltar algo, o colaborador aparece em **Cadastros incompletos** no sino de avisos, com o botão "Abrir ficha"; o aviso some sozinho quando o cadastro é completado. Um campo preenchido de forma errada (CPF, PIS, e-mail, celular ou CEP com formato inválido) ainda impede salvar.
-- Nos setores com escala (Ambiental, QC, HSE e Geólogos de Poço) sem escala informada, o colaborador é salvo sem embarque previsto.
+- Nos setores com escala (Ambiental, QC, HSE e Geólogos de Poço) sem escala informada, o colaborador é salvo sem escala (sem embarque registrado).
 - **Colaborador inativo** (desde 21/12/2026): do quadro, mas fora de projeto embarcado. O botão Inativar/Reativar fica na ficha do colaborador, ao lado de "Remover colaborador" (campo `inativo` na pessoa); vale na hora, sem precisar salvar a ficha. Os cursos e exames do inativo **continuam na tela Cursos** (com a etiqueta Inativo), mas **não entram nos cartões do Painel** (cursos vencidos e a vencer, ASO e Norueguês). Escala, embarques, ficha e pasta não mudam. Os avisos de vencimento por e-mail ainda incluem os inativos.
 
 ## Leitura de documentos anexados

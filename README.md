@@ -34,16 +34,16 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 - **Visual Liquid Glass (macOS 27)** em todo o sistema: menu lateral, cabeçalho, painéis, cartões, blocos de cursos, janelas, menus suspensos e aviso de rodapé são de vidro translúcido e desfocado, sem sombra nem borda, só com um fio de luz por dentro da borda (em cima e embaixo) e um reflexo diagonal leve nos cantos superior e inferior, para dar profundidade e mostrar até onde vai cada bloco; botões e campos seguem o mesmo material. Tudo acompanha o ajuste de Transparência e o "reduzir transparência" do sistema operacional; navegadores sem desfoque mostram as superfícies opacas.
 
 **Painel**
-- Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje (só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
+- Resumo: embarcados hoje, de folga hoje e projetos ativos (sempre visíveis), em translado ou stand-by hoje e **aguardando embarque** (cada um só aparece quando há alguém nessa situação), e cartões de pendência de cursos, ASO e Norueguês, que **só aparecem quando há alguma** (vencidos ou vencendo em até 90 dias) (sem pendências, uma linha avisa que está tudo em dia).
 - **Projetos ativos:** o cartão abre a lista dos projetos ativos à esquerda (com o número de colaboradores de cada um; o primeiro já vem aberto) e, à direita, o projeto escolhido: números a bordo, em translado ou stand-by e de folga (férias e sem escala quando houver), uma barra com a proporção e a equipe do projeto (os colaboradores ligados a ele na ficha), com barco, situação e próxima data. A lista mostra **um grupo por vez**: clicar num dos números (a bordo, translado ou stand-by, de folga, férias, sem escala) mostra só as pessoas daquele grupo; abre em "A bordo" (ou no primeiro grupo com alguém), e os números zerados ficam apagados.
 - Gráfico de cursos por situação (vencidos, vencem em até 90 dias, em dia). Clicar numa coluna expande a lista de cursos daquela situação.
 - Ícone de sino com os avisos:
   - **Cadastros incompletos**: colaboradores com informações faltando, com o que falta e o botão "Abrir ficha". Some sozinho quando o cadastro é completado.
-  - Cursos que vencem durante um embarque em curso ou previsto para os próximos 30 dias. Cada aviso pode ser marcado como **Resolvido** (e reaberto depois).
+  - Cursos que vencem durante um embarque em curso ou registrado para os próximos 30 dias. Cada aviso pode ser marcado como **Resolvido** (e reaberto depois).
 
 **Embarques**
 - Registro de embarque (tela Embarques): só colaborador, barco, translado de ida, dias de stand-by (0 por padrão) e data de embarque. Os dias a bordo seguem a escala do colaborador e a volta fica no último dia a bordo; a tela mostra a folga conquistada e as datas de translado e embarque. Dias, dobra e volta diferentes se ajustam na ficha do colaborador, aba Embarques.
-- **Escala livre (Geólogos de Poço):** não seguem a 42x42. O RH registra cada embarque quando ele acontece, informando também os **dias a bordo**; o sistema não calcula folga nem prevê o próximo embarque. Depois do embarque o geólogo aparece **em terra** até o próximo registro (na Equipe hoje e no Painel, "Próximo embarque" fica "—"). O primeiro embarque pode ser registrado pela ficha ou direto em Registrar embarque.
+- **Escala livre (Geólogos de Poço):** não seguem a 42x42. O RH registra cada embarque quando ele acontece, informando também os **dias a bordo**; o sistema não calcula folga. Depois do embarque o geólogo aparece **aguardando embarque** até o próximo registro (na Equipe hoje e no Painel, "Próximo embarque" fica "—"). O primeiro embarque pode ser registrado pela ficha ou direto em Registrar embarque.
 - Tabela "Equipe hoje" com a situação de cada pessoa e o ponto em que está no ciclo, com **filtro por setor** (cada setor mostra quantos colaboradores com escala tem).
 - Botão **Dobra** para somar dias a um embarque em andamento.
 - Histórico por setor, colaborador e período, com exportação para Excel e PDF. O **filtro por setor** limita a tabela, a lista de colaboradores e o que vai para o Excel e o PDF. O PDF (A4, dentro das margens) traz o logo da TOVERI, o nome de cada colaborador em destaque com setor e função, os totais do período (dias a bordo, dobra, translado, stand-by quando houver, trabalhados e folga) e uma tabela com um embarque por linha (barco, translados, dias a bordo, dobra, folga e origem); os embarques "Pela escala" aparecem em cinza e, se a tabela passar de página, o cabeçalho se repete.
@@ -106,15 +106,15 @@ Detalhes em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 - Escala 42x42 com **translado**: cada ciclo é translado de ida → 42 dias a bordo → translado de volta → 42 dias de folga. O dia do embarque conta como dia 1 a bordo.
 - **Translado de ida**: por padrão, o dia anterior ao embarque. **Translado de volta**: por padrão, no próprio último dia a bordo; se for no dia seguinte, o RH ajusta a data. O translado conta como **dia trabalhado** e **não gera folga**.
 - **Stand-by**: dias em terra entre o translado de ida e o embarque, quando o colaborador já viajou mas ainda não subiu a bordo. Contam como **dia trabalhado**, **não geram folga** e **não contam como dobra** (ver docs/regras-de-negocio.md).
-- Folga de 1 dia para cada dia a bordo, inclusive nos dias de dobra; começa no dia seguinte ao translado de volta. Depois de uma dobra, os ciclos seguintes voltam ao padrão.
-- Próximo ciclo: translado de ida no dia seguinte ao fim da folga e embarque no outro dia (ciclo padrão de 85 dias: 1 + 42 + 42).
+- Folga de 1 dia para cada dia a bordo, inclusive nos dias de dobra; começa no dia seguinte ao translado de volta.
+- **Nenhum embarque é criado sozinho** (desde 29/12/2026): depois da folga o colaborador fica **Aguardando embarque** até alguém com acesso de edição registrar o próximo. Se o próximo já estiver registrado, aparece "Aguardando embarque · embarca em dd/mm".
 - Embarques antigos, sem translado gravado, usam o padrão.
 
 **Já implementadas no back end, ainda não ligadas às telas** (respostas do RH):
 - Folga não gozada vira saldo compensado depois (a compensação adia o próximo embarque).
-- Quem ainda não tem embarque previsto aparece como **Aguardando**.
 - ASO obrigatório para todos a partir da admissão.
-- Regras com data de início de vigência, para mudanças não alterarem o histórico.
+- Regras com data de início de vigência, para mudanças não alterarem o histórico (nas telas, a folga é sempre 1 para 1 e os dias a bordo vêm do cadastro).
+- **Pré-admissão** (antes chamada "standby"): sem data de admissão, cadastrado mas ainda não contratado; os requisitos "somente após admissão" (como o ASO) não são cobrados.
 
 ## Acesso
 

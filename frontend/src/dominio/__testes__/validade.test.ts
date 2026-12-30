@@ -106,11 +106,14 @@ function exemplo(): Estado {
 }
 
 describe("avisos de embarque", () => {
-  it("iguais ao protótipo nos dados de exemplo", () => {
+  it("iguais ao protótipo, menos os de embarques que o protótipo previa sozinho", () => {
     const S = exemplo();
     S.resolved = ["1|MMO - Observação de Mamíferos Marinhos|" + (T + 20)];
     const a = avisos(S, T).map(({ key, res, bad }) => ({ key, res, bad }));
-    expect(a).toEqual(protoAvisos(S, T));
+    // desde 29/12/2026 não há embarque previsto: só avisa quem está a bordo ou tem embarque registrado à frente
+    const proto = protoAvisos(S, T);
+    for (const x of a) expect(proto).toContainEqual(x);
+    expect(a.length).toBeLessThan(proto.length);
     expect(a.length).toBeGreaterThan(0);
     expect(a.find((x) => x.key.startsWith("1|MMO"))?.res).toBe(true);
   });

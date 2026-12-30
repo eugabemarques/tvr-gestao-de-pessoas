@@ -47,7 +47,7 @@ public class ToveriDbContext(DbContextOptions<ToveriDbContext> options) : DbCont
             e.Property(x => x.CtfIbama).HasMaxLength(30);
             e.Property(x => x.Cargo).HasMaxLength(100);
             e.Ignore(x => x.Ativo);
-            e.Ignore(x => x.EmStandby);
+            e.Ignore(x => x.EmPreAdmissao);
             e.OwnsOne(x => x.Endereco, end =>
             {
                 end.Property(x => x.Rua).HasMaxLength(200);

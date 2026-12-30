@@ -75,7 +75,7 @@ public sealed class BancoDeDadosTests : IDisposable
             Assert.Equal("Ambiental", c.Setor!.Nome);
             Assert.Equal("01001000", c.Endereco.Cep);
             Assert.True(c.Ativo);
-            Assert.True(c.EmStandby);
+            Assert.True(c.EmPreAdmissao);
             Assert.Equal(new DateOnly(2027, 1, 5), db.CompensacoesFolga.Single(x => x.ColaboradorId == id).Fim);
             Assert.Single(db.Embarques.Where(e => e.ColaboradorId == id));
             Assert.Equal("CBSP", db.Cursos.Include(x => x.TipoCurso).Single(x => x.ColaboradorId == id).TipoCurso!.Nome);

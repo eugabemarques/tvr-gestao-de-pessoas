@@ -50,7 +50,7 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
       volta: D("2026-12-28"),
       folgaIni: D("2026-12-29"),
       folgaFim: D("2027-02-08"),
-      proximo: D("2027-02-10"),
+      aguardaDesde: D("2027-02-09"),
     });
   });
   it("antes do translado: futuro", () => {
@@ -61,16 +61,17 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
     expect(situacao({ boats: [] }, ana, D("2026-11-16"))).toMatchObject({ k: "translado", sentido: "ida", embarque: D("2026-11-17") });
   });
   it("a bordo do dia 1 ao 42", () => {
-    expect(cycle(ana, D("2026-11-17"))).toMatchObject({ st: "aboard", day: 1, end: D("2026-12-28"), next: D("2027-02-10") });
+    expect(cycle(ana, D("2026-11-17"))).toMatchObject({ st: "aboard", day: 1, end: D("2026-12-28"), next: Infinity });
     expect(cycle(ana, D("2026-12-28"))).toMatchObject({ st: "aboard", day: 42 });
   });
   it("folga começa no dia seguinte e tem 42 dias (o translado não gera folga)", () => {
     expect(cycle(ana, D("2026-12-29"))).toMatchObject({ st: "rest", day: 1 });
-    expect(cycle(ana, D("2027-02-08"))).toMatchObject({ st: "rest", day: 42, next: D("2027-02-10") });
+    expect(cycle(ana, D("2027-02-08"))).toMatchObject({ st: "rest", day: 42, next: Infinity });
   });
-  it("próximo ciclo: translado no dia seguinte ao fim da folga, embarque no outro dia", () => {
-    expect(cycle(ana, D("2027-02-09"))).toMatchObject({ st: "transit", sentido: "ida", first: false, next: D("2027-02-10") });
-    expect(cycle(ana, D("2027-02-10"))).toMatchObject({ st: "aboard", day: 1, first: false, L: 42, start: D("2027-02-10") });
+  it("depois da folga: aguardando embarque, sem embarque automático (mesmo meses depois)", () => {
+    expect(cycle(ana, D("2027-02-09"))).toMatchObject({ st: "wait", day: 1, next: Infinity, days: Infinity, start: D("2026-11-17") });
+    expect(cycle(ana, D("2027-08-01"))).toMatchObject({ st: "wait", next: Infinity, start: D("2026-11-17") });
+    expect(situacao({ boats: [] }, ana, D("2027-02-09"))).toMatchObject({ k: "aguardando", desde: D("2027-02-09"), proximo: Infinity });
   });
   it("translado de volta no dia seguinte ao último dia a bordo", () => {
     const b = P({ embark: D("2026-11-17"), dias: 42, tv: 1 });
@@ -78,19 +79,26 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
     expect(situacao({ boats: [] }, b, D("2026-12-29")).k).toBe("translado");
     expect(cycle(b, D("2026-12-30"))).toMatchObject({ st: "rest", day: 1 });
     expect(cycle(b, D("2027-02-09"))).toMatchObject({ st: "rest", day: 42 });
-    expect(cycle(b, D("2027-02-11"))).toMatchObject({ st: "aboard", day: 1, first: false });
+    expect(cycle(b, D("2027-02-10"))).toMatchObject({ st: "wait", day: 1 });
   });
   it("translado de ida de 2 dias", () => {
     const c = P({ embark: D("2026-11-17"), dias: 42, ti: 2 });
     expect(cycle(c, D("2026-11-15"))).toMatchObject({ st: "transit", sentido: "ida", day: 1, days: 2 });
     expect(cycle(c, D("2026-11-14")).st).toBe("future");
   });
-  it("ciclo padrão dura 85 dias (1 + 42 + 42) depois do primeiro", () => {
-    const a = cycle(ana, D("2027-03-01")),
-      b = cycle(ana, D("2027-03-01") + 85),
-      c = cycle(ana, D("2027-03-01") + 85 * 10);
-    expect(b).toMatchObject({ st: a.st, day: a.day, first: false });
-    expect(c).toMatchObject({ st: a.st, day: a.day });
+  it("próximo embarque registrado mais à frente: folga do anterior, depois aguardando até o translado", () => {
+    // anterior: embarque 17/11 (42 dias), folga até 08/02; próximo registrado: embarque 01/03 (translado 28/02)
+    const hist = [
+      { pid: 1, ini: D("2026-11-17"), dias: 42, dobra: 0, boat: null },
+      { pid: 1, ini: D("2027-03-01"), dias: 42, dobra: 0, boat: null },
+    ];
+    const p = P({ embark: D("2027-03-01"), dias: 42 });
+    expect(cycle(p, D("2027-02-01"), hist)).toMatchObject({ st: "rest", next: D("2027-03-01") });
+    expect(cycle(p, D("2027-02-15"), hist)).toMatchObject({ st: "wait", day: 7, next: D("2027-03-01"), days: 14 });
+    expect(situacao({ boats: [], hist }, p, D("2027-02-15"))).toMatchObject({ k: "aguardando", desde: D("2027-02-09"), proximo: D("2027-03-01") });
+    expect(cycle(p, D("2027-02-28"), hist)).toMatchObject({ st: "transit", sentido: "ida" });
+    // sem histórico anterior: 1º embarque ainda por vir
+    expect(cycle(p, D("2027-02-15")).st).toBe("future");
   });
   it("dobra soma ao primeiro ciclo e some no seguinte", () => {
     const d = P({ embark: D("2026-11-17"), dias: 42, dobra: 7 });
@@ -98,8 +106,7 @@ describe("ciclo com translado (exemplo do RH: translado 16/11, embarque 17/11, 4
     // folga = dias a bordo com a dobra: 49 dias, de 05/01 a 22/02
     expect(cycle(d, D("2027-01-05"))).toMatchObject({ st: "rest", day: 1 });
     expect(cycle(d, D("2027-02-22"))).toMatchObject({ st: "rest", day: 49 });
-    expect(cycle(d, D("2027-02-23"))).toMatchObject({ st: "transit", sentido: "ida" });
-    expect(cycle(d, D("2027-02-24"))).toMatchObject({ st: "aboard", L: 42, dobra: 0, first: false });
+    expect(cycle(d, D("2027-02-23"))).toMatchObject({ st: "wait", L: 49, dobra: 7 });
   });
   it("dados antigos (sem translado gravado) usam o padrão", () => {
     expect(cycle(P({ embark: T }), T - 1)).toMatchObject({ st: "transit", sentido: "ida" });
@@ -124,11 +131,11 @@ describe("ciclo do dia e histórico sempre concordam (casos aleatórios)", () =>
       const porDia = new Map(k.dias.map(([d, s]) => [d, s]));
       for (let d = T - 100; d <= ate; d += 7) {
         const c = cycle(p, d);
-        if (c.st === "future") {
+        if (c.st === "future" || c.st === "wait") {
           expect(porDia.has(d)).toBe(false);
           continue;
         }
-        expect(mapa[c.st]).toContain(porDia.get(d));
+        expect(mapa[c.st as keyof typeof mapa]).toContain(porDia.get(d));
       }
     }
   });
@@ -162,16 +169,15 @@ describe("prévias", () => {
       volta: 141,
       inicioFolga: 142,
       ultimoFolga: 183,
-      proximaIda: 184,
-      proximo: 185,
+      aguardaDesde: 184,
     });
   });
   it("registro com volta no dia seguinte: folga começa depois do translado", () => {
-    expect(previaRegistro(100, 42, 1, 1)).toMatchObject({ trabalhados: 44, volta: 142, inicioFolga: 143, ultimoFolga: 184, proximo: 186 });
+    expect(previaRegistro(100, 42, 1, 1)).toMatchObject({ trabalhados: 44, volta: 142, inicioFolga: 143, ultimoFolga: 184, aguardaDesde: 185 });
   });
   it("dobra: folga cresce junto e o translado acompanha", () => {
     const c = cycle(P({ embark: T - 10 }), T);
-    expect(previaDobra(c, 7)).toEqual({ L: 42, L2: 49, ultimoBordo: T - 10 + 48, ultimoFolga: T - 10 + 97, proximo: T - 10 + 99 });
+    expect(previaDobra(c, 7)).toEqual({ L: 42, L2: 49, ultimoBordo: T - 10 + 48, ultimoFolga: T - 10 + 97, aguardaDesde: T - 10 + 98 });
     const c2 = cycle(P({ embark: T - 10, tv: 1 }), T);
     expect(previaDobra(c2, 7)).toMatchObject({ ultimoBordo: T - 10 + 48, ultimoFolga: T - 10 + 98 });
   });
@@ -193,7 +199,7 @@ describe("registro e dobra", () => {
     expect(S.hist).toEqual([{ pid: 1, ini: T, dias: 28, dobra: 0, boat: null, ti: 2, tv: 1 }]);
     expect(S.people[0]).toMatchObject({ embark: T, dias: 28, dobra: 0, boat: null, ti: 2, tv: 1 });
   });
-  it("dobra no 1º ciclo soma; num ciclo previsto, ele vira o embarque registrado", () => {
+  it("dobra soma ao embarque atual; aguardando embarque, não há embarque para receber dobra", () => {
     const S = base();
     adicionarDobra(S, 1, 5, T);
     expect(S.people[0]).toMatchObject({ embark: T - 10, dobra: 5 });
@@ -201,16 +207,16 @@ describe("registro e dobra", () => {
     adicionarDobra(S, 1, 3, T);
     expect(S.people[0].dobra).toBe(8);
     expect(S.hist[0].dobra).toBe(8);
-    // pessoa 2: embarque em T-100 → ciclo seguinte começa em T-100+85
-    const c = cycle(S.people[1], T);
-    expect(c).toMatchObject({ first: false, start: T - 15 });
-    adicionarDobra(S, 2, 4, T);
-    expect(S.people[1]).toMatchObject({ embark: T - 15, dias: 42, dobra: 4, ti: 1, tv: 0 });
+    // pessoa 2: embarque em T-100, folga até T-17 → aguardando; nada muda e nenhum embarque é criado
+    expect(cycle(S.people[1], T)).toMatchObject({ st: "wait", start: T - 100 });
+    expect(adicionarDobra(S, 2, 4, T)).toBeUndefined();
+    expect(S.people[1]).toMatchObject({ embark: T - 100, dias: 42 });
+    expect(S.hist.filter((h) => h.pid === 2)).toEqual([]);
   });
 });
 
 describe("períodos e cálculo do histórico", () => {
-  it("previstos seguem a escala padrão (com translado) depois do último registrado", () => {
+  it("só os embarques registrados: nenhum previsto depois do último", () => {
     const p = P({ embark: T - 200 });
     const hist = [
       { pid: 1, ini: T - 200, dias: 42, dobra: 0, boat: 1 },
@@ -218,9 +224,11 @@ describe("períodos e cálculo do histórico", () => {
     ];
     const per = periodos(p, hist, T + 120);
     expect(per[0]).toMatchObject({ src: "Registrado", ti: 1, tv: 0 });
-    // 49 dias a bordo + 1 de volta + 49 de folga + 1 de translado de ida
-    expect(per[2]).toMatchObject({ ini: T - 116 + 49 + 1 + 49 + 1, dias: 42, dobra: 0, src: "Previsto", ti: 1, tv: 0 });
-    expect(per[3].ini - per[2].ini).toBe(85);
+    expect(per).toHaveLength(2);
+    expect(per.every((x) => x.src === "Registrado")).toBe(true);
+    // o histórico para no fim da folga do último: os dias seguintes (aguardando) não contam
+    const k = calc(p, hist, T - 200 - 1, T + 120);
+    expect(k.dias.at(-1)?.[0]).toBe(T - 116 + 49 + 1 + 49 - 1);
   });
   it("conta translado, dias a bordo, dobra e folga", () => {
     const p = P({ embark: T - 20, dias: 10, dobra: 2 });
@@ -233,7 +241,7 @@ describe("períodos e cálculo do histórico", () => {
   it("situação de cada embarque na ficha", () => {
     const x = { ini: T - 50, dias: 42, dobra: 0, boat: null, src: "Registrado" as const, ti: 1, tv: 0 };
     expect(situacaoPeriodo(x, T)).toBe("Folga");
-    expect(situacaoPeriodo({ ...x, ini: T + 2 }, T)).toBe("Previsto");
+    expect(situacaoPeriodo({ ...x, ini: T + 2 }, T)).toBe("Agendado");
     expect(situacaoPeriodo({ ...x, ini: T + 1 }, T)).toBe("Translado");
     expect(situacaoPeriodo({ ...x, ini: T - 10 }, T)).toBe("Embarcado");
     expect(situacaoPeriodo({ ...x, ini: T - 42, tv: 1 }, T)).toBe("Translado");
@@ -276,13 +284,12 @@ describe("dobra durante a folga (Equipe hoje)", () => {
     expect(c).toMatchObject({ st: "rest", day: 10, L: 47 });
     expect(c.e.folgaFim).toBe(D2("2026-12-31"));
   });
-  it("de folga num ciclo previsto: o ciclo vira registrado com a dobra", () => {
+  it("aguardando embarque: sem dobra e nenhum embarque criado", () => {
     const S: Estado = { ...estadoVazio(), people: [P({ id: 1, embark: D2("2026-05-01"), dias: 42 })] };
-    const hoje = D2("2026-09-15"); // 2º ciclo: a bordo de 25/07 a 04/09, folga desde 05/09
-    const antes = cycle(S.people[0], hoje);
-    expect(antes).toMatchObject({ st: "rest", first: false });
-    adicionarDobra(S, 1, 3, hoje);
-    expect(S.people[0]).toMatchObject({ embark: antes.start, dias: 42, dobra: 3 });
-    expect(S.hist.at(-1)).toMatchObject({ ini: antes.start, dobra: 3 });
+    const hoje = D2("2026-09-15"); // a bordo até 11/06, folga até 23/07: aguardando desde 24/07
+    expect(cycle(S.people[0], hoje)).toMatchObject({ st: "wait", start: D2("2026-05-01") });
+    expect(podeDarDobra(cycle(S.people[0], hoje))).toBe(false);
+    expect(adicionarDobra(S, 1, 3, hoje)).toBeUndefined();
+    expect(S.hist).toEqual([]);
   });
 });

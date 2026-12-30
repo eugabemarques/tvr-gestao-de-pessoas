@@ -75,6 +75,7 @@ export function ChipSituacao({ z, semBarco }: { z: Situacao; semBarco?: boolean 
   if (z.k === "emb") return <Chip k="sea">{"Embarcado" + (!semBarco && z.barco ? " · " + unescTexto(z.barco) : "")}</Chip>;
   if (z.k === "translado") return <Chip k="warn">{z.sentido === "ida" ? "Translado de ida" : "Translado de volta"}</Chip>;
   if (z.k === "standby") return <Chip k="warn">Stand-by</Chip>;
+  if (z.k === "aguardando") return <Chip k="warn">Aguardando embarque</Chip>;
   return <Chip k="ok">Folga</Chip>;
 }
 
@@ -92,10 +93,14 @@ export const subSituacao = (z: Situacao): string =>
         : z.k === "standby"
           ? "embarca em " + fmt(z.embarque)
           : z.k === "folga"
-          ? z.c.livre
-            ? "em terra, sem embarque previsto"
-            : "embarca em " + fmt(z.proximo)
-          : "";
+            ? Number.isFinite(z.proximo)
+              ? "embarca em " + fmt(z.proximo)
+              : "até " + fmt(z.c.e.folgaFim)
+            : z.k === "aguardando"
+              ? Number.isFinite(z.proximo)
+                ? "embarca em " + fmt(z.proximo)
+                : "desde " + fmt(z.desde) + ", sem embarque registrado"
+              : "";
 
 /**
  * Filtro por setor (Embarques): "" = todos, "-" = sem setor. Mostra a quantidade de cada setor entre `pessoas`

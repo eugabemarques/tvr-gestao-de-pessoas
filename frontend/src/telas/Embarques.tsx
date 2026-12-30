@@ -134,10 +134,10 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
           ) : null}
           <p className="mute" style={{ margin: "-4px 0 10px", fontSize: 13 }}>
             {livre
-              ? "Escala livre: informe os dias a bordo deste embarque. Não há folga calculada nem próximo embarque previsto; depois do embarque o colaborador fica em terra até o próximo registro. Translado de ida padrão no dia anterior ao embarque."
+              ? "Escala livre: informe os dias a bordo deste embarque. Não há folga calculada; depois do embarque o colaborador fica aguardando embarque até o próximo registro. Translado de ida padrão no dia anterior ao embarque."
               : "Padrão: translado de ida no dia anterior ao embarque e " +
                 n +
-                " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Outros ajustes: ficha do colaborador, aba Embarques."}
+                " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Depois da folga, o colaborador fica aguardando embarque até o próximo registro (nenhum embarque é criado sozinho). Outros ajustes: ficha do colaborador, aba Embarques."}
           </p>
           {erroTr ? (
             <p className="ferr" role="alert">
@@ -335,7 +335,7 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
   const { abrirDobra } = useAcoes();
   const [eset, setEset] = useState("");
   const comEscala = porNome(S.people).filter((p) => p.embark != null);
-  const cy = comEscala.filter((p) => doSetor(eset, p)).map((p) => ({ p, c: cycle(p, T) }));
+  const cy = comEscala.filter((p) => doSetor(eset, p)).map((p) => ({ p, c: cycle(p, T, S.hist) }));
   return (
     <section className="panel" aria-labelledby="t-eq" hidden={oculto}>
       <h2 id="t-eq">Equipe hoje</h2>
@@ -364,10 +364,10 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                 <Chip k="warn">{c.sentido === "ida" ? "Translado de ida · embarca em " + fmt(c.next) : c.livre ? "Translado de volta" : "Translado de volta · folga a partir de " + fmt(c.e.folgaIni)}</Chip>
               ) : c.st === "standby" ? (
                 <Chip k="warn">{"Stand-by · dia " + c.day + " · embarca em " + fmt(c.next)}</Chip>
-              ) : c.st === "rest" && c.livre ? (
-                <Chip k="ok">{"Em terra · aguardando o próximo embarque"}</Chip>
+              ) : c.st === "wait" ? (
+                <Chip k="warn">{"Aguardando embarque" + (Number.isFinite(c.next) ? " · embarca em " + fmt(c.next) : "")}</Chip>
               ) : c.st === "rest" ? (
-                <Chip k="ok">{"Folga · dia " + c.day + " de " + c.L}</Chip>
+                <Chip k="ok">{"Folga" + (c.pos > 0 ? " · dia " + c.day + " de " + c.L : "") + (Number.isFinite(c.next) ? " · embarca em " + fmt(c.next) : "")}</Chip>
               ) : (
                 <Chip k="warn">{"Embarca em " + c.days + " dias"}</Chip>
               );
@@ -379,11 +379,11 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                   </td>
                   <td>{chip}</td>
                   <td>
-                    <div className="bar">{c.st === "future" ? null : <i style={{ left: (c.pos / c.tot) * 100 + "%" }} />}</div>
+                    <div className="bar">{c.st === "future" || (c.pos === 0 && c.st !== "transit") ? null : <i style={{ left: (c.pos / c.tot) * 100 + "%" }} />}</div>
                   </td>
                   <td>
                     {fmtProximo(c.next)}
-                    <div className="mute">{Number.isFinite(c.days) ? "em " + c.days + " dias" : "escala livre"}</div>
+                    <div className="mute">{Number.isFinite(c.days) ? "em " + c.days + " dias" : "não registrado"}</div>
                   </td>
                   <td>
                     {podeDarDobra(c) && !fe ? (

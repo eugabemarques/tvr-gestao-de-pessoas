@@ -25,7 +25,7 @@ public class RequisitoDocumento
     /// <summary>Falso para documentos que só entram se o colaborador tiver (ex.: passaporte).</summary>
     public bool Obrigatorio { get; set; } = true;
 
-    /// <summary>Só é cobrado depois da admissão (não vale para quem está em standby).</summary>
+    /// <summary>Só é cobrado depois da admissão (não vale para quem está em pré-admissão).</summary>
     public bool SomenteAposAdmissao { get; set; }
 }
 
@@ -87,7 +87,7 @@ public class RequisitoCurso
     public int? SetorId { get; set; }
     public int TipoCursoId { get; set; }
 
-    /// <summary>Só é cobrado depois da admissão (ex.: ASO, para quem está em standby).</summary>
+    /// <summary>Só é cobrado depois da admissão (ex.: ASO, para quem está em pré-admissão).</summary>
     public bool SomenteAposAdmissao { get; set; }
 }
 
@@ -109,7 +109,7 @@ public class CursoColaborador
 public static class Pendencias
 {
     /// <summary>Tipos de documento obrigatórios para o colaborador que ele ainda não enviou.</summary>
-    /// <param name="admitido">Falso para quem está em standby: os requisitos "somente após admissão" não contam.</param>
+    /// <param name="admitido">Falso para quem está em pré-admissão: os requisitos "somente após admissão" não contam.</param>
     public static IReadOnlyList<int> DocumentosPendentes(
         int setorId, bool admitido, IEnumerable<RequisitoDocumento> requisitos, IEnumerable<DocumentoColaborador> documentos)
     {
@@ -124,7 +124,7 @@ public static class Pendencias
     }
 
     /// <summary>Cursos e ASO obrigatórios para o colaborador que ele ainda não tem cadastrados.</summary>
-    /// <param name="admitido">Falso para quem está em standby: os requisitos "somente após admissão" não contam.</param>
+    /// <param name="admitido">Falso para quem está em pré-admissão: os requisitos "somente após admissão" não contam.</param>
     public static IReadOnlyList<int> CursosPendentes(
         int setorId, bool admitido, IEnumerable<RequisitoCurso> requisitos, IEnumerable<CursoColaborador> cursos)
     {

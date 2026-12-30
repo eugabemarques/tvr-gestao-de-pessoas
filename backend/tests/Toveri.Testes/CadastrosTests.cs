@@ -50,16 +50,16 @@ public class CadastrosTests
     {
         RequisitoCurso[] requisitos = [new() { SetorId = null, TipoCursoId = 7, SomenteAposAdmissao = true }];
 
-        Assert.Empty(Pendencias.CursosPendentes(2, admitido: false, requisitos, []));      // standby
+        Assert.Empty(Pendencias.CursosPendentes(2, admitido: false, requisitos, []));      // pré-admissão
         Assert.Equal([7], Pendencias.CursosPendentes(2, admitido: true, requisitos, []));  // contratado
         Assert.Equal([7], Pendencias.CursosPendentes(3, admitido: true, requisitos, []));  // qualquer setor
     }
 
     [Fact]
-    public void Colaborador_sem_admissao_esta_em_standby()
+    public void Colaborador_sem_admissao_esta_em_pre_admissao()
     {
-        Assert.True(new Colaborador().EmStandby);
-        Assert.False(new Colaborador { DataAdmissao = new(2026, 11, 1) }.EmStandby);
-        Assert.False(new Colaborador { DataDesligamento = new(2026, 11, 1) }.EmStandby);
+        Assert.True(new Colaborador().EmPreAdmissao);
+        Assert.False(new Colaborador { DataAdmissao = new(2026, 11, 1) }.EmPreAdmissao);
+        Assert.False(new Colaborador { DataDesligamento = new(2026, 11, 1) }.EmPreAdmissao);
     }
 }

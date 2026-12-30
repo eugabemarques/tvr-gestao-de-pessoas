@@ -149,7 +149,8 @@ export function avisos(S: Estado, T: number): Aviso[] {
   S.people
     .filter((p) => p.embark != null)
     .forEach((p) => {
-      const c = cycle(p, T);
+      const c = cycle(p, T, S.hist);
+      // sem embarque registrado à frente (days = Infinity), não há aviso de embarque
       if (c.st !== "aboard" && c.days > 30) return;
       S.courses
         .filter((k) => k.pid == p.id && k.valid <= c.end)
@@ -163,7 +164,7 @@ export function avisos(S: Estado, T: number): Aviso[] {
 }
 
 /** "proj": cartão de projetos ativos (a lista mostra a equipe do projeto escolhido). */
-export type ChavePainel = "emb" | "tr" | "folga" | "proj" | "cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na";
+export type ChavePainel = "emb" | "tr" | "folga" | "ag" | "proj" | "cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na";
 export interface ItemPessoa {
   p: Pessoa;
   c: Ciclo;
@@ -171,11 +172,13 @@ export interface ItemPessoa {
 
 /** Grupos dos cartões do painel. */
 export function gruposPainel(S: Estado, T: number) {
-  const cy: ItemPessoa[] = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T) }));
+  const cy: ItemPessoa[] = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T, S.hist) }));
   const ab = cy.filter((x) => x.c.st === "aboard" && !emFerias(x.p, T)),
     tr = cy.filter((x) => (x.c.st === "transit" || x.c.st === "standby") && !emFerias(x.p, T)),
     // translado e stand-by são dias trabalhados: não contam como folga
-    rs = cy.filter((x) => (x.c.st === "rest" || x.c.st === "future") && !emFerias(x.p, T));
+    rs = cy.filter((x) => x.c.st === "rest" && !emFerias(x.p, T)),
+    // aguardando embarque: folga acabou (ou ainda não fez o 1º embarque) e o RH registra o próximo
+    ag = cy.filter((x) => (x.c.st === "wait" || x.c.st === "future") && !emFerias(x.p, T));
   const dd = (c: Curso) => c.valid - T;
   // colaboradores inativos: os cursos continuam na tela Cursos, mas não são cobrados no Painel
   const inativos = new Set(S.people.filter((p) => p.inativo).map((p) => String(p.id)));
@@ -183,10 +186,11 @@ export function gruposPainel(S: Estado, T: number) {
   const C = cobrados.filter((c) => !isExame(c)),
     A = cobrados.filter(isAso),
     N = cobrados.filter(isNoruegues);
-  const pessoas: Record<"emb" | "tr" | "folga", [string, ItemPessoa[]]> = {
+  const pessoas: Record<"emb" | "tr" | "folga" | "ag", [string, ItemPessoa[]]> = {
     emb: ["Embarcados hoje", ab],
     tr: ["Em translado ou stand-by hoje", tr],
     folga: ["De folga hoje", rs],
+    ag: ["Aguardando embarque", ag],
   };
   const cursos: Record<"cv" | "c60" | "c90" | "av" | "aa" | "nv" | "na", [string, Curso[]]> = {
     cv: ["Cursos vencidos", C.filter((c) => dd(c) < 0)],

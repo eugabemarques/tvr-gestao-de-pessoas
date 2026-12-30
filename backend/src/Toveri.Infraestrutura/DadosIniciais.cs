@@ -49,7 +49,7 @@ internal static class DadosIniciais
             new RequisitoCurso { Id = 2, SetorId = Ids.SetorAmbiental, TipoCursoId = 2 },
             new RequisitoCurso { Id = 3, SetorId = Ids.SetorAmbiental, TipoCursoId = 3 },
             // Certificado PAM (TipoCurso 4) não é requisito: é um diferencial, nem todos têm.
-            // ASO: obrigatório para todos os setores, mas só depois da admissão (standby não conta).
+            // ASO: obrigatório para todos os setores, mas só depois da admissão (pré-admissão não conta).
             new RequisitoCurso { Id = 5, SetorId = null, TipoCursoId = 7, SomenteAposAdmissao = true });
 
         m.Entity<TipoDocumento>().HasData(

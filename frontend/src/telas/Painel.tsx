@@ -48,8 +48,10 @@ export function Painel({ oculto }: { oculto: boolean }) {
   const pendentes = PENDENCIAS.filter(([k]) => qtd(k) > 0);
   // translado/stand-by: como as pendências, o cartão só aparece quando há alguém nessa situação hoje
   const comTranslado = qtd("tr") > 0;
+  // aguardando embarque: também só aparece quando há alguém (o RH precisa registrar o próximo embarque)
+  const comAguardando = qtd("ag") > 0;
   // o cartão aberto zerou (ex.: curso renovado, translado terminou): fecha a lista
-  if (sel && (sel === "tr" || PENDENCIAS.some(([k]) => k === sel)) && qtd(sel) === 0) setSel(null);
+  if (sel && (sel === "tr" || sel === "ag" || PENDENCIAS.some(([k]) => k === sel)) && qtd(sel) === 0) setSel(null);
 
   let titulo = "Listagem",
     corpo: ReactNode = null;
@@ -63,6 +65,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
       ["A bordo", rs.bordo, "sea", "bordo"],
       ["Translado ou stand-by", rs.translado, "warn", "translado"],
       ["De folga", rs.folga, "ok", "folga"],
+      ...(rs.aguardando ? [["Aguardando embarque", rs.aguardando, "warn", "aguardando"] as [string, number, string, GrupoEquipe]] : []),
       ...(rs.ferias ? [["De férias", rs.ferias, "vac", "ferias"] as [string, number, string, GrupoEquipe]] : []),
       ...(rs.semEscala ? [["Sem escala", rs.semEscala, "none", "semEscala"] as [string, number, string, GrupoEquipe]] : []),
     ];
@@ -149,7 +152,7 @@ export function Painel({ oculto }: { oculto: boolean }) {
       </div>
     );
   } else if (sel) {
-    if (sel === "emb" || sel === "tr" || sel === "folga") {
+    if (sel === "emb" || sel === "tr" || sel === "folga" || sel === "ag") {
       const [nome, itens] = pessoas[sel];
       titulo = nome + " (" + itens.length + ")";
       corpo = !itens.length ? (
@@ -179,8 +182,10 @@ export function Painel({ oculto }: { oculto: boolean }) {
                     <Chip k="warn">{x.c.sentido === "ida" ? "Translado de ida" : "Translado de volta"}</Chip>
                   ) : x.c.st === "standby" ? (
                     <Chip k="warn">Stand-by</Chip>
+                  ) : x.c.st === "wait" || x.c.st === "future" ? (
+                    <Chip k="warn">Aguardando embarque</Chip>
                   ) : (
-                    <Chip k="ok">{x.c.livre ? "Em terra" : "Folga"}</Chip>
+                    <Chip k="ok">Folga</Chip>
                   )}
                 </td>
                 <td>{fmtProximo(x.c.next)}</td>
@@ -228,10 +233,11 @@ export function Painel({ oculto }: { oculto: boolean }) {
 
   return (
     <>
-      <div className={"cards " + (comTranslado ? "r4" : "r3")} id="c1" hidden={oculto}>
+      <div className={"cards " + ["r3", "r4", "r5"][+comTranslado + +comAguardando]} id="c1" hidden={oculto}>
         {card("emb", "Embarcados hoje", "")}
         {comTranslado ? card("tr", "Em translado ou stand-by hoje", "") : null}
         {card("folga", "De folga hoje", "")}
+        {comAguardando ? card("ag", "Aguardando embarque", "") : null}
         {card("proj", "Projetos ativos", "")}
       </div>
       {pendentes.length ? (

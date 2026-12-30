@@ -208,8 +208,8 @@ function CorpoDobra({ id, aoFechar }: Fechar & { id: number }) {
                 <span>Último dia de folga</span>
               </div>
               <div>
-                <b>{fmt(r.proximo)}</b>
-                <span>Próximo embarque</span>
+                <b>{fmt(r.aguardaDesde)}</b>
+                <span>Aguardando embarque a partir de</span>
               </div>
             </>
           )}

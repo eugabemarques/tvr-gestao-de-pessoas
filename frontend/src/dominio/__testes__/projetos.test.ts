@@ -44,7 +44,7 @@ describe("projetos", () => {
       ["Carla", "ferias"],
       ["Davi", "none"],
     ]);
-    expect(resumoEquipe(eq)).toEqual({ bordo: 1, translado: 0, folga: 1, ferias: 1, semEscala: 1 });
+    expect(resumoEquipe(eq)).toEqual({ bordo: 1, translado: 0, folga: 1, aguardando: 0, ferias: 1, semEscala: 1 });
     // cada pessoa cai em um grupo da lista do Painel (translado e stand-by juntos)
     expect(eq.map((x) => grupoDe(x.z))).toEqual(["bordo", "folga", "ferias", "semEscala"]);
     expect(grupoDe({ k: "standby" } as never)).toBe("translado");

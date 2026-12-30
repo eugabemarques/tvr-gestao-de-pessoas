@@ -251,7 +251,7 @@ function lerCorrecao(c: FormCorrecao): CorrecaoEmbarque {
 }
 
 /**
- * Embarques do colaborador. Quem tem Acesso total pode corrigir ou apagar os já registrados (os previstos vêm da escala);
+ * Embarques do colaborador (todos registrados pelo RH; o sistema não prevê embarques). Quem corrige embarques pode corrigir ou apagar os registrados;
  * a correção é gravada na hora e fica na auditoria do servidor com o valor antigo e o novo.
  */
 function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined; aoAlterar: () => void }) {
@@ -354,8 +354,8 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                 <td>{fmt(livre ? e.volta : e.folgaFim)}</td>
                 <td>{unesc(nomeBarco(S, x.boat)) || <span className="mute">—</span>}</td>
                 <td>
-                  {s === "Previsto" ? (
-                    <Chip k="warn">Previsto</Chip>
+                  {s === "Agendado" ? (
+                    <Chip k="warn">Agendado</Chip>
                   ) : s === "Translado" ? (
                     <Chip k="warn">Translado</Chip>
                   ) : s === "Stand-by" ? (
@@ -401,7 +401,7 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
                 <tr className="emb-ed">
                   <td colSpan={cols}>
                     <div className="emb-conf">
-                      <span>{"Apagar o " + ord + " embarque (" + fmt(x.ini) + ")? Os embarques previstos serão recalculados."}</span>
+                      <span>{"Apagar o " + ord + " embarque (" + fmt(x.ini) + ")? A escala passa a seguir o embarque registrado mais recente."}</span>
                       <button type="button" className="ghost" onClick={() => setApagando(null)}>
                         Cancelar
                       </button>
@@ -1059,7 +1059,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
               {st?.escalaOpcional ? (
                 <p className="mute" id="cescopc" style={{ margin: "0 0 12px" }}>
                   {escalaLivre(f)
-                    ? "Escala livre: preencha o embarque atual ou o próximo (data e dias a bordo). Não há folga calculada nem próximo embarque previsto; os seguintes se registram em Embarques. Opcional: preencha só para quem embarca."
+                    ? "Escala livre: preencha o embarque atual ou o próximo (data e dias a bordo). Não há folga calculada; os seguintes se registram em Embarques. Opcional: preencha só para quem embarca."
                     : "Neste setor a escala de embarque é opcional: preencha só para quem embarca."}
                 </p>
               ) : null}

@@ -41,7 +41,7 @@ describe("stand-by entre o translado de ida e o embarque", () => {
     expect(e.ultimoBordo).toBe(D("2026-12-30"));
     expect(e.folgaIni).toBe(D("2026-12-31"));
     expect(e.folgaFim).toBe(D("2027-02-10"));
-    expect(e.proximo).toBe(D("2027-02-12"));
+    expect(e.aguardaDesde).toBe(D("2027-02-11"));
     // sem stand-by, as datas continuam as mesmas de antes
     expect(etapas(INI, 42)).toMatchObject({ ida: INI - 1, standBy: INI });
   });
