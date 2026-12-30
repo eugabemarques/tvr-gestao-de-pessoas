@@ -148,7 +148,7 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 - **Regras do RH nas telas:** regra da escala com data de início de vigência, para o RH ajustar sem alterar o histórico. Translado, stand-by, Aguardando embarque, folga não gozada e admissão/ASO já estão nas telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Comunicados:** ao publicar, criar `Toveri__PortalOrigens` com o endereço do Portal TOVERI, para o portal poder ler os avisos e registrar as ciências.
-- **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
+- **Folha de Ponto e Timesheet:** serão integrados depois, juntos (decisão do RH em 29/12/2026); até lá as telas mostram "EM CONSTRUÇÃO".
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.
 
 ## Protótipo e servidor de referência
