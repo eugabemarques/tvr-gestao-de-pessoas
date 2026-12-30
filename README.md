@@ -112,10 +112,14 @@ Detalhes em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 - **Folga não gozada** (desde 29/12/2026): quando um embarque é registrado durante a folga do anterior (convocação antecipada), o que sobrou da folga vira saldo a compensar. Registrar embarque avisa antes de salvar; a ficha (aba Embarques) mostra a origem, o saldo e as compensações. Quem edita registra a compensação (início e dias) num período Aguardando embarque; nesses dias o colaborador aparece como **Folga compensatória** (conta como "De folga hoje" no Painel). Só Acesso total apaga uma compensação.
 - Registro, correção e dobra são recusados quando o embarque (do translado de ida ao fim da folga) cairia sobre outro embarque registrado ou sobre uma folga compensatória.
 
-**Já implementadas no back end, ainda não ligadas às telas** (respostas do RH):
-- ASO obrigatório para todos a partir da admissão.
+**Admissão e ASO (nas telas desde 29/12/2026):**
+- A ficha tem **Data de admissão** e a marca **Em pré-admissão** (cadastrado, mas ainda não contratado; antes chamada "standby"). Uma exclui a outra: informar a data tira a pré-admissão.
+- O **ASO é obrigatório em todos os setores**, mas só depois da admissão: em pré-admissão ele não vira pendência na ficha nem na lista de Colaboradores, e um ASO já cadastrado não entra nos cartões de ASO do Painel (os e-mails de vencimento continuam incluindo).
+- Ficha nova: é preciso informar a data de admissão ou marcar "Em pré-admissão" para salvar. Quem já estava cadastrado antes (sem nenhum dos dois) conta como **admitido**; a data é preenchida aos poucos.
+- Na lista de Colaboradores, quem está em pré-admissão tem a etiqueta **Pré-admissão**.
+
+**Já implementada no back end, ainda não ligada às telas** (respostas do RH):
 - Regras com data de início de vigência, para mudanças não alterarem o histórico (nas telas, a folga é sempre 1 para 1 e os dias a bordo vêm do cadastro).
-- **Pré-admissão** (antes chamada "standby"): sem data de admissão, cadastrado mas ainda não contratado; os requisitos "somente após admissão" (como o ASO) não são cobrados.
 
 ## Acesso
 
@@ -141,7 +145,7 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 ## Próximos passos
 
 - **Banco de dados:** trocar o SQLite atual pelo Azure SQL Database (o modelo com Entity Framework já está no back end).
-- **Regras do RH nas telas:** data de admissão na ficha (ASO cobrado a partir da admissão) e regra da escala com data de início de vigência, para o RH ajustar sem alterar o histórico. Translado, stand-by, Aguardando embarque e folga não gozada já estão nas telas.
+- **Regras do RH nas telas:** regra da escala com data de início de vigência, para o RH ajustar sem alterar o histórico. Translado, stand-by, Aguardando embarque, folga não gozada e admissão/ASO já estão nas telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
 - **Avisos por e-mail:** em produção desde 29/12/2026; falta incluir a validade de CNH e passaporte.
 - **Comunicados:** ao publicar, criar `Toveri__PortalOrigens` com o endereço do Portal TOVERI, para o portal poder ler os avisos e registrar as ciências.

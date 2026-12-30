@@ -100,9 +100,24 @@ export const escalaObrigatoria = (s: string | undefined | null): boolean => !!se
 /** O setor cobra este dado da ficha? Sem setor escolhido, cobra. */
 export const pedeDado = (s: string | undefined | null, k: string): boolean => !setor(s)?.dadosOpcionais?.includes(k);
 
-export function docsDo(s: string | undefined | null): string[] {
+/** Itens cobrados só depois da admissão: não valem para quem está em pré-admissão. */
+export const SOMENTE_APOS_ADMISSAO = ["ASO"];
+
+/**
+ * Em pré-admissão: marcado na ficha e sem data de admissão. Sem a marca, o colaborador é tratado como admitido
+ * (os cadastros anteriores a 29/12/2026 não têm data de admissão e continuam cobrados como antes).
+ */
+export const emPreAdmissao = (p: { pre?: boolean; adm?: number | null } | null | undefined): boolean => !!p?.pre && p.adm == null;
+
+/**
+ * Documentos do setor. O ASO é obrigatório em todos os setores (desde 29/12/2026), mas só depois da admissão:
+ * `pre` (pré-admissão) tira os itens cobrados só depois da admissão.
+ */
+export function docsDo(s: string | undefined | null, pre = false): string[] {
   const x = setor(s);
-  return x ? BASE.filter((n) => !x.semBase?.includes(n)).concat(x.docs) : [];
+  if (!x) return [];
+  const l = BASE.filter((n) => !x.semBase?.includes(n)).concat(x.docs);
+  return (l.includes("ASO") ? l : l.concat(["ASO"])).filter((n) => !pre || !SOMENTE_APOS_ADMISSAO.includes(n));
 }
 
 /** O setor pede este documento da base? Sem setor escolhido, todos os campos da base aparecem. */
@@ -138,13 +153,13 @@ export function docFor(docs: Documento[] | undefined, n: string): Documento | nu
 /** Documentos que não são cobrados: passaporte, PIS, Certificado PAM (um diferencial), CTF Ibama e Resgate em Altura - Líder. */
 export const opcDoc = (n: string): boolean => /se tiver/i.test(n) || n === "Nº do PIS" || n === "Certificado PAM" || n === "CTF Ibama (atualizado)" || n === RESGATE_LIDER;
 
-export function pendDocs(p: Pick<Pessoa, "setor" | "docs">): string[] {
-  return docsDo(p.setor).filter((n) => !opcDoc(n) && !docFor(p.docs, n));
+export function pendDocs(p: Pick<Pessoa, "setor" | "docs" | "pre" | "adm">): string[] {
+  return docsDo(p.setor, emPreAdmissao(p)).filter((n) => !opcDoc(n) && !docFor(p.docs, n));
 }
 
 /** Cursos e exames cobrados como documento (o certificado fica no campo com o próprio nome). */
 export const CURSO_DOCS = ["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "Certificado PAM", ...MANUT_CURSOS, "ASO"];
-export const reqCursos = (st: string): string[] => docsDo(st).filter((n) => CURSO_DOCS.includes(n) && !opcDoc(n));
+export const reqCursos = (st: string, pre = false): string[] => docsDo(st, pre).filter((n) => CURSO_DOCS.includes(n) && !opcDoc(n));
 
 /** Cursos da lista de escolha: [valor, rótulo]. */
 export const CURSOS: [string, string][] = [
@@ -168,10 +183,10 @@ export const curCampo = (n: string): string => (/^ASO/i.test(n) ? "ASO" : CURSO_
 export type SecaoFicha = "dados" | "cursos" | "vacinas";
 
 /** Itens obrigatórios do setor e quantos faltam em cada seção da ficha. */
-export function reqInfo(st: string, docs: Documento[]): { list: string[]; sec: Record<SecaoFicha, number> } {
+export function reqInfo(st: string, docs: Documento[], pre = false): { list: string[]; sec: Record<SecaoFicha, number> } {
   const sec: Record<SecaoFicha, number> = { dados: 0, cursos: 0, vacinas: 0 };
   if (!setor(st)) return { list: [], sec };
-  const list = docsDo(st).filter((n) => !opcDoc(n));
+  const list = docsDo(st, pre).filter((n) => !opcDoc(n));
   list.filter((n) => !docFor(docs, n)).forEach((n) => sec[CURSO_DOCS.includes(n) ? "cursos" : n === VACDOC ? "vacinas" : "dados"]++);
   return { list, sec };
 }
@@ -193,8 +208,8 @@ export interface LinhaCurso {
 }
 
 /** Mantém as linhas de cursos obrigatórios do setor no topo da lista da ficha. */
-export function syncReqCur(ccur: LinhaCurso[], st: string, docs: Documento[]): LinhaCurso[] {
-  const req = reqCursos(st),
+export function syncReqCur(ccur: LinhaCurso[], st: string, docs: Documento[], pre = false): LinhaCurso[] {
+  const req = reqCursos(st, pre),
     opc = (setor(st)?.opcionaisNaFicha || []).filter((n) => !req.includes(n));
   // linhas automáticas (obrigatórias ou opcionais do setor) vazias saem quando o setor muda
   const out = ccur
@@ -215,6 +230,7 @@ export function campos(S: Pick<Estado, "boats" | "projects">, p: Pessoa): [strin
     ["Setor", nomeSetor(p.setor)],
     ["Projeto", p.proj == null ? "" : (S.projects || []).find((x) => x.id == p.proj)?.name || ""],
     ["Cargo", p.role],
+    ["Admissão", p.adm != null ? fmt(p.adm) : emPreAdmissao(p) ? "Em pré-admissão" : ""],
     ["Barco", nomeBarco(S, p.boat)],
     ["Férias", p.fIni != null ? fmt(p.fIni) + " a " + fmt(p.fFim as number) : ""],
     ["RG", p.rg],

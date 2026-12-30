@@ -11,11 +11,13 @@ const vacinas = ["Covid-19", "DT (difteria e tétano)", "Febre amarela"].map((n)
 
 describe("documentos obrigatórios por setor", () => {
   it("ambiental soma CTF, Work Citation e cursos à base", () => {
-    expect(docsDo("administrativo").length).toBe(9);
-    expect(docsDo("ambiental").length).toBe(15);
+    // o ASO é obrigatório em todos os setores (depois da admissão)
+    expect(docsDo("administrativo").length).toBe(10);
+    expect(docsDo("ambiental").length).toBe(16);
     expect(docsDo("")).toEqual([]);
-    expect(reqCursos("ambiental")).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
-    expect(reqCursos("administrativo")).toEqual([]);
+    expect(reqCursos("ambiental")).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1", "ASO"]);
+    expect(reqCursos("administrativo")).toEqual(["ASO"]);
+    expect(reqCursos("administrativo", true)).toEqual([]);
   });
   it("Manutenção Offshore: cursos NR, Resgate, FIT TEST e ASO obrigatórios; Resgate Líder opcional", () => {
     const req = ["Resgate em Altura - Operador", "NR 06", "NR 20", "NR 26", "NR 33", "NR 34 Inicial", "NR 34 Máquinas Rotativas, Tratamento e Pintura", "NR 35", "FIT TEST", "ASO"];
@@ -35,9 +37,10 @@ describe("documentos obrigatórios por setor", () => {
     const comLider = syncReqCur([{ name: "Curso X", valid: 5 }, { name: RESGATE_LIDER, valid: 9 }], "manutencao", []);
     expect(comLider.slice(-2).map((r) => r.name)).toEqual([RESGATE_LIDER, "Curso X"]);
     expect(comLider.find((r) => r.name === RESGATE_LIDER)).toMatchObject({ valid: 9, opc: true });
-    expect(syncReqCur(linhas, "administrativo", []).map((r) => r.name)).toEqual([]);
+    expect(syncReqCur(linhas, "administrativo", []).map((r) => r.name)).toEqual(["ASO"]);
+    expect(syncReqCur(linhas, "administrativo", [], true).map((r) => r.name)).toEqual([]);
     // nos outros setores nenhum opcional entra sozinho (Certificado PAM continua só em "Adicionar curso")
-    expect(syncReqCur([], "ambiental", []).map((r) => r.name)).toEqual(["CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
+    expect(syncReqCur([], "ambiental", []).map((r) => r.name)).toEqual(["ASO", "CBSP", "THUET / BOSIET / FOET", "Norueguês / OEUK / ENG1"]);
     // em qualquer setor, o ASO já cadastrado vai para o topo, antes dos obrigatórios
     expect(syncReqCur([{ name: "MMO - Observação de Mamíferos Marinhos", valid: 3 }, { name: "ASO", valid: 7 }], "ambiental", [])[0]).toMatchObject({ name: "ASO", valid: 7 });
     // lista de escolha própria do setor; os outros setores mantêm a lista geral
@@ -99,7 +102,7 @@ describe("documentos obrigatórios por setor", () => {
     const p = { setor: "administrativo", docs: [] };
     expect(pendDocs(p)).not.toContain("Nº do PIS");
     expect(pendDocs(p)).not.toContain("Passaporte (se tiver)");
-    expect(pendDocs(p).length).toBe(7);
+    expect(pendDocs(p).length).toBe(8); // com o ASO
   });
   it("CTF Ibama é opcional no setor ambiental (continua na ficha)", () => {
     expect(docsDo("ambiental")).toContain("CTF Ibama (atualizado)");
@@ -135,8 +138,9 @@ describe("documentos obrigatórios por setor", () => {
     expect(reqInfo("ambiental", unico).sec.vacinas).toBe(0);
   });
   it("conta pendências por seção da ficha", () => {
-    expect(reqInfo("ambiental", []).sec).toEqual({ dados: 7, cursos: 3, vacinas: 1 });
-    expect(reqInfo("ambiental", [...vacinas, { campo: "CBSP", name: "c.pdf" }]).sec).toEqual({ dados: 7, cursos: 2, vacinas: 0 });
+    expect(reqInfo("ambiental", []).sec).toEqual({ dados: 7, cursos: 4, vacinas: 1 });
+    expect(reqInfo("ambiental", [...vacinas, { campo: "CBSP", name: "c.pdf" }]).sec).toEqual({ dados: 7, cursos: 3, vacinas: 0 });
+    expect(reqInfo("ambiental", [], true).sec.cursos).toBe(3); // pré-admissão: sem o ASO
     expect(reqInfo("", []).list).toEqual([]);
   });
   it("campos obrigatórios (vacinas contam pelo comprovante)", () => {
@@ -156,7 +160,7 @@ describe("cursos obrigatórios na ficha", () => {
   it("coloca o ASO em primeiro e depois os obrigatórios do setor, na ordem", () => {
     const r = syncReqCur([{ name: "ASO", valid: T }], "ambiental", []);
     expect(r.map((x) => [x.name, !!x.req])).toEqual([
-      ["ASO", false],
+      ["ASO", true],
       ["CBSP", true],
       ["THUET / BOSIET / FOET", true],
       ["Norueguês / OEUK / ENG1", true],
@@ -164,9 +168,10 @@ describe("cursos obrigatórios na ficha", () => {
   });
   it("ao trocar de setor, descarta obrigatórios vazios e mantém os preenchidos", () => {
     const amb = syncReqCur([], "ambiental", []);
-    amb[0].valid = T;
+    amb[1].valid = T; // CBSP (o ASO agora é a 1ª linha)
     const adm = syncReqCur(amb, "administrativo", [{ campo: "THUET / BOSIET / FOET", name: "thuet.pdf" }]);
     expect(adm.map((x) => [x.name, !!x.req])).toEqual([
+      ["ASO", true],
       ["CBSP", false],
       ["THUET / BOSIET / FOET", false],
     ]);

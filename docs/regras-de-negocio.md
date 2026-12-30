@@ -214,7 +214,7 @@ Cadastros por setor, carregados com as regras do protótipo:
 - **QC e HSE (desde 07/12/2026):** os mesmos documentos e cursos do Ambiental e a mesma escala 42x42, **sem** Docs Toveri, título de eleitor, CTPS, CTF Ibama e comprovante de residência (esses campos não aparecem na ficha desses setores). Desde 09/12/2026 o endereço (rua, número, bairro, cidade e CEP) também fica oculto e não entra em "Cadastros incompletos"; um endereço já gravado continua guardado e aparece na pasta. Desde 10/12/2026 a escala de embarque e o contato de emergência continuam na ficha, mas são **opcionais**: em branco não viram pendência (a escala, se preenchida, gera os embarques normalmente).
 - **Geólogos de Poço (desde 10/12/2026):** as mesmas regras de QC e HSE, **sem** o exame Norueguês/OEUK/ENG1 (NMD) e **sem** as vacinas: a seção Vacinas não aparece na ficha nem no PDF e o comprovante de vacinação não é cobrado.
 - **Manutenção Offshore (desde 09/12/2026):** os documentos básicos e os cursos obrigatórios Resgate em Altura - Operador (2 anos), NR 06, NR 20, NR 26, NR 33, NR 34 Inicial e NR 34 Máquinas Rotativas, Tratamento e Pintura (1 ano cada), NR 35 (2 anos), FIT TEST (1 ano) e ASO (1 ano). **Resgate em Altura - Líder** (2 anos) é opcional: aparece sozinho na ficha, logo depois dos obrigatórios, sem contar como pendência e podendo ficar em branco. Nesses cursos e no ASO a ficha pede a **data do curso** (ou do exame) e calcula a validade (mesmo dia, 1 ou 2 anos depois; 29/02 vira 28/02), que pode ser ajustada. Nos outros setores o ASO continua com a validade digitada. O certificado de cada curso conta como entregue no próprio campo do curso.
-- **ASO:** obrigatório para todos os setores, mas **só depois da admissão**. Na ficha (seção Cursos), o ASO aparece sempre na primeira linha, antes dos cursos obrigatórios do setor (também quando é adicionado pelo botão "Adicionar ASO"). Quem está em standby não aparece com o ASO pendente.
+- **ASO:** obrigatório para todos os setores (nas telas desde 29/12/2026; antes, só na Manutenção Offshore), mas **só depois da admissão**. Na ficha (seção Cursos), o ASO aparece sempre na primeira linha, antes dos cursos obrigatórios do setor (também quando é adicionado pelo botão "Adicionar ASO"). Quem está em pré-admissão não aparece com o ASO pendente.
 
 Qualquer documento ou curso pode ser marcado como "somente após admissão" no cadastro de requisitos.
 
@@ -222,7 +222,15 @@ Um documento substituído por um arquivo novo continua guardado no histórico.
 
 ## Pré-admissão
 
-O colaborador sem data de admissão está em **pré-admissão**: cadastrado, mas ainda não contratado (até 29/12/2026 chamado de "standby"; não confundir com o **stand-by** da escala, os dias em terra antes de subir a bordo). Ao registrar a data de admissão, os requisitos "somente após admissão" (como o ASO) passam a ser cobrados.
+O colaborador em **pré-admissão** está cadastrado, mas ainda não contratado (até 29/12/2026 chamado de "standby"; não confundir com o **stand-by** da escala, os dias em terra antes de subir a bordo). Ao registrar a data de admissão, os requisitos "somente após admissão" (como o ASO) passam a ser cobrados.
+
+Nas telas (desde 29/12/2026; `frontend/src/dominio/documentos.ts`: `emPreAdmissao`, `SOMENTE_APOS_ADMISSAO`; campos `adm` e `pre` da pessoa):
+
+- A ficha (Dados pessoais, depois de Setor e Projeto) tem **Data de admissão** e a marca **Em pré-admissão**. Uma exclui a outra: informar a data desmarca a pré-admissão, e marcar a pré-admissão apaga a data.
+- **Ficha nova:** só salva com a data de admissão ou com a pré-admissão marcada.
+- **Cadastros anteriores a 29/12/2026** (sem data e sem a marca) contam como **admitidos**: o ASO continua cobrado e o RH preenche a data aos poucos. Diferente do back end (`Colaborador.EmPreAdmissao`, que considera pré-admissão qualquer um sem data); quando os cadastros forem para o banco definitivo, os sem data e sem a marca precisam entrar com uma data ou como admitidos.
+- Em pré-admissão, o ASO **não vira pendência** (ficha, contagem da seção Cursos, etiqueta de documentos pendentes na lista de Colaboradores, pasta e dossiê) e um ASO já cadastrado **não entra nos cartões de ASO do Painel**. Os avisos de vencimento por e-mail continuam incluindo, como fazem com os inativos.
+- A lista de Colaboradores mostra a etiqueta **Pré-admissão**; a ficha em texto (pasta) traz a linha "Admissão".
 
 ## Cadastro de colaboradores
 

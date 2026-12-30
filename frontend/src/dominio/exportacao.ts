@@ -1,6 +1,6 @@
 /** Conteúdo das exportações (histórico em Excel e PDF, ficha do colaborador em PDF), sem depender das bibliotecas. */
 import { fmt } from "./datas";
-import { campos, campoToveri, docFor, docsDo, docsToveriDo, nomeSetor, opcDoc, pedeBase, setor, VACDOC, VACS } from "./documentos";
+import { campos, campoToveri, docFor, docsDo, docsToveriDo, emPreAdmissao, nomeSetor, opcDoc, pedeBase, setor, VACDOC, VACS } from "./documentos";
 import { etapasPeriodo, nomeBarco, type Calculo } from "./escala";
 import { unesc } from "./texto";
 import type { Estado, Pessoa } from "./tipos";
@@ -31,7 +31,7 @@ export function fichaPdf(S: Pick<Estado, "boats" | "courses" | "projects">, p: P
     return [n, d != null ? fmt(d) : "—"];
   });
   const obrig: [string, string][] = setor(p.setor)
-    ? docsDo(p.setor).map((n) => [n, docFor(p.docs, n) ? "Anexado" : opcDoc(n) ? "Opcional" : "Pendente"])
+    ? docsDo(p.setor, emPreAdmissao(p)).map((n) => [n, docFor(p.docs, n) ? "Anexado" : opcDoc(n) ? "Opcional" : "Pendente"])
     : [["", "Setor não definido."]];
   const toveri: [string, string][] = docsToveriDo(p.setor).map((n) => [n, docFor(p.docs, campoToveri(n)) ? "Anexado" : "Opcional"]);
   const anexos: [string, string][] = (p.docs || []).map((d, i) => [d.campo || "Outros", d.name + (paginasAnexos ? "  ·  página " + paginasAnexos[i] : "")]);

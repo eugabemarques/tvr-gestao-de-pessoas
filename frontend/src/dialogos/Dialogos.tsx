@@ -4,7 +4,7 @@ import { Chip, Dialogo } from "../componentes/Comuns";
 import { useAcoes } from "../acoes";
 import { avisoRemoverBarco, cadastrosIncompletos, marcarResolvido, removerBarco, removerCurso, salvarBarco, salvarCurso, tripulantesDoBarco, validarBarco, validarCurso } from "../dominio/cadastros";
 import { DATA_MAX, diaIso, fmt, toDay } from "../dominio/datas";
-import { ACEITOS, anosValidade, campos, campoToveri, cursosDo, docFor, docsDo, docsToveriDo, erroArq, fichaTexto, opcDoc, setor } from "../dominio/documentos";
+import { ACEITOS, anosValidade, campos, campoToveri, cursosDo, docFor, docsDo, docsToveriDo, emPreAdmissao, erroArq, fichaTexto, opcDoc, setor } from "../dominio/documentos";
 import { adicionarDobra, barco, cycle, erroDobra, pessoa, podeDarDobra, previaDobra } from "../dominio/escala";
 import { nomeArquivoFicha, porNome, unesc } from "../dominio/texto";
 import { avisos, isAso, isNoruegues, NORUEGUES, somaAnos } from "../dominio/validade";
@@ -541,7 +541,7 @@ function CorpoPasta({ id }: { id: number }) {
         ))}
         <h3 style={{ margin: "16px 0 6px", fontSize: 16 }}>Documentos obrigatórios do setor</h3>
         {setor(p.setor) ? (
-          docsDo(p.setor).map((n) => {
+          docsDo(p.setor, emPreAdmissao(p)).map((n) => {
             const d = docFor(p.docs, n);
             return (
               <div className="pf" key={n}>

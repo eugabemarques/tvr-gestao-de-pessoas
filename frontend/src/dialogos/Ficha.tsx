@@ -15,6 +15,7 @@ import {
   DOCS_TOVERI,
   curCampo,
   docsDo,
+  emPreAdmissao,
   erroArq,
   pedeBase,
   pedeDado,
@@ -644,7 +645,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
           .map((c) => ({ name: c.name, valid: c.valid, exame: c.exame ?? null }))
       : [];
     const f = formDe(S, p);
-    return { f, docs, ccur: syncReqCur(ccur, f.setor, docs) };
+    return { f, docs, ccur: syncReqCur(ccur, f.setor, docs, emPreAdmissao(p)) };
   });
   const [f, setF] = useState<FormColab>(inicial.f);
   const [docs, setDocs] = useState<Documento[]>(inicial.docs);
@@ -662,7 +663,9 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
 
   const p = cedit ? pessoa(S, cedit) : undefined;
   const st = setor(f.setor);
-  const I = reqInfo(f.setor, docs);
+  // pré-admissão: o ASO (e o que mais for "somente após admissão") não é cobrado
+  const pre = f.pre && !f.adm;
+  const I = reqInfo(f.setor, docs, pre);
 
   const focar = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
   const irPara = (k: Secao) => {
@@ -822,7 +825,13 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     if (sec === "vacinas" && !pedeBase(v, VACDOC)) setSec("dados");
     // projeto de outro setor não vale mais
     setF((x) => ({ ...x, setor: v, proj: x.proj && projetosDoSetor(S, v, p?.proj).some((pj) => String(pj.id) === x.proj) ? x.proj : "" }));
-    setCcur((c) => syncReqCur(c, v, docs));
+    setCcur((c) => syncReqCur(c, v, docs, pre));
+  };
+  /** Data de admissão e pré-admissão: uma exclui a outra; a linha do ASO entra ou sai dos cursos obrigatórios. */
+  const mudarAdmissao = (adm: string, marcarPre: boolean) => {
+    const novoPre = marcarPre && !adm;
+    setF((x) => ({ ...x, adm, pre: novoPre }));
+    setCcur((c) => syncReqCur(c, f.setor, docs, novoPre));
   };
 
   /* cursos da ficha */
@@ -882,7 +891,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
     );
 
   const salvar = () => {
-    const bad = validarColab(f);
+    const bad = validarColab(f, !cedit);
     if (bad) {
       setErro(bad.msg);
       irPara(DA_SECAO_EMBARQUES.has(bad.campo) ? "embarques" : "dados");
@@ -1065,6 +1074,16 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
                   ))}
                 </select>
               </Campo>
+              <Campo ctx={ctx} id="cadm" rotulo="Data de admissão">
+                <input id="cadm" type="date" max={DATA_MAX} value={f.adm} onChange={(e) => mudarAdmissao(e.target.value, false)} />
+              </Campo>
+              <div className="ff">
+                <label htmlFor="cpre">Pré-admissão</label>
+                <label className="fleitura fpre" title="Cadastrado, mas ainda não contratado. O ASO só passa a ser cobrado quando a data de admissão for informada.">
+                  <input id="cpre" type="checkbox" checked={pre} onChange={(e) => mudarAdmissao(e.target.checked ? "" : f.adm, e.target.checked)} />
+                  <span>Em pré-admissão (ainda não contratado; o ASO não é cobrado)</span>
+                </label>
+              </div>
             </div>
             <h4 className="fh4">Documentos</h4>
             <div className="fgrid">

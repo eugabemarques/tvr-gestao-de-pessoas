@@ -33,6 +33,13 @@ export interface Pessoa {
    * Cursos, mas não são cobrados nos cartões do Painel. Ausente = ativo.
    */
   inativo?: boolean;
+  /** Data de admissão (ausente nos cadastros anteriores a 29/12/2026, que são tratados como admitidos). */
+  adm?: number;
+  /**
+   * Em pré-admissão: cadastrado, mas ainda não contratado (só vale sem data de admissão). Os itens "somente após
+   * admissão" (o ASO) não são cobrados. Ausente = admitido.
+   */
+  pre?: boolean;
   boat?: number | null;
   embark?: number | null;
   dias?: number | null;

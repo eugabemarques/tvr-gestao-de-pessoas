@@ -23,6 +23,8 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
   const [sbTxt, setSbTxt] = useState("0");
   // Escala livre (Geólogos de Poço): o RH informa os dias a bordo de cada embarque.
   const [diasTxt, setDiasTxt] = useState("");
+  // o aviso de sobreposição só aparece depois que a pessoa mexe no formulário (ao abrir, a data padrão é hoje)
+  const [mexeu, setMexeu] = useState(false);
 
   // escala livre entra mesmo sem nenhum embarque ainda: o primeiro pode ser registrado aqui
   const comEscala = porNome(S.people).filter((p) => p.embark != null || escalaLivre(p));
@@ -50,6 +52,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
       : undefined;
 
   const salvar = () => {
+    setMexeu(true);
     const p = pessoa(S, pidEf);
     if (!p || !data) {
       toast("Informe colaborador e data de embarque.");
@@ -69,6 +72,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
     setIda(null);
     setSbTxt("0");
     setDiasTxt("");
+    setMexeu(false);
     toast("Registro salvo para " + unesc(p.name) + "." + (naoGozada ? " " + naoGozada.dias + (naoGozada.dias > 1 ? " dias" : " dia") + " de folga não gozada entraram no saldo a compensar." : ""));
   };
 
@@ -85,6 +89,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
               onChange={(e) => {
                 setPid(e.target.value);
                 setTocado(false);
+                setMexeu(true);
               }}
             >
               {comEscala.map((p) => (
@@ -114,7 +119,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
           </label>
           <label>
             Translado de ida
-            <input type="date" max={DATA_MAX} id="tida" value={idaEf} onChange={(e) => setIda(e.target.value)} />
+            <input type="date" max={DATA_MAX} id="tida" value={idaEf} onChange={(e) => (setIda(e.target.value), setMexeu(true))} />
           </label>
           <label>
             Stand-by (dias)
@@ -126,12 +131,13 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
               value={sbTxt}
               onChange={(e) => {
                 setSbTxt(e.target.value);
+                setMexeu(true);
               }}
             />
           </label>
           <label>
             Data de embarque
-            <input type="date" max={DATA_MAX} id="data" value={data} onChange={(e) => setData(e.target.value)} />
+            <input type="date" max={DATA_MAX} id="data" value={data} onChange={(e) => (setData(e.target.value), setMexeu(true))} />
           </label>
           {livre ? (
             <label>
@@ -146,7 +152,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
                 n +
                 " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Depois da folga, o colaborador fica aguardando embarque até o próximo registro (nenhum embarque é criado sozinho). Outros ajustes: ficha do colaborador, aba Embarques."}
           </p>
-          {erroTr || erroSob ? (
+          {erroTr || (mexeu && erroSob) ? (
             <p className="ferr" role="alert">
               {erroTr || erroSob}
             </p>

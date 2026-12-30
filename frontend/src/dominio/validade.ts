@@ -183,8 +183,10 @@ export function gruposPainel(S: Estado, T: number) {
   // colaboradores inativos: os cursos continuam na tela Cursos, mas não são cobrados no Painel
   const inativos = new Set(S.people.filter((p) => p.inativo).map((p) => String(p.id)));
   const cobrados = S.courses.filter((c) => !inativos.has(String(c.pid)));
+  // pré-admissão (marcada e sem data de admissão): o ASO só é cobrado depois da admissão
+  const preAdmissao = new Set(S.people.filter((p) => p.pre && p.adm == null).map((p) => String(p.id)));
   const C = cobrados.filter((c) => !isExame(c)),
-    A = cobrados.filter(isAso),
+    A = cobrados.filter((c) => isAso(c) && !preAdmissao.has(String(c.pid))),
     N = cobrados.filter(isNoruegues);
   const pessoas: Record<"emb" | "tr" | "folga" | "ag", [string, ItemPessoa[]]> = {
     emb: ["Embarcados hoje", ab],

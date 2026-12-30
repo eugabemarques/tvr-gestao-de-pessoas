@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useAcoes } from "../acoes";
 import { Chip, ChipPendencias, ChipSituacao, subSituacao } from "../componentes/Comuns";
-import { nomeSetor, setor, SETORES } from "../dominio/documentos";
+import { emPreAdmissao, nomeSetor, setor, SETORES } from "../dominio/documentos";
 import { nomeBarco, situacao } from "../dominio/escala";
 import { botoesPagina, paginar } from "../dominio/paginacao";
 import { projeto } from "../dominio/projetos";
@@ -96,6 +96,7 @@ export function Colaboradores({ oculto }: { oculto: boolean }) {
                       <b>{unesc(p.name)}</b>
                       <div className="mute">{[nomeSetor(p.setor), unesc(projeto(S, p.proj)?.name || ""), unesc(p.role)].filter(Boolean).join(" · ")}</div>
                       {p.inativo ? <Chip k="off">Inativo</Chip> : <ChipPendencias p={p} />}
+                      {!p.inativo && emPreAdmissao(p) ? <Chip k="warn">Pré-admissão</Chip> : null}
                     </td>
                     <td>
                       <ChipSituacao z={z} />

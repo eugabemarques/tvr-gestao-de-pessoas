@@ -1,7 +1,7 @@
 /** Validações e gravações dos cadastros (colaborador, barco, curso/ASO, avisos). */
 import { diaIso, toDay } from "./datas";
 import { barco, diasIda, diasStandBy, diasVolta, erroIda, erroTranslado, etapas, idaDasDatas, novoId, pessoa, semStandByZero, TI_PADRAO, TV_PADRAO } from "./escala";
-import { curCampo, escalaObrigatoria, pedeBase, pedeDado, setor, VACS, type LinhaCurso } from "./documentos";
+import { curCampo, emPreAdmissao, escalaObrigatoria, pedeBase, pedeDado, setor, VACS, type LinhaCurso } from "./documentos";
 import { projeto } from "./projetos";
 import { esc, unesc } from "./texto";
 import type { ChaveVacina, Documento, Embarque, Estado, Pessoa } from "./tipos";
@@ -27,6 +27,10 @@ export interface FormColab {
   cidade: string;
   cep: string;
   setor: string;
+  /** Data de admissão ("" = sem data). */
+  adm: string;
+  /** Em pré-admissão (ainda não contratado; só vale sem data de admissão). */
+  pre: boolean;
   /** Id do projeto ("" ou ausente = sem projeto). */
   proj?: string;
   tit: string;
@@ -76,6 +80,8 @@ export function formDe(S: Estado, p: Pessoa | null | undefined): FormColab {
     nome: p ? unesc(p.name) : "",
     cargo: p ? unesc(p.role) : "",
     setor: (p && p.setor) || "",
+    adm: p && p.adm != null ? diaIso(p.adm) : "",
+    pre: emPreAdmissao(p),
     proj: p && p.proj != null && projeto(S, p.proj) ? String(p.proj) : "",
     barco: p && barco(S, p.boat) ? String(p.boat) : "",
     data: p && p.embark != null ? diaIso(p.embark) : "",
@@ -114,13 +120,15 @@ export interface ErroForm {
  * Validações que impedem salvar a ficha. Só o nome é obrigatório: os demais campos podem ficar
  * em branco (cadastro incompleto) e só bloqueiam se preenchidos de forma errada.
  */
-export function validarColab(f: FormColab): ErroForm | null {
+export function validarColab(f: FormColab, novo = false): ErroForm | null {
   const v = (x: string) => x.trim(),
     dg = (x: string) => v(x).replace(/\D/g, "");
   const erroI = f.data ? erroIda(translIda(f), standByForm(f)) : null,
     erroVolta = f.data && f.volta ? erroTranslado(TI_PADRAO, translVolta(f, 0)) : null;
   const checks: [string, boolean, string][] = [
     ["cnome", !!v(f.nome), "Informe o nome completo."],
+    // colaborador novo: data de admissão ou pré-admissão (os cadastros antigos, sem nenhum dos dois, contam como admitidos)
+    ["cadm", !novo || !!f.adm || f.pre, "Informe a data de admissão ou marque “Em pré-admissão”."],
     ["ccpf", !dg(f.cpf) || dg(f.cpf).length === 11, "O CPF precisa ter 11 números (ou deixe em branco)."],
     ["cpis", !dg(f.pis) || dg(f.pis).length === 11, "O PIS precisa ter 11 números (ou deixe em branco)."],
     ["cemail", !v(f.email) || /^\S+@\S+\.\S+$/.test(v(f.email)), "Informe um e-mail válido (ou deixe em branco)."],
@@ -216,6 +224,8 @@ export function salvarColab(S: Estado, cedit: number | null, f: FormColab, docs:
     ctf: esc(v(f.ctf)),
     vac: Object.fromEntries(VACS.map(([k]) => [k, f.vac[k] ? toDay(f.vac[k]) : null])),
     setor: v(f.setor),
+    adm: f.adm ? toDay(f.adm) : undefined,
+    pre: f.pre && !f.adm ? true : undefined,
     emerg: esc(v(f.emerg)),
     rua: esc(v(f.rua)),
     num: esc(v(f.num)),
