@@ -24,7 +24,7 @@ export const projetosAtivos = (S: Pick<Estado, "projects">): Projeto[] => porNom
 export const projetosOrdenados = (S: Pick<Estado, "projects">): Projeto[] => porNome(S.projects).sort((a, b) => +!!a.enc - +!!b.enc);
 
 // ordem da lista da equipe: a bordo, em translado ou stand-by, de folga, aguardando embarque e de férias
-const ORDEM: Record<Situacao["k"], number> = { emb: 0, translado: 1, standby: 1, folga: 2, aguardando: 3, ferias: 4, none: 5 };
+const ORDEM: Record<Situacao["k"], number> = { emb: 0, translado: 1, standby: 1, folga: 2, compensa: 2, aguardando: 3, ferias: 4, none: 5 };
 
 export interface Integrante {
   p: Pessoa;
@@ -32,7 +32,7 @@ export interface Integrante {
 }
 
 /** Equipe do projeto hoje: colaboradores ligados ao projeto na ficha (a bordo, translado, stand-by, folga, aguardando, férias; sem escala por último). */
-export function equipeDoProjeto(S: Pick<Estado, "people" | "boats" | "hist">, pr: Projeto, T: number): Integrante[] {
+export function equipeDoProjeto(S: Pick<Estado, "people" | "boats" | "hist" | "comp">, pr: Projeto, T: number): Integrante[] {
   return S.people
     .filter((p) => p.proj != null && p.proj == pr.id)
     .map((p) => ({ p, z: situacao(S, p, T) }))
@@ -40,7 +40,7 @@ export function equipeDoProjeto(S: Pick<Estado, "people" | "boats" | "hist">, pr
 }
 
 export type GrupoEquipe = "bordo" | "translado" | "folga" | "aguardando" | "ferias" | "semEscala";
-const GRUPO: Record<Situacao["k"], GrupoEquipe> = { emb: "bordo", translado: "translado", standby: "translado", folga: "folga", aguardando: "aguardando", ferias: "ferias", none: "semEscala" };
+const GRUPO: Record<Situacao["k"], GrupoEquipe> = { emb: "bordo", translado: "translado", standby: "translado", folga: "folga", compensa: "folga", aguardando: "aguardando", ferias: "ferias", none: "semEscala" };
 /** Grupo da equipe em que a situação entra (translado e stand-by ficam juntos). */
 export const grupoDe = (z: Situacao): GrupoEquipe => GRUPO[z.k];
 

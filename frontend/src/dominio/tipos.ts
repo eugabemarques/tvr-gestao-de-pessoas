@@ -111,6 +111,17 @@ export interface Embarque {
   sb?: number;
 }
 
+/**
+ * Compensação de folga não gozada, registrada pelo RH: `dias` dias de folga a partir de `ini`, num período em que o
+ * colaborador está "Aguardando embarque" (depois da folga). Chave: pid|ini.
+ */
+export interface Compensacao {
+  pid: number;
+  ini: number;
+  dias: number;
+  obs?: string;
+}
+
 export interface Estado {
   people: Pessoa[];
   boats: Barco[];
@@ -118,6 +129,8 @@ export interface Estado {
   projects?: Projeto[];
   courses: Curso[];
   hist: Embarque[];
+  /** Compensações de folga não gozada (ausente nos dados gravados antes delas). */
+  comp?: Compensacao[];
   resolved: string[];
   log: unknown[];
   [colecao: string]: unknown;

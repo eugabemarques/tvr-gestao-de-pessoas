@@ -13,7 +13,7 @@ Sistema de RH para controlar a escala de embarque, as dobras, o vencimento de cu
 | Login | "Entrar com Microsoft" (Entra ID, só contas da TOVERI) + lista de e-mails liberados |
 | Dados | Compartilhados entre todos os usuários (SQLite no App Service), com auditoria de alterações e de arquivos abertos |
 | Documentos | Anexos de até 20 MB (PDF ou imagem), com cópia automática para a pasta do RH no SharePoint |
-| Regras de escala | Escala 42x42 com translado de ida e de volta e stand-by nas telas e no back end; compensação de folga e vigência só no back end, ainda não ligadas às telas (ver abaixo) |
+| Regras de escala | Escala 42x42 com translado de ida e de volta, stand-by, Aguardando embarque e folga não gozada com compensação nas telas; vigência da regra só no back end, ainda não ligada às telas (ver abaixo) |
 | Testes | Back end (xUnit) e telas (Vitest); os do back end rodam no GitHub a cada envio |
 
 ## Estrutura do repositório
@@ -109,9 +109,10 @@ Detalhes em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 - Folga de 1 dia para cada dia a bordo, inclusive nos dias de dobra; começa no dia seguinte ao translado de volta.
 - **Nenhum embarque é criado sozinho** (desde 29/12/2026): depois da folga o colaborador fica **Aguardando embarque** até alguém com acesso de edição registrar o próximo. Se o próximo já estiver registrado, aparece "Aguardando embarque · embarca em dd/mm".
 - Embarques antigos, sem translado gravado, usam o padrão.
+- **Folga não gozada** (desde 29/12/2026): quando um embarque é registrado durante a folga do anterior (convocação antecipada), o que sobrou da folga vira saldo a compensar. Registrar embarque avisa antes de salvar; a ficha (aba Embarques) mostra a origem, o saldo e as compensações. Quem edita registra a compensação (início e dias) num período Aguardando embarque; nesses dias o colaborador aparece como **Folga compensatória** (conta como "De folga hoje" no Painel). Só Acesso total apaga uma compensação.
+- Registro, correção e dobra são recusados quando o embarque (do translado de ida ao fim da folga) cairia sobre outro embarque registrado ou sobre uma folga compensatória.
 
 **Já implementadas no back end, ainda não ligadas às telas** (respostas do RH):
-- Folga não gozada vira saldo compensado depois (a compensação adia o próximo embarque).
 - ASO obrigatório para todos a partir da admissão.
 - Regras com data de início de vigência, para mudanças não alterarem o histórico (nas telas, a folga é sempre 1 para 1 e os dias a bordo vêm do cadastro).
 - **Pré-admissão** (antes chamada "standby"): sem data de admissão, cadastrado mas ainda não contratado; os requisitos "somente após admissão" (como o ASO) não são cobrados.
@@ -140,9 +141,9 @@ Compila e testa telas e back end e envia para o App Service. Requer Node.js, .NE
 ## Próximos passos
 
 - **Banco de dados:** trocar o SQLite atual pelo Azure SQL Database (o modelo com Entity Framework já está no back end).
-- **Regras do RH nas telas:** usar as regras do back end (compensação, Aguardando, ASO após admissão) e permitir que o RH as ajuste, com data de início de vigência. O translado já está no calculador do back end, com o mesmo resultado das telas.
+- **Regras do RH nas telas:** data de admissão na ficha (ASO cobrado a partir da admissão) e regra da escala com data de início de vigência, para o RH ajustar sem alterar o histórico. Translado, stand-by, Aguardando embarque e folga não gozada já estão nas telas.
 - **Infraestrutura como código:** recursos do Azure descritos em Bicep, com Key Vault e Application Insights.
-- **Avisos por e-mail:** ligar o envio na publicação (script de liberação + `Toveri__AvisosEmailRemetente`) e, depois, incluir a validade de CNH e passaporte.
+- **Avisos por e-mail:** em produção desde 29/12/2026; falta incluir a validade de CNH e passaporte.
 - **Comunicados:** ao publicar, criar `Toveri__PortalOrigens` com o endereço do Portal TOVERI, para o portal poder ler os avisos e registrar as ciências.
 - **Folha de Ponto e Timesheet:** definir com o RH o que cada tela vai controlar e desenvolver (hoje mostram "EM CONSTRUÇÃO").
 - **LGPD:** ASO e vacinação tratados como dados sensíveis.

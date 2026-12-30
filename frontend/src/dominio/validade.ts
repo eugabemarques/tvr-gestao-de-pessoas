@@ -149,7 +149,7 @@ export function avisos(S: Estado, T: number): Aviso[] {
   S.people
     .filter((p) => p.embark != null)
     .forEach((p) => {
-      const c = cycle(p, T, S.hist);
+      const c = cycle(p, T, S.hist, S.comp);
       // sem embarque registrado à frente (days = Infinity), não há aviso de embarque
       if (c.st !== "aboard" && c.days > 30) return;
       S.courses
@@ -172,11 +172,11 @@ export interface ItemPessoa {
 
 /** Grupos dos cartões do painel. */
 export function gruposPainel(S: Estado, T: number) {
-  const cy: ItemPessoa[] = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T, S.hist) }));
+  const cy: ItemPessoa[] = porNome(S.people).filter((p) => p.embark != null).map((p) => ({ p, c: cycle(p, T, S.hist, S.comp) }));
   const ab = cy.filter((x) => x.c.st === "aboard" && !emFerias(x.p, T)),
     tr = cy.filter((x) => (x.c.st === "transit" || x.c.st === "standby") && !emFerias(x.p, T)),
-    // translado e stand-by são dias trabalhados: não contam como folga
-    rs = cy.filter((x) => x.c.st === "rest" && !emFerias(x.p, T)),
+    // translado e stand-by são dias trabalhados: não contam como folga; a folga compensatória conta
+    rs = cy.filter((x) => (x.c.st === "rest" || x.c.st === "comp") && !emFerias(x.p, T)),
     // aguardando embarque: folga acabou (ou ainda não fez o 1º embarque) e o RH registra o próximo
     ag = cy.filter((x) => (x.c.st === "wait" || x.c.st === "future") && !emFerias(x.p, T));
   const dd = (c: Curso) => c.valid - T;

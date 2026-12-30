@@ -67,7 +67,7 @@ Cada ciclo dos setores com escala (Ambiental, QC, HSE e Geólogos de Poço) tem 
 - **O padrão faz parte da versão da regra** (`DiasTransladoIda` = 1, `DiasTransladoVolta` = 0, de 0 a 10 dias). Embarque sem translado informado usa o padrão da versão vigente; mudar o padrão com uma versão nova não altera o histórico.
 - Convocação antecipada: o translado de ida do ciclo seguinte também é dia trabalhado, então entra nos dias de folga **não gozados**. Ex.: folga até 25/03, translado em 15/03 e embarque em 16/03 → 11 dias não gozados.
 - O translado de ida de um embarque registrado não pode cair sobre os dias trabalhados do anterior (a bordo ou translado de volta): o cálculo é recusado.
-- Compensação de folga começa num dia em que o colaborador está **Aguardando embarque** (depois da folga) e não pode cobrir o translado nem o embarque de um ciclo registrado.
+- Compensação de folga começa num dia em que o colaborador está **Aguardando embarque** (depois da folga) e não pode cobrir o translado nem o embarque de um ciclo registrado (ver "Folga não gozada e compensação").
 
 ### Stand-by (desde 03/12/2026)
 
@@ -93,17 +93,25 @@ Quando o colaborador já fez o translado de ida, mas por algum motivo precisa fi
 | Situação | Comportamento |
 |---|---|
 | Embarque registrado começa **durante a folga** do anterior (convocação antecipada) | A folga que sobrou vira **folga não gozada** e entra no saldo a compensar |
-| Embarque registrado começa **antes do fim** do embarque anterior | Recusado: os dados estão inconsistentes |
+| Embarque registrado começa **antes do fim** do embarque anterior (translado de volta incluído) | Recusado ao registrar, corrigir ou dar dobra: os dados ficariam inconsistentes |
 | Embarque registrado começa **depois** do fim da folga | Os dias entre o fim da folga e o novo embarque aparecem como **Aguardando embarque** |
 
 ### Folga não gozada e compensação
 
+Nas telas desde 29/12/2026 (`frontend/src/dominio/escala.ts`: `folgasNaoGozadas`, `saldoFolga`, `erroCompensacao`; compensações na coleção `comp`, chave `pid|ini`).
+
 A folga não gozada é compensada mais à frente, conforme o cronograma do projeto e a disponibilidade. O RH registra a compensação com a data de início e a quantidade de dias:
 
+- **Folga não gozada** = do 1º dia do translado de ida do embarque seguinte até o último dia de folga que o anterior teria. Ex.: folga até 25/03, translado em 15/03 → 11 dias.
+- Em **Registrar embarque**, um aviso mostra antes de salvar quando o embarque é uma convocação antecipada e quantos dias vão para o saldo.
 - **Saldo** = folga não gozada acumulada − dias já compensados. Não é possível compensar mais do que o saldo.
-- A compensação **começa depois da folga** (período "Aguardando embarque") e **adia o próximo embarque** pelo número de dias compensados.
-- Não pode começar no meio de um embarque ou de uma folga, nem cobrir um embarque já registrado.
-- Durante a compensação, o colaborador aparece como **Folga compensatória**.
+- Onde: ficha do colaborador, aba **Embarques**, bloco **Folga não gozada** (origem de cada saldo, compensações, saldo e o formulário "Registrar compensação" com início, dias e observação opcional).
+- A compensação **começa depois da folga** (período "Aguardando embarque"). Como nenhum embarque é criado sozinho, ela não "adia" um embarque previsto: o próximo embarque é registrado pelo RH depois dela.
+- Não pode começar no meio de um embarque ou de uma folga, nem cobrir um embarque já registrado (com o translado de ida), nem outra compensação.
+- Registrar, corrigir ou dar dobra num embarque cujo período (do translado de ida ao fim da folga) cairia sobre uma compensação é recusado.
+- Durante a compensação, o colaborador aparece como **Folga compensatória** (Equipe hoje, Colaboradores, Projetos) e entra no cartão **De folga hoje** do Painel.
+- Quem tem acesso de edição registra; só **Acesso total** apaga uma compensação (o servidor recusa a exclusão para os demais). Os dias apagados voltam para o saldo.
+- Escala livre (Geólogos de Poço) não tem folga calculada, então não tem folga não gozada.
 
 ### Situações possíveis na escala
 

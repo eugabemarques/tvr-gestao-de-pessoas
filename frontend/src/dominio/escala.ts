@@ -16,11 +16,15 @@
  * Sem embarques automáticos (desde 29/12/2026): o sistema não prevê o próximo embarque. Depois da folga, o
  * colaborador fica "Aguardando embarque" até o RH registrar o próximo (só quem tem acesso de edição registra).
  *
+ * Folga não gozada: quando um embarque registrado começa (translado de ida) durante a folga do anterior, os dias de
+ * folga que sobraram viram saldo a compensar. O RH registra a compensação (início e dias) num período "Aguardando
+ * embarque"; nesses dias o colaborador aparece em "Folga compensatória".
+ *
  * Escala livre (Geólogos de Poço): cada embarque é registrado quando acontece. Não há folga calculada:
  * depois do último dia trabalhado o colaborador fica "Aguardando embarque" até o próximo registrado.
  */
 import { fmt } from "./datas";
-import type { Barco, Embarque, Estado, Pessoa } from "./tipos";
+import type { Barco, Compensacao, Embarque, Estado, Pessoa } from "./tipos";
 import { porNome } from "./texto";
 
 /** Setores com escala livre: embarque a embarque, sem folga calculada (ver o topo do arquivo). */
@@ -101,9 +105,12 @@ export const fmtProximo = (n: number): string => (Number.isFinite(n) ? fmt(n) : 
 export interface Ciclo {
   /**
    * future: antes do translado de ida (1º embarque); transit: em translado; standby: em terra aguardando o embarque; aboard: a bordo;
-   * rest: de folga; wait: "Aguardando embarque" (folga acabou e não há próximo embarque registrado, ou há um registrado mais à frente).
+   * rest: de folga; wait: "Aguardando embarque" (folga acabou e não há próximo embarque registrado, ou há um registrado mais à frente);
+   * comp: folga compensatória (compensação de folga não gozada registrada pelo RH, num período que seria "wait").
    */
-  st: "future" | "transit" | "standby" | "aboard" | "rest" | "wait";
+  st: "future" | "transit" | "standby" | "aboard" | "rest" | "wait" | "comp";
+  /** Folga compensatória: início, último dia e dias da compensação (day = dia dentro dela). */
+  comp?: { ini: number; fim: number; dias: number };
   /** No translado: de ida (antes do embarque) ou de volta (depois do último dia a bordo). */
   sentido?: "ida" | "volta";
   /** Dia dentro da etapa (a bordo: dia 1 = embarque; folga: dia 1 = 1º dia de folga). */
@@ -134,9 +141,9 @@ export interface Ciclo {
  * Situação do ciclo de quem tem escala (p.embark = embarque registrado mais recente). Não há previsão: depois da
  * folga, "wait" (Aguardando embarque) até o RH registrar o próximo. Com `hist`, antes do translado de ida de um
  * embarque já registrado mais à frente, diz se o colaborador ainda está na folga do anterior ("rest") ou já
- * aguardando ("wait"); sem `hist` (ou sem anterior), "future".
+ * aguardando ("wait"); sem `hist` (ou sem anterior), "future". Com `comp`, um dia "wait" coberto por compensação de folga é "comp".
  */
-export function cycle(p: Pessoa, T: number, hist?: Embarque[]): Ciclo {
+export function cycle(p: Pessoa, T: number, hist?: Embarque[], comp?: Compensacao[]): Ciclo {
   const dob = p.dobra || 0,
     A = (p.dias ?? 0) + dob,
     livre = escalaLivre(p);
@@ -147,7 +154,9 @@ export function cycle(p: Pessoa, T: number, hist?: Embarque[]): Ciclo {
     const ant = anterior(p, hist, e.ini);
     if (!ant) return { ...o, ...prox, st: "future", day: 0 };
     // já embarcou antes: de folga do anterior, ou aguardando o embarque registrado
-    return T <= ant.folgaFim ? { ...o, ...prox, pos: 0, st: "rest", day: T - ant.volta } : { ...o, ...prox, pos: 0, st: "wait", day: T - ant.folgaFim };
+    if (T <= ant.folgaFim) return { ...o, ...prox, pos: 0, st: "rest", day: T - ant.volta };
+    const cp = compensacaoEm(comp, p.id, T);
+    return cp ? { ...o, ...prox, pos: 0, ...emCompensacao(cp, T) } : { ...o, ...prox, pos: 0, st: "wait", day: T - ant.folgaFim };
   }
   if (T < e.standBy) return { ...o, st: "transit", sentido: "ida", day: T - e.ida + 1, next: e.ini, days: e.ini - T, end: e.ultimoBordo };
   if (T < e.ini) return { ...o, st: "standby", day: T - e.standBy + 1, next: e.ini, days: e.ini - T, end: e.ultimoBordo };
@@ -156,8 +165,19 @@ export function cycle(p: Pessoa, T: number, hist?: Embarque[]): Ciclo {
   if (T <= e.ultimoBordo) return { ...o, ...sem, st: "aboard", day: T - e.ini + 1 };
   if (T <= e.volta) return { ...o, ...sem, st: "transit", sentido: "volta", day: T - e.ultimoBordo };
   if (T <= e.folgaFim) return { ...o, ...sem, st: "rest", day: T - e.volta };
+  const cp = compensacaoEm(comp, p.id, T);
+  if (cp) return { ...o, ...sem, pos: o.tot, ...emCompensacao(cp, T) };
   return { ...o, ...sem, pos: o.tot, st: "wait", day: T - e.folgaFim };
 }
+
+/** Último dia de uma compensação de folga. */
+export const fimCompensacao = (c: Compensacao): number => c.ini + c.dias - 1;
+
+/** Compensação de folga do colaborador que inclui o dia T (ou undefined). */
+export const compensacaoEm = (comp: Compensacao[] | undefined, pid: number, T: number): Compensacao | undefined =>
+  (comp || []).find((c) => c.pid == pid && T >= c.ini && T <= fimCompensacao(c));
+
+const emCompensacao = (c: Compensacao, T: number) => ({ st: "comp" as const, day: T - c.ini + 1, comp: { ini: c.ini, fim: fimCompensacao(c), dias: c.dias } });
 
 /** Etapas do embarque registrado imediatamente antes de `ini` (null se não houver). */
 function anterior(p: Pessoa, hist: Embarque[] | undefined, ini: number): Etapas | null {
@@ -186,13 +206,16 @@ export type Situacao =
   /** De folga (proximo: embarque já registrado, ou Infinity). Também quem ainda não fez o 1º embarque registrado. */
   | { k: "folga"; c: Ciclo; proximo: number }
   /** Aguardando embarque: a folga acabou; `proximo` = embarque já registrado mais à frente, ou Infinity (o RH ainda não registrou). */
-  | { k: "aguardando"; c: Ciclo; desde: number; proximo: number };
+  | { k: "aguardando"; c: Ciclo; desde: number; proximo: number }
+  /** Folga compensatória: compensando folga não gozada até `fim`; `proximo` como em "aguardando". */
+  | { k: "compensa"; c: Ciclo; fim: number; proximo: number };
 
 /** Situação do colaborador hoje (férias têm prioridade sobre a escala). Com `hist`, separa folga de "Aguardando embarque" antes de um embarque registrado. */
-export function situacao(S: Pick<Estado, "boats"> & { hist?: Embarque[] }, p: Pessoa, T: number): Situacao {
+export function situacao(S: Pick<Estado, "boats"> & { hist?: Embarque[]; comp?: Compensacao[] }, p: Pessoa, T: number): Situacao {
   if (emFerias(p, T)) return { k: "ferias", sub: "", fim: p.fFim as number };
   if (p.embark == null) return { k: "none", sub: "" };
-  const c = cycle(p, T, S.hist);
+  const c = cycle(p, T, S.hist, S.comp);
+  if (c.st === "comp") return { k: "compensa", c, fim: (c.comp as { fim: number }).fim, proximo: c.next };
   if (c.st === "wait") return { k: "aguardando", c, desde: T - c.day + 1, proximo: c.next };
   if (c.st === "aboard") return { k: "emb", c, barco: nomeBarco(S, p.boat), fim: c.end };
   if (c.st === "transit") return { k: "translado", c, sentido: c.sentido as "ida" | "volta", embarque: c.next };
@@ -278,7 +301,106 @@ export function erroCorrecao(S: Estado, pid: number, iniAntigo: number, c: Corre
     const o = trabalho(h);
     if (e.ida <= o.volta && o.ida <= e.volta) return "Esse período se sobrepõe a outro embarque registrado (" + fmt(o.ini) + " a " + fmt(o.ultimoBordo) + ").";
   }
+  return erroSobreCompensacao(S, pid, e);
+}
+
+/**
+ * Um embarque (do translado de ida ao fim da folga) não pode cair sobre uma compensação de folga registrada: ela começa
+ * depois da folga. Vale para registro, correção e dobra (que empurra a folga).
+ */
+function erroSobreCompensacao(S: Pick<Estado, "comp">, pid: number, e: Etapas): string | null {
+  const c = (S.comp || []).find((x) => x.pid == pid && e.ida <= fimCompensacao(x) && x.ini <= e.folgaFim);
+  return c
+    ? "Há uma folga compensatória registrada de " + fmt(c.ini) + " a " + fmt(fimCompensacao(c)) + ", que ficaria dentro desse embarque ou da folga dele. Quem tem Acesso total pode apagá-la na ficha do colaborador (aba Embarques)."
+    : null;
+}
+
+/**
+ * Erro do registro de um embarque novo (null = ok): o trabalho (translado de ida ao de volta) não pode se sobrepor ao de
+ * outro embarque registrado do colaborador nem a uma compensação de folga. Registrar na mesma data substitui o embarque.
+ * Começar durante a folga do anterior é permitido (convocação antecipada): a folga que sobra vira não gozada.
+ */
+export function erroNovoEmbarque(S: Pick<Estado, "hist" | "comp">, pid: number, ini: number, dias: number, ti: number = TI_PADRAO, tv: number = TV_PADRAO, sb: number = 0): string | null {
+  const e = etapas(ini, dias, ti, tv, sb);
+  for (const h of S.hist || []) {
+    if (h.pid != pid || h.ini === ini) continue;
+    const o = trabalho(h);
+    if (e.ida <= o.volta && o.ida <= e.volta) return "Esse período se sobrepõe ao embarque registrado de " + fmt(o.ini) + " a " + fmt(o.ultimoBordo) + " (com os translados). Confira as datas.";
+  }
+  return erroSobreCompensacao(S, pid, e);
+}
+
+/** Folga não gozada de um embarque: a folga dele foi interrompida pelo translado de ida do embarque seguinte (convocação antecipada). */
+export interface FolgaNaoGozada {
+  /** Embarque cuja folga ficou incompleta. */
+  embarque: number;
+  /** Embarque seguinte (convocação) e 1º dia do translado de ida dele. */
+  convocacao: number;
+  ida: number;
+  /** Último dia de folga que o colaborador teria. */
+  folgaFim: number;
+  dias: number;
+}
+
+/** Folgas não gozadas do colaborador nos embarques registrados (escala livre não tem folga calculada). */
+export function folgasNaoGozadas(p: Pessoa, hist: Embarque[] | undefined): FolgaNaoGozada[] {
+  if (escalaLivre(p)) return [];
+  const l = (hist || []).filter((h) => h.pid == p.id).sort((a, b) => a.ini - b.ini),
+    out: FolgaNaoGozada[] = [];
+  for (let i = 1; i < l.length; i++) {
+    const a = trabalho(l[i - 1]),
+      b = trabalho(l[i]);
+    // começa na folga do anterior (antes disso seria sobreposição, recusada no registro)
+    if (b.ida > a.volta && b.ida <= a.folgaFim) out.push({ embarque: l[i - 1].ini, convocacao: l[i].ini, ida: b.ida, folgaFim: a.folgaFim, dias: a.folgaFim - b.ida + 1 });
+  }
+  return out;
+}
+
+/** Saldo de folga a compensar: não gozada acumulada − dias já compensados. */
+export function saldoFolga(S: Pick<Estado, "hist" | "comp">, p: Pessoa): { naoGozados: number; compensados: number; saldo: number } {
+  const naoGozados = folgasNaoGozadas(p, S.hist).reduce((s, x) => s + x.dias, 0),
+    compensados = (S.comp || []).filter((c) => c.pid == p.id).reduce((s, c) => s + c.dias, 0);
+  return { naoGozados, compensados, saldo: naoGozados - compensados };
+}
+
+/** Compensações do colaborador, da mais recente para a mais antiga. */
+export const compensacoes = (S: Pick<Estado, "comp">, pid: number): Compensacao[] => (S.comp || []).filter((c) => c.pid == pid).sort((a, b) => b.ini - a.ini);
+
+/**
+ * Erro de uma compensação nova (null = ok). Precisa caber no saldo, começar depois da folga de um embarque registrado
+ * (período "Aguardando embarque") e não cobrir embarque registrado (com os translados), folga nem outra compensação.
+ */
+export function erroCompensacao(S: Pick<Estado, "hist" | "comp">, p: Pessoa, ini: number, dias: number): string | null {
+  if (escalaLivre(p)) return "Escala livre não tem folga calculada, então não há folga a compensar.";
+  if (!Number.isFinite(ini)) return "Informe a data de início da compensação.";
+  if (!Number.isInteger(dias) || dias < 1) return "Informe quantos dias de folga serão compensados (pelo menos 1).";
+  const { saldo } = saldoFolga(S, p);
+  if (saldo < 1) return "O colaborador não tem folga não gozada a compensar.";
+  if (dias > saldo) return "O colaborador tem " + saldo + (saldo === 1 ? " dia" : " dias") + " de folga a compensar, menos que os " + dias + " informados.";
+  const fim = ini + dias - 1,
+    regs = (hist: Embarque[] | undefined) => (hist || []).filter((h) => h.pid == p.id).map((h) => trabalho(h));
+  const es = regs(S.hist);
+  const dentro = es.find((e) => ini >= e.ida && ini <= e.folgaFim);
+  if (dentro)
+    return "Em " + fmt(ini) + " o colaborador está no embarque de " + fmt(dentro.ini) + " ou na folga dele (até " + fmt(dentro.folgaFim) + "). A compensação começa depois da folga, quando ele está aguardando embarque.";
+  if (!es.some((e) => e.folgaFim < ini)) return "A compensação começa depois da folga de um embarque registrado.";
+  const cobre = es.find((e) => e.ida <= fim && ini <= e.folgaFim);
+  if (cobre) return "A compensação até " + fmt(fim) + " cobre o embarque registrado de " + fmt(cobre.ini) + " (com o translado de ida, em " + fmt(cobre.ida) + ").";
+  const outra = (S.comp || []).find((c) => c.pid == p.id && c.ini <= fim && ini <= fimCompensacao(c));
+  if (outra) return "Já há uma compensação de " + fmt(outra.ini) + " a " + fmt(fimCompensacao(outra)) + " nesse período.";
   return null;
+}
+
+/** Registra uma compensação de folga (muda o estado recebido; confira antes com erroCompensacao). */
+export function registrarCompensacao(S: Estado, c: Compensacao): void {
+  S.comp = (S.comp || []).filter((x) => !(x.pid == c.pid && x.ini === c.ini)).concat([c.obs ? c : { pid: c.pid, ini: c.ini, dias: c.dias }]);
+}
+
+/** Apaga uma compensação de folga (só Acesso total; o servidor recusa para os demais). Devolve false se não achou. */
+export function apagarCompensacao(S: Estado, pid: number, ini: number): boolean {
+  const n = (S.comp || []).length;
+  S.comp = (S.comp || []).filter((x) => !(x.pid == pid && x.ini === ini));
+  return S.comp.length < n;
 }
 
 /** Mantém os dados do colaborador iguais aos do embarque registrado mais recente. */
@@ -344,6 +466,13 @@ export function apagarEmbarque(S: Estado, pid: number, ini: number): boolean {
 export const podeDarDobra = (c: Ciclo): boolean =>
   // pos > 0: a folga é do embarque atual (pos 0 = folga do anterior, antes de um embarque já registrado mais à frente)
   c.st === "aboard" || (c.st === "rest" && !c.livre && c.pos > 0) || (c.st === "transit" && c.sentido === "volta");
+
+/** Erro de dar `n` dias de dobra ao embarque atual (null = ok): a folga empurrada não pode cobrir outro embarque registrado nem uma compensação. */
+export function erroDobra(S: Estado, pid: number, n: number): string | null {
+  const p = pessoa(S, pid);
+  if (!p || p.embark == null) return null;
+  return erroCorrecao(S, pid, p.embark, { ini: p.embark, dias: p.dias as number, dobra: (p.dobra || 0) + n, boat: p.boat ?? null, ti: diasIda(p), tv: diasVolta(p), sb: diasStandBy(p) });
+}
 
 /** Adiciona dias de dobra ao embarque atual (muda o estado recebido). */
 export function adicionarDobra(S: Estado, pid: number, n: number, T: number): Pessoa | undefined {

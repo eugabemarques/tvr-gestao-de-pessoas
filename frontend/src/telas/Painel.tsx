@@ -182,6 +182,8 @@ export function Painel({ oculto }: { oculto: boolean }) {
                     <Chip k="warn">{x.c.sentido === "ida" ? "Translado de ida" : "Translado de volta"}</Chip>
                   ) : x.c.st === "standby" ? (
                     <Chip k="warn">Stand-by</Chip>
+                  ) : x.c.st === "comp" ? (
+                    <Chip k="ok">Folga compensatória</Chip>
                   ) : x.c.st === "wait" || x.c.st === "future" ? (
                     <Chip k="warn">Aguardando embarque</Chip>
                   ) : (

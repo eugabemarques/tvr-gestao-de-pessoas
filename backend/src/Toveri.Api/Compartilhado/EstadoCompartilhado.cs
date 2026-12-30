@@ -22,6 +22,7 @@ public sealed class EstadoCompartilhado
         ["projects"] = x => Texto(Campo(x, "id")),
         ["courses"] = x => Texto(Campo(x, "pid")) + "|" + Texto(Campo(x, "name")),
         ["hist"] = x => Texto(Campo(x, "pid")) + "|" + Texto(Campo(x, "ini")),
+        ["comp"] = x => Texto(Campo(x, "pid")) + "|" + Texto(Campo(x, "ini")),
         ["resolved"] = x => Texto(x),
     };
 
@@ -144,7 +145,7 @@ public sealed class EstadoCompartilhado
     }
 
     /// <summary>
-    /// Perfil "Edição, sem exclusão": descarta tudo o que apaga dados. Bloqueia remover colaborador, barco, projeto ou curso
+    /// Perfil "Edição, sem exclusão": descarta tudo o que apaga dados. Bloqueia remover colaborador, barco, projeto, curso ou compensação de folga
     /// (trocar o nome de um curso é permitido: apaga a chave antiga e cria outra do mesmo colaborador no mesmo envio),
     /// substituir uma coleção inteira e tirar anexos da ficha (o anexo volta; trocar o arquivo de um campo é permitido).
     /// Os embarques ficam com <see cref="FiltrarHistorico"/>. Devolve as operações permitidas e, para a auditoria, as bloqueadas.
@@ -166,13 +167,13 @@ public sealed class EstadoCompartilhado
         {
             var col = Texto(Campo(o, "c"));
             var v = Campo(o, "v");
-            var colecao = col is "people" or "boats" or "projects" or "courses";
+            var colecao = col is "people" or "boats" or "projects" or "courses" or "comp";
             if (colecao && Verdadeiro(Campo(o, "w")))
             {
                 bloqueadas.Add((JsonObject)o.DeepClone());
                 continue;
             }
-            if (v is null && (col is "people" or "boats" or "projects"
+            if (v is null && (col is "people" or "boats" or "projects" or "comp"
                 || (col == "courses" && !comCursoNovo.Contains(Texto(Campo(o, "k")).Split('|')[0]))))
             {
                 bloqueadas.Add((JsonObject)o.DeepClone());

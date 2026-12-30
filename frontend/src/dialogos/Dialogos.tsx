@@ -5,7 +5,7 @@ import { useAcoes } from "../acoes";
 import { avisoRemoverBarco, cadastrosIncompletos, marcarResolvido, removerBarco, removerCurso, salvarBarco, salvarCurso, tripulantesDoBarco, validarBarco, validarCurso } from "../dominio/cadastros";
 import { DATA_MAX, diaIso, fmt, toDay } from "../dominio/datas";
 import { ACEITOS, anosValidade, campos, campoToveri, cursosDo, docFor, docsDo, docsToveriDo, erroArq, fichaTexto, opcDoc, setor } from "../dominio/documentos";
-import { adicionarDobra, barco, cycle, pessoa, podeDarDobra, previaDobra } from "../dominio/escala";
+import { adicionarDobra, barco, cycle, erroDobra, pessoa, podeDarDobra, previaDobra } from "../dominio/escala";
 import { nomeArquivoFicha, porNome, unesc } from "../dominio/texto";
 import { avisos, isAso, isNoruegues, NORUEGUES, somaAnos } from "../dominio/validade";
 import type { Documento } from "../dominio/tipos";
@@ -164,6 +164,11 @@ function CorpoDobra({ id, aoFechar }: Fechar & { id: number }) {
     const nd = parseInt(dias);
     if (!p || !nd || nd < 1) {
       document.getElementById("ddias")?.focus();
+      return;
+    }
+    const er = erroDobra(S, p.id, nd);
+    if (er) {
+      toast(er);
       return;
     }
     loja.mutar((E) => adicionarDobra(E, p.id, nd, T));

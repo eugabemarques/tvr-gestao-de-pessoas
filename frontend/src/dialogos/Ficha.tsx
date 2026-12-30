@@ -29,8 +29,15 @@ import {
   type SecaoFicha,
 } from "../dominio/documentos";
 import {
+  apagarCompensacao,
   apagarEmbarque,
+  compensacoes,
   corrigirEmbarque,
+  erroCompensacao,
+  fimCompensacao,
+  folgasNaoGozadas,
+  registrarCompensacao,
+  saldoFolga,
   diasIda,
   diasStandBy,
   idaDasDatas,
@@ -461,6 +468,167 @@ function EmbarquesFicha({ S, p, aoAlterar }: { S: Estado; p: Pessoa | undefined;
         })}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * Folga não gozada do colaborador (aba Embarques): de onde veio (embarques registrados durante a folga do anterior),
+ * as compensações registradas e o saldo. Quem edita registra a compensação; só Acesso total apaga.
+ */
+function FolgaNaoGozadaFicha({ S, p }: { S: Estado; p: Pessoa }) {
+  const ng = folgasNaoGozadas(p, S.hist),
+    cps = compensacoes(S, p.id),
+    sd = saldoFolga(S, p);
+  // início sugerido: o 1º dia "Aguardando embarque" depois do embarque registrado mais recente e da última compensação
+  // (ou hoje, se já passou)
+  const ult = (S.hist || []).filter((h) => h.pid === p.id).sort((a, b) => b.ini - a.ini)[0];
+  const sugerido = Math.max(
+    T,
+    ult ? etapas(ult.ini, ult.dias + (ult.dobra || 0), diasIda(ult), diasVolta(ult), diasStandBy(ult)).aguardaDesde : T,
+    cps.length ? fimCompensacao(cps[0]) + 1 : T,
+  );
+  const [ini, setIni] = useState(() => diaIso(sugerido));
+  const [dias, setDias] = useState(() => String(Math.max(1, sd.saldo)));
+  const [obs, setObs] = useState("");
+  const [erro, setErro] = useState("");
+  const [apagando, setApagando] = useState<number | null>(null);
+  const plural = (n: number) => n + (n === 1 ? " dia" : " dias");
+
+  const registrar = () => {
+    const d = ini ? toDay(ini) : NaN,
+      n = Number(dias);
+    const er = erroCompensacao(S, p, d, n);
+    if (er) return setErro(er);
+    const o = obs.trim();
+    loja.mutar((E) => registrarCompensacao(E, { pid: p.id, ini: d, dias: n, ...(o ? { obs: o } : {}) }));
+    setErro("");
+    setObs("");
+    setDias(String(Math.max(1, sd.saldo - n)));
+    toast("Folga compensatória registrada: " + fmt(d) + " a " + fmt(d + n - 1) + ".");
+  };
+  const apagar = (c: number) => {
+    loja.mutar((E) => apagarCompensacao(E, p.id, c));
+    setApagando(null);
+    toast("Compensação apagada.");
+  };
+
+  return (
+    <div className="fng" id="fng">
+      <h4 className="fh4">Folga não gozada</h4>
+      {!ng.length && !cps.length ? (
+        <p className="mute emb-nota">Sem folga não gozada. Ela aparece aqui quando um embarque é registrado durante a folga do anterior (convocação antecipada).</p>
+      ) : (
+        <>
+          <div className="fng-saldo">
+            <Chip k="warn">{"Não gozada: " + plural(sd.naoGozados)}</Chip>
+            <Chip k="ok">{"Compensada: " + plural(sd.compensados)}</Chip>
+            <Chip k={sd.saldo > 0 ? "bad" : "sea"}>{"Saldo a compensar: " + plural(sd.saldo)}</Chip>
+          </div>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Origem</th>
+                  <th>Período</th>
+                  <th>Dias</th>
+                  {perfil.admin ? <th aria-label="Ações" /> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {ng.map((x) => (
+                  <tr key={"n" + x.convocacao}>
+                    <td>
+                      {"Folga do embarque de " + fmt(x.embarque)}
+                      <div className="mute">{"interrompida pelo translado de ida de " + fmt(x.ida) + " (embarque de " + fmt(x.convocacao) + ")"}</div>
+                    </td>
+                    <td>{fmt(x.ida) + " a " + fmt(x.folgaFim)}</td>
+                    <td>
+                      <b>{"+" + x.dias}</b>
+                    </td>
+                    {perfil.admin ? <td /> : null}
+                  </tr>
+                ))}
+                {cps.map((c) => {
+                  const fim = fimCompensacao(c);
+                  return (
+                    <Fragment key={"c" + c.ini}>
+                      <tr className={apagando === c.ini ? "emb-ed" : undefined}>
+                        <td>
+                          {"Folga compensatória"}
+                          <div className="mute">{(T > fim ? "concluída" : T >= c.ini ? "em andamento" : "agendada") + (c.obs ? " · " + unesc(c.obs) : "")}</div>
+                        </td>
+                        <td>{fmt(c.ini) + " a " + fmt(fim)}</td>
+                        <td>
+                          <b>{"−" + c.dias}</b>
+                        </td>
+                        {perfil.admin ? (
+                          <td className="emb-acoes">
+                            <button type="button" className="clip" title="Apagar compensação" aria-label={"Apagar a compensação de " + fmt(c.ini)} onClick={() => setApagando(c.ini)}>
+                              <IcLixeira />
+                            </button>
+                          </td>
+                        ) : null}
+                      </tr>
+                      {perfil.admin && apagando === c.ini ? (
+                        <tr className="emb-ed">
+                          <td colSpan={4}>
+                            <div className="emb-conf">
+                              <span>{"Apagar a compensação de " + fmt(c.ini) + " a " + fmt(fim) + "? Os " + plural(c.dias) + " voltam para o saldo."}</span>
+                              <button type="button" className="ghost" onClick={() => setApagando(null)}>
+                                Cancelar
+                              </button>
+                              <button type="button" className="emb-perigo" onClick={() => apagar(c.ini)}>
+                                Apagar compensação
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {sd.saldo > 0 ? (
+        <>
+          <h4 className="fh4">Registrar compensação</h4>
+          <div className="emb-form">
+            <div className="ff">
+              <label htmlFor="fngini">Início</label>
+              <div className="fin">
+                <input id="fngini" type="date" max={DATA_MAX} value={ini} onChange={(e) => setIni(e.target.value)} />
+              </div>
+            </div>
+            <div className="ff">
+              <label htmlFor="fngdias">Dias</label>
+              <div className="fin">
+                <input id="fngdias" type="number" min="1" max={sd.saldo} value={dias} onChange={(e) => setDias(e.target.value)} />
+              </div>
+            </div>
+            <div className="ff">
+              <label htmlFor="fngobs">Observação</label>
+              <div className="fin">
+                <input id="fngobs" maxLength={200} value={obs} placeholder="Opcional" onChange={(e) => setObs(e.target.value)} />
+              </div>
+            </div>
+          </div>
+          <p className="mute emb-nota">
+            A compensação começa depois da folga, quando o colaborador está aguardando embarque, e não pode cobrir um embarque registrado (com o translado de ida). Nesses dias ele aparece como Folga compensatória. Só quem tem Acesso total apaga uma compensação.
+          </p>
+          <div className="emb-conf">
+            <p className="ferr" role="alert">
+              {erro}
+            </p>
+            <button type="button" id="fngsalvar" onClick={registrar}>
+              Registrar compensação
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -1139,6 +1307,7 @@ function CorpoFicha({ cedit, aoFechar }: { cedit: number | null; aoFechar: () =>
             <div className="scroll" id="fembs">
               <EmbarquesFicha S={S} p={p} aoAlterar={recarregarEscala} />
             </div>
+            {p && p.embark != null && !escalaLivre(p) ? <FolgaNaoGozadaFicha key={p.id} S={S} p={p} /> : null}
           </section>
 
           <section hidden={sec !== "vacinas"}>

@@ -199,6 +199,23 @@ public class HistoricoProtegidoTests
     }
 
     [Fact]
+    public void Compensacoes_de_folga_sao_gravadas_registro_a_registro_e_so_acesso_total_apaga()
+    {
+        var e = EstadoCompartilhado.Vazio();
+        EstadoCompartilhado.Aplicar(e, Ops("""[{"c":"comp","k":"1|20100","v":{"pid":1,"ini":20100,"dias":5}},{"c":"comp","k":"2|20100","v":{"pid":2,"ini":20100,"dias":3}}]"""));
+        EstadoCompartilhado.Aplicar(e, Ops("""[{"c":"comp","k":"1|20100","v":{"pid":1,"ini":20100,"dias":4,"obs":"ajuste"}}]"""));
+        Assert.Equal(2, e["comp"]!.AsArray().Count);
+        Assert.Equal(4, e["comp"]![0]!["dias"]!.GetValue<int>());
+
+        var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(e, Ops("""
+            [{"c":"comp","k":"1|20100","v":null},{"c":"comp","w":1,"v":[]},
+             {"c":"comp","k":"1|20200","v":{"pid":1,"ini":20200,"dias":2}}]
+            """));
+        Assert.Equal(2, bloq.Count);
+        Assert.Single(ok); // registrar compensação continua valendo
+    }
+
+    [Fact]
     public void Edicao_sem_exclusao_pode_renomear_curso_e_trocar_anexo_mas_o_anexo_tirado_volta()
     {
         var (ok, bloq) = EstadoCompartilhado.FiltrarExclusoes(ComCadastros(), Ops("""

@@ -4,7 +4,7 @@ import { useAcoes } from "../acoes";
 import { Chip, FiltroSetor } from "../componentes/Comuns";
 import { doSetor } from "../dominio/documentos";
 import { DATA_MAX, diaIso, fmt, iso, toDay } from "../dominio/datas";
-import { barco, cycle, dadosHistorico, emFerias, erroIda, escalaLivre, fmtProximo, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
+import { barco, cycle, dadosHistorico, emFerias, erroIda, erroNovoEmbarque, escalaLivre, folgasNaoGozadas, fmtProximo, idaDasDatas, nomeBarco, pessoa, podeDarDobra, previaRegistro, registrarEmbarque, SB_MAX, TI_PADRAO, TV_PADRAO } from "../dominio/escala";
 import { planilhaHistorico } from "../dominio/exportacao";
 import { porNome, unesc } from "../dominio/texto";
 import { AGORA, loja, T, toast, useEstado } from "../loja";
@@ -41,6 +41,13 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
     tv = TV_PADRAO;
   const erroTr = erroIda(ti, sb);
   const r = previaRegistro(d, n, erroTr ? TI_PADRAO : ti, tv, erroTr ? 0 : sb, livre);
+  // sobreposição com outro embarque registrado ou com folga compensatória
+  const erroSob = pp && !erroTr ? erroNovoEmbarque(S, pp.id, d, n, ti, tv, sb) : null;
+  // convocação antecipada: começa durante a folga do embarque anterior, e o que sobra da folga vira não gozada
+  const naoGozada =
+    pp && !erroTr && !erroSob
+      ? folgasNaoGozadas(pp, (S.hist || []).filter((h) => !(h.pid === pp.id && h.ini === d)).concat([{ pid: pp.id, ini: d, dias: n, ti, tv, sb }])).find((x) => x.convocacao === d)
+      : undefined;
 
   const salvar = () => {
     const p = pessoa(S, pidEf);
@@ -48,8 +55,8 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
       toast("Informe colaborador e data de embarque.");
       return;
     }
-    if (erroTr) {
-      toast(erroTr);
+    if (erroTr || erroSob) {
+      toast((erroTr || erroSob) as string);
       return;
     }
     if (livre && (diasLivre < 1 || diasLivre > 120)) {
@@ -62,7 +69,7 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
     setIda(null);
     setSbTxt("0");
     setDiasTxt("");
-    toast("Registro salvo para " + unesc(p.name) + ".");
+    toast("Registro salvo para " + unesc(p.name) + "." + (naoGozada ? " " + naoGozada.dias + (naoGozada.dias > 1 ? " dias" : " dia") + " de folga não gozada entraram no saldo a compensar." : ""));
   };
 
   return (
@@ -139,9 +146,23 @@ export function RegistrarEmbarque({ oculto }: { oculto: boolean }) {
                 n +
                 " dias a bordo (escala do colaborador). Stand-by: dias em terra entre o translado e o embarque; contam como trabalhados, mas não geram folga nem contam como dobra. Depois da folga, o colaborador fica aguardando embarque até o próximo registro (nenhum embarque é criado sozinho). Outros ajustes: ficha do colaborador, aba Embarques."}
           </p>
-          {erroTr ? (
+          {erroTr || erroSob ? (
             <p className="ferr" role="alert">
-              {erroTr}
+              {erroTr || erroSob}
+            </p>
+          ) : null}
+          {naoGozada ? (
+            <p className="nota-ng" id="r-naogozada">
+              {"Convocação antecipada: o translado de ida (" +
+                fmt(naoGozada.ida) +
+                ") cai na folga do embarque de " +
+                fmt(naoGozada.embarque) +
+                ", que iria até " +
+                fmt(naoGozada.folgaFim) +
+                ". " +
+                naoGozada.dias +
+                (naoGozada.dias > 1 ? " dias" : " dia") +
+                " de folga não gozada vão para o saldo a compensar (ficha do colaborador, aba Embarques)."}
             </p>
           ) : null}
           <button id="salvar" onClick={salvar}>
@@ -335,7 +356,7 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
   const { abrirDobra } = useAcoes();
   const [eset, setEset] = useState("");
   const comEscala = porNome(S.people).filter((p) => p.embark != null);
-  const cy = comEscala.filter((p) => doSetor(eset, p)).map((p) => ({ p, c: cycle(p, T, S.hist) }));
+  const cy = comEscala.filter((p) => doSetor(eset, p)).map((p) => ({ p, c: cycle(p, T, S.hist, S.comp) }));
   return (
     <section className="panel" aria-labelledby="t-eq" hidden={oculto}>
       <h2 id="t-eq">Equipe hoje</h2>
@@ -364,6 +385,8 @@ export function EquipeHoje({ oculto }: { oculto: boolean }) {
                 <Chip k="warn">{c.sentido === "ida" ? "Translado de ida · embarca em " + fmt(c.next) : c.livre ? "Translado de volta" : "Translado de volta · folga a partir de " + fmt(c.e.folgaIni)}</Chip>
               ) : c.st === "standby" ? (
                 <Chip k="warn">{"Stand-by · dia " + c.day + " · embarca em " + fmt(c.next)}</Chip>
+              ) : c.st === "comp" && c.comp ? (
+                <Chip k="ok">{"Folga compensatória · dia " + c.day + " de " + c.comp.dias + (Number.isFinite(c.next) ? " · embarca em " + fmt(c.next) : "")}</Chip>
               ) : c.st === "wait" ? (
                 <Chip k="warn">{"Aguardando embarque" + (Number.isFinite(c.next) ? " · embarca em " + fmt(c.next) : "")}</Chip>
               ) : c.st === "rest" ? (
