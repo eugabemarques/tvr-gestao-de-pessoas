@@ -1,0 +1,39 @@
+/* Movimento: curvas e durações vêm de movimento.ts. `scale` e `translate` próprios não brigam com o `transform` das telas. */
+@media(prefers-reduced-motion:no-preference){
+/* janelas */
+.ref dialog[open]{animation:mv-abre var(--tm) var(--mola) backwards}
+.ref dialog[open]::backdrop{animation:mv-luz .3s ease-out backwards}
+@keyframes mv-abre{from{opacity:0;scale:.9}35%{opacity:1}}
+@keyframes mv-luz{from{opacity:0}}
+.ref dialog.mv-sai{animation:mv-fecha .19s cubic-bezier(.4,0,.7,.2) forwards}.ref dialog.mv-sai::backdrop{animation:mv-apaga .19s ease-in forwards}
+@keyframes mv-fecha{to{opacity:0;scale:.95}}@keyframes mv-apaga{to{opacity:0}}
+/* botões: cedem ao toque e voltam como mola */
+.ref button,.ref summary{transition:scale var(--tv) var(--viva),transform var(--tm) var(--mola),background-color .2s,filter .2s,opacity .2s,color .2s,box-shadow .2s}
+.ref button:not(:disabled):active{scale:.96;transition-duration:.09s,var(--tm),.09s,.09s,.09s,.09s,.09s}
+.ref li button:not(:disabled):active,.ref .r-k:active,.ref .k-i:active,.ref .e-l:active,.ref .r-lin:active{scale:.985}
+.ref button.p-ok,.ref .p-bar button{transition-property:scale,background-color,color}
+/* alternadores e menu */
+.r-ab,#side .tabs{position:relative;isolation:isolate}
+.mv-p{position:absolute;z-index:-1;pointer-events:none;min-width:0}
+.ref .r-ab button,.ref #side .tabs button{transition:scale var(--tv) var(--viva),color .25s}
+.ref [data-mv]{background:none!important;box-shadow:none!important}
+/* menu lateral */
+.ref #side{transition:width var(--tm) var(--mola)}.ref main{transition:margin-left var(--tm) var(--mola)}
+.ref .logo .lbl{transition:width var(--tm) var(--mola)!important}.ref .tgl svg{transition:transform var(--tm) var(--mola)}
+.ref body:not(.col) #side .tabs .lbl,.ref body:not(.col) .navg{animation:mv-luz .35s ease-out}
+.ref .ctlpop,.ref .mapap{transform-origin:50% 100%;animation:mv-sobe var(--tv) var(--viva) backwards}
+@keyframes mv-sobe{from{opacity:0;scale:.9;translate:0 8px}40%{opacity:1}}
+/* resumo ao lado da lista */
+.ref .k-r{animation:mv-lado var(--tm) var(--mola) backwards}
+@keyframes mv-lado{from{opacity:0;translate:40px 0}50%{opacity:1}}
+/* o que abre dentro de uma janela empurra o resto aos poucos */
+.ref{interpolate-size:allow-keywords}
+.ref .f-form,.ref .b-ok{overflow:clip;animation:mv-cresce var(--tm) var(--mola) backwards}
+@keyframes mv-cresce{from{height:0;padding-block:0;margin-block:0;opacity:0}}
+.ref details::details-content{height:0;opacity:0;overflow:clip;transition:height var(--tm) var(--mola),opacity .25s,content-visibility var(--tm) allow-discrete}
+.ref details[open]::details-content{height:auto;opacity:1}
+/* aviso rápido */
+.ref .toast{translate:0 18px;scale:.95;transition:opacity .22s,translate var(--tv) var(--viva),scale var(--tv) var(--viva)}.ref .toast.on{translate:0 0;scale:1}
+.ref select,.ref input,.ref .panel{transition:box-shadow .2s,border-color .2s,background-color .2s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
+}

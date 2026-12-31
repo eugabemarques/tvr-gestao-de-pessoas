@@ -1,0 +1,18 @@
+/* tela Cursos: pop-up com a lista de cada curso */
+.c-dlg.c-dlg{width:min(780px,calc(100vw - 24px))}
+.c-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+.c-dlg .r-ab{display:flex;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.c-dlg .r-ab button{min-height:36px;padding:0 14px;border:0;border-radius:99px;background:none;box-shadow:none;color:var(--mute);font-size:14px;font-weight:600}
+.c-dlg .r-ab button[aria-pressed=true]{background:var(--panel);color:var(--ink)}
+.c-dlg .r-ab em{margin-left:4px;font-style:normal;font-weight:500;color:var(--mute)}
+.c-top input{width:200px;min-height:38px;margin:0}
+.c-dlg .f-g h3{font-size:15px;align-items:center}
+.c-ft{display:flex;align-items:center;gap:8px}.c-ft::before{content:"";width:16px;height:9px;border-radius:9px;background:var(--g-warn)}.c-fbad::before{background:var(--g-bad)}.c-fw90::before{background:var(--g-amarelo)}
+.c-dlg .linkb{font-weight:600;color:var(--ink);text-align:left}.c-dlg .f-n small{display:block}
+.c-va{flex:none;width:130px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}.c-va b{display:block;font-weight:600}.c-va small{font-size:13px;color:var(--mute)}.c-va .c-tbad{color:var(--bad);font-weight:600}
+.c-dlg .f-g .f-p .f-ac{width:206px;justify-content:flex-end}
+.f-dlg .f-ac .c-ren{background:color-mix(in srgb,var(--sea) 20%,transparent)}.f-dlg .f-ac .c-ren.at{background:color-mix(in srgb,var(--g-warn) 28%,transparent)}
+.c-dlg .c-av{margin:8px 0 0;font-size:14px;color:var(--mute)}.c-dlg li>.c-av{margin-left:48px}
+.c-dlg .f-form input{width:190px;margin:0}
+@media(max-width:700px){.c-dlg .f-g .f-p{flex-wrap:wrap}.c-va{width:auto}.c-dlg .f-g .f-p .f-ac{width:100%}.c-dlg .f-g .f-p .f-ac button{flex:1}.c-top input,.c-dlg .r-ab{width:100%}.c-dlg .r-ab button{flex:1 1 auto;padding:0 4px;font-size:13px}.c-dlg .r-ab em{padding:0 6px}.c-dlg li>.c-av{margin-left:0}}
+.c-dlg .f-ac button,.c-dlg .r-ab button{white-space:nowrap}.c-dlg .f-g .f-p .f-ac button{padding:0 13px}.c-dlg .f-g .f-p .f-ac{width:214px}@media(max-width:700px){.c-dlg .f-g .f-p .f-ac{width:100%}}

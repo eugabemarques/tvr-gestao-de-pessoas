@@ -1,0 +1,137 @@
+/** Cursos, ASO e Norueguês por validade: um bloco por curso, com legenda, gráfico circular e a lista num pop-up. */
+import { useState } from "react";
+import { useAcoes } from "../acoes";
+import { ListaCurso } from "../dialogos/ListaCurso";
+import { ANOS_NORUEGUES, blocosCursos, NORUEGUES, type BlocoCurso, type ChaveFaixaBloco } from "../dominio/validade";
+import { T, useEstado } from "../loja";
+
+/** Cores vivas do gráfico (cores de sistema do macOS), iguais nos modos claro e escuro; "61 a 90 dias" é amarelo, para separar do laranja de "até 60 dias". */
+const COR: Record<ChaveFaixaBloco, string> = {
+  bad: "var(--g-bad)",
+  w60: "var(--g-warn)",
+  warn: "var(--g-warn)",
+  w90: "var(--g-amarelo)",
+  ok: "var(--g-ok)",
+};
+
+/** Gráfico circular das faixas; o centro mostra a faixa em foco (passando o mouse ou escolhida) ou o total. */
+function Rosca({ b, foco, setFoco, sel, setSel }: { b: BlocoCurso; foco: ChaveFaixaBloco | null; setFoco: (k: ChaveFaixaBloco | null) => void; sel: ChaveFaixaBloco | null; setSel: (k: ChaveFaixaBloco | null) => void }) {
+  // Pontas arredondadas: cada fatia encolhe a espessura do traço (as pontas redondas avançam meia espessura de cada lado) mais o vão entre fatias.
+  const R = 62,
+    C = 2 * Math.PI * R,
+    ESP = 16,
+    partes = b.faixas.filter((f) => f.itens.length),
+    varias = partes.length > 1,
+    vao = varias ? 5 : 0;
+  let acc = 0;
+  const destaque = foco ?? sel;
+  const f = destaque ? b.faixas.find((x) => x.k === destaque) : undefined;
+  return (
+    <div className="rosca">
+      <svg viewBox="0 0 160 160" aria-hidden="true">
+        {partes.map((p) => {
+          const len = (p.itens.length / b.total) * C;
+          const ini = acc;
+          acc += len;
+          const ativo = !destaque || destaque === p.k;
+          return (
+            <g key={p.k} onMouseEnter={() => setFoco(p.k)} onMouseLeave={() => setFoco(null)} onClick={() => setSel(sel === p.k ? null : p.k)}>
+              <circle cx="80" cy="80" r={R} className="rosca-alvo" strokeDasharray={len + " " + C} strokeDashoffset={-ini} />
+              <circle
+                cx="80"
+                cy="80"
+                r={R}
+                className="rosca-seg"
+                style={{ stroke: COR[p.k], opacity: ativo ? 1 : 0.35 }}
+                strokeLinecap={varias ? "round" : "butt"}
+                strokeDasharray={(varias ? Math.max(len - ESP - vao, 0.01) : len) + " " + C}
+                strokeDashoffset={varias ? -ini - (ESP + vao) / 2 : 0}
+              />
+            </g>
+          );
+        })}
+      </svg>
+      <div className="rosca-centro">
+        {f ? (
+          <>
+            <b>{f.itens.length}</b>
+            <span>{f.rotulo}</span>
+          </>
+        ) : (
+          <>
+            <b>{b.total}</b>
+            <span>{b.total === 1 ? "colaborador" : "colaboradores"}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Bloco({ b }: { b: BlocoCurso }) {
+  const [sel, setSel] = useState<ChaveFaixaBloco | null>(null);
+  const [foco, setFoco] = useState<ChaveFaixaBloco | null>(null);
+  const id = "cb-" + b.nome.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  return (
+    <section className="glass cbloco" aria-labelledby={id}>
+      <div className="cbtopo">
+        <h3 id={id}>{b.nome}</h3>
+        {b.tipo === "n" ? <span className="mute">{"Exame médico offshore, válido por " + ANOS_NORUEGUES + " anos"}</span> : null}
+      </div>
+      <div className="cbcorpo">
+        <div className="cbleg" role="group" aria-label={"Situação de " + b.nome}>
+          {b.faixas.map((f, i) => (
+            <button
+              key={f.k}
+              type="button"
+              className={"cbitem" + (sel === f.k ? " on" : "") + (foco === f.k ? " foco" : "")}
+              disabled={!f.itens.length}
+              aria-haspopup="dialog"
+              onMouseEnter={() => setFoco(f.k)}
+              onMouseLeave={() => setFoco(null)}
+              onClick={() => setSel(sel === f.k ? null : f.k)}
+            >
+              <span className="cbmarca" style={{ background: COR[f.k] }} aria-hidden="true" />
+              <span className="cbnum">{i + 1}</span>
+              <span className="cbrot">{f.rotulo}</span>
+              <b>{f.itens.length}</b>
+            </button>
+          ))}
+        </div>
+        <Rosca b={b} foco={foco} setFoco={setFoco} sel={sel} setSel={setSel} />
+      </div>
+      <ListaCurso b={b} faixa={sel} aoFechar={() => setSel(null)} />
+    </section>
+  );
+}
+
+export function Cursos({ oculto }: { oculto: boolean }) {
+  const S = useEstado();
+  const { abrirCurso } = useAcoes();
+  const blocos = blocosCursos(S.courses, T);
+
+  return (
+    <>
+      <section className="panel cbtopo-pag" aria-label="Incluir curso ou exame" hidden={oculto}>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <button type="button" id="novocur" onClick={() => abrirCurso(null, "c")}>
+            Novo curso
+          </button>
+          <button type="button" className="ghost" id="novoas" onClick={() => abrirCurso(null, "a")}>
+            Novo ASO
+          </button>
+          <button type="button" className="ghost" id="novono" title={NORUEGUES} onClick={() => abrirCurso(null, "n")}>
+            Novo Norueguês
+          </button>
+        </div>
+      </section>
+      <div className="cblocos" id="cblocos" hidden={oculto}>
+        {blocos.length ? (
+          blocos.map((b) => <Bloco key={b.nome} b={b} />)
+        ) : (
+          <p className="panel empty">Nenhum curso cadastrado.</p>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,19 @@
+/* aviso de embarque concluído */
+.f-fx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--ameixa) 10%,color-mix(in srgb,var(--panel) 72%,transparent));box-shadow:var(--rim)}
+.f-fx .r-ic{background:#732d5a!important;color:#fff;box-shadow:none!important}
+.f-fx p{margin:0;font-size:14px;line-height:1.35}.f-fx b{display:block;font-size:15px;font-weight:650}.f-fx small{font-size:14px;color:var(--mute)}
+.f-fx button{min-height:40px;padding:0 18px;border:0;background:#732d5a;background-image:none;box-shadow:none;color:#fff}
+dialog .f-fx{margin:0 0 14px}
+.f-g+.f-g{margin-top:22px}
+.f-g h3{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:0 0 6px;font-size:17px}.f-g h3 small{font-size:14px;font-weight:400;color:var(--mute)}
+.f-dlg ul{list-style:none;margin:0;padding:0}.f-g li{padding:10px 0;border-top:1px solid var(--line)}
+.f-eq{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0 10px;font-size:14px;color:var(--mute)}
+.f-p{display:flex;align-items:center;gap:12px}.f-n{flex:1;min-width:0}.f-n b{display:block;font-weight:600}.f-n small{font-size:13px;color:var(--mute)}
+.f-ac{display:flex;gap:8px;flex:none}
+.f-dlg .f-ac button,.f-dias button{min-height:38px;padding:0 14px;border:0;background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:none;color:var(--ink);font-size:14px}
+.f-dlg .f-ac .f-ok,.f-dlg .f-dias button[aria-pressed=true]{background:#164f73;color:#fff}
+.f-form{margin:8px 0 10px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.f-form label{margin:0 0 8px;font-size:14px;font-weight:600}.f-form p{margin:10px 0 0;font-size:14px}.f-form .f-err{color:var(--bad);font-weight:600}.f-form .f-ac{margin-top:12px}
+.f-dias{display:flex;gap:8px}.f-dias button{min-width:46px}.f-dias input{width:84px;min-height:38px;margin:0}
+.f-ja{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}.f-ja summary{cursor:pointer;color:var(--mute)}.f-ja li{padding:8px 0}
+@media(max-width:560px){.f-fx{grid-template-columns:auto minmax(0,1fr)}.f-fx button{grid-column:1/-1}.f-g .f-p{flex-wrap:wrap}.f-g .f-p .f-ac{width:100%}.f-g .f-p .f-ac button{flex:1}}
